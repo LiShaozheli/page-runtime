@@ -82,7 +82,7 @@ PageModelType
 有些设计是当时为了交付做的取舍，放到现在看并不理想：
 
 1. **跨节点数据共享靠手传**：`parentProps`、ref、回调各自把数据往下递、把结果往上交。节点少的时候够用，页面一大就会出现重复代码；`StoreContext.tsx` 是当时写的一个 `useReducer` + 双 Context 的尝试，但最后没有接进主流程。
-2. **业务特性容易渗进内核**：原版的 `CustomView` 直接调内部服务保存列视图，`UploadButton` 也读内部登录 token；这个开源版把 `CustomView` 去掉了，token 改成可选的 localStorage。以后加能力时要小心这条边界。
+2. **业务特性容易渗进内核**：如果上传鉴权直接耦合宿主的登录工具、或者某个个性化功能直接调用业务服务，内核就会和宿主绑在一起。当前上传 token 从可选的 `localStorage['page-runtime-token']` 读取；以后增加能力时要保持这条边界。
 3. **配置和类型都比较重**：能覆盖很多场景，但第一次读源码的人要花时间搞清 `content` 联合类型和各种 `Omit`。
 4. **缺少自动化测试和正式文档**：当前只验证了 `tsc --noEmit`、`vite build` 和一段 Playwright 交互脚本；这些还没有成为仓库里的测试用例。
 

@@ -1,10 +1,10 @@
 # PageRuntime
 
-用 JS/JSON 对象描述一个中后台页面：查询表单、操作按钮、表格、分页和弹窗，由同一个运行时渲染。这个项目从我做内部页面引擎 **PageComponent / ReportPage** 时积累的代码里抽出来的通用内核，去掉了公司、客户和内部服务相关的部分，换成了标准 `fetch` 适配器，并补了一个能直接跑起来的示例。
+用 JS/JSON 对象描述一个中后台页面：查询表单、操作按钮、表格、分页和弹窗，由同一个运行时渲染。PageRuntime 源于内部页面引擎 **PageComponent / ReportPage** 的通用内核，现以 MIT 许可开源，并附带一个可直接运行的离线示例。
 
 ![demo](docs/demo.png)
 
-> 这个仓库是内部页面引擎的通用内核抽离版：去掉了业务页面和宿主专用依赖，保留页面协议、请求、表格与动作组件，并补了一个可运行的示例。项目还在整理中，不是生产级框架，欢迎参考、试用和提意见。
+> PageRuntime 是一个轻量、无需可视化编辑器即可使用的 React 页面运行时：页面协议、请求适配、表格封装、动作组件和示例都在仓库内，适合希望用 React 代码掌控页面配置与扩展的团队。项目还在整理中，不是生产级框架，欢迎参考、试用和提意见。
 
 ## 快速开始
 
@@ -90,13 +90,14 @@ src/
 docs/                         demo 截图与设计说明
 ```
 
-## 和内部原版相比改了什么
+## 实现要点
 
-- 请求客户端：内部版直接 import 了宿主封装的请求模块和 `umi-request`；这里改成通用 `fetch` 实现，类型也换成了自己的 `RequestOptions`。
-- 删掉了 `CustomView`（原版依赖内部服务保存用户列视图），`rowComponents` 不再注入自定义视图。
-- 删掉了内部 antd 前缀、公司业务 service、权限工具与登录 token 读取，改成可选的 `localStorage['page-runtime-token']` 与通用的 `isQiankunSlave()`。
-- Less 文件改成 `*.module.less` 以适配 Vite；修复了没有 `pollingrequest` 时 `useRequest` 仍会执行导致报错的问题；去掉了调试日志。
-- 保留了原版的拼写 `quickRquest`，另导出 `quickRequest` 作为正确拼写别名。
+- 请求层：`RequestTransport` 抽象网络发送，默认基于 `fetch`；`RequestOptions` 定义运行时需要的选项，`setRequestTransport()` 可替换为宿主已有的请求库或本地 mock；
+- 表格层：基于 ag-grid 27 封装 `AgTable`，提供列加工、命名格式（BigNumber.js）、日期 / 数字 / 下拉编辑器、分页条和行选择；
+- 样式与主题：Less Modules（`index.module.less`）适配 Vite，主题通过 antd `ConfigProvider` 接入；
+- 上传鉴权：`UploadButton` 从可选的 `localStorage['page-runtime-token']` 读取 token，宿主可以按自己的登录态方案替换；
+- 轮询：`pollingrequest` 通过 `ready` 条件控制 `useRequest`，未配置轮询时不执行空服务；
+- 导出 `quickRquest`（保持原拼写）与正确拼写别名 `quickRequest`。
 
 ## 设计思想
 
