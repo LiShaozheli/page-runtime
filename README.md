@@ -26,6 +26,7 @@ Demo 使用内存里的 mock 数据和请求函数，不需要后端。现在它
 - **多层嵌套**：
   - 点工具栏的 **`嵌套页面演示`**：`Drawer → Tabs → GridLayout（左列独立 request、右列 NewCollapse）→ 折叠面板里的 ModalButton → Modal`。
   - 点任意行的 **`查看明细`**：`Tabs → Drawer → Descriptions → GridLayout → NewCollapse → 嵌套 Table`；切到「持仓与流水」可看到两个由 `NewCollapse` 面板承载的嵌套表格（资产持仓、交易流水）。
+- **右侧页面元数据**：面板由左侧 Demo 正在使用的 `PageModel` 直接序列化，可切换查看 `入口 PageModel`、`台账列表`、`组合概览`、`行明细 Drawer`、`嵌套演示 Drawer`；函数以 `ƒ 函数名()`、ReactNode 以 `<Component />` 标记，配置改动会即时反映到元数据。
 
 ## 一个页面长什么样
 

@@ -1,4 +1,5 @@
 import { message } from "antd";
+import MetadataPanel, { type MetadataSection } from "./MetadataPanel";
 import {
   ModalButton,
   ReportPage,
@@ -832,39 +833,38 @@ const listPage: PageType = {
       defaultPageSize: 10,
       tableHeight: 430,
       columns: [
-        { title: "编号", dataIndex: "id", pinned: "left", width: 88 },
-        { title: "产品名称", dataIndex: "product", width: 170 },
-        { title: "策略类别", dataIndex: "category", width: 110 },
+        { title: "编号", dataIndex: "id", pinned: "left", width: 70 },
+        { title: "产品名称", dataIndex: "product", width: 128 },
+        { title: "策略类别", dataIndex: "category", width: 82 },
         {
           title: "风险等级",
           dataIndex: "riskLevel",
-          width: 100,
+          width: 84,
           valueEnum: RISK_ENUM,
         },
         {
           title: "名义金额",
           dataIndex: "notional",
           align: "right",
-          width: 155,
+          width: 132,
           format: "NK2CNY",
         },
         {
           title: "状态",
           dataIndex: "status",
-          width: 90,
+          width: 70,
           valueEnum: STATUS_ENUM,
         },
         {
           title: "更新日期",
           dataIndex: "updatedAt",
-          width: 112,
+          width: 110,
           format: "date",
         },
         {
           title: "操作",
           dataIndex: "action",
-          pinned: "right",
-          width: 112,
+          width: 96,
           render: (_value: any, ctx: any) => {
             const row = ctx?.data as LedgerRow | undefined;
             if (!row) return null;
@@ -973,6 +973,14 @@ const demoPageModel: PageModelType = {
   page: [listPage, overviewPage],
 };
 
+const metadataSections: MetadataSection[] = [
+  { key: "root", label: "入口 PageModel", value: demoPageModel },
+  { key: "list", label: "台账列表", value: listPage },
+  { key: "overview", label: "组合概览", value: overviewPage },
+  { key: "detail", label: "行明细 Drawer", value: detailTabs },
+  { key: "nested", label: "嵌套演示 Drawer", value: nestedDemoPage },
+];
+
 export default function App() {
   return (
     <div className="demo-page">
@@ -985,7 +993,7 @@ export default function App() {
             协议描述查询表单、操作动作、表格、Tabs、抽屉与多层嵌套页面。下面这个台账示例完全离线运行：
             支持查询 / 重置、分页与勾选、新建台账、查看明细，以及一条{" "}
             <strong>Tabs → Drawer → GridLayout → NewCollapse → Modal</strong>{" "}
-            的四层嵌套路径。
+            的四层嵌套路径；右侧面板直接展示左侧 Demo 正在使用的页面元数据。
           </p>
           <div className="demo-pills">
             <span>React 18</span>
@@ -997,8 +1005,11 @@ export default function App() {
         </div>
       </header>
       <main className="demo-main">
-        <div className="demo-wrap demo-panel">
-          <ReportPage {...demoPageModel} />
+        <div className="demo-layout">
+          <div className="demo-panel">
+            <ReportPage {...demoPageModel} />
+          </div>
+          <MetadataPanel sections={metadataSections} />
         </div>
         <div className="demo-wrap demo-foot">
           <span>
