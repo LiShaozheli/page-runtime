@@ -110,7 +110,7 @@ PageRuntime 的核心出发点：**把页面及其变化都当作数据来处理
 
 已知不足：跨节点数据流仍靠手工转发；`node` / 函数式 `request` 等扩展点削弱了配置约束；类型偏重、缺少自动化测试；这些在 [`docs/design.md`](docs/design.md) 中有更详细的说明。
 
-**背景与效果**：它来自内部项目中大量结构相似的 CRUD 页面——过去每个新页面复制旧页面再改，重复代码多，多人协作时页面风格与行为不一致，同类 bug 反复出现。接入引擎后，查询、分页、loading、弹窗、刷新和错误处理由运行时统一负责，页面文件主要描述字段、列、接口和特殊交互；TypeScript 类型与编辑器提示也让配置错误在编写期暴露。代价是共享底座的风险集中：底座出问题会影响所有页面，但修一次也会统一修复所有使用页面，因此核心测试和版本管理尤为重要。同功能示例的页面级代码量对比见 [`bench/README.md`](bench/README.md)（配置版 99 行 vs 手写版 133 行），完整技术文章见 [PageRuntime：数据驱动的 React 页面引擎设计与实现](https://lishaozheli.github.io/portfolio/low-code-design.html)。
+**背景与效果**：它来自内部项目中大量结构相似的 CRUD 页面——过去每个新页面复制旧页面再改，重复代码多，多人协作时页面风格与行为不一致，同类 bug 反复出现。接入引擎后，查询、分页、loading、弹窗、刷新和错误处理由运行时统一负责，页面文件主要描述字段、列、接口和特殊交互；TypeScript 类型与编辑器提示也让配置错误在编写期暴露。代价是共享底座的风险集中：底座出问题会影响所有页面，但修一次也会统一修复所有使用页面，因此核心测试和版本管理尤为重要。同功能示例的页面级代码量对比见 [`bench/README.md`](bench/README.md)（统一格式化后配置版 126 行 vs 手写版 203 行，物理行减少约 37.9%）；内部交易系统某复杂限额配置页的脱敏等价重写见 [`bench/risk-limit-config/README.md`](bench/risk-limit-config/README.md)（734 行 → 306 行，减少约 58.3%）。完整技术文章见 [PageRuntime：数据驱动的 React 页面引擎设计与实现](https://lishaozheli.github.io/portfolio/low-code-design.html)。
 
 ## 路线图
 
