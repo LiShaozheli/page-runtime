@@ -14,7 +14,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bench:measure": "node bench/measure.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",
