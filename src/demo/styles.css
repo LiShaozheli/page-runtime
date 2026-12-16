@@ -93,8 +93,8 @@ body {
   width: min(1580px, calc(100% - 40px));
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  gap: 14px;
   align-items: start;
 }
 .demo-panel {
@@ -102,9 +102,10 @@ body {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 8px 18px 18px;
+  padding: 8px 10px 14px;
   box-shadow: 0 12px 40px rgba(16, 42, 42, 0.06);
 }
+.demo-panel .ant-pro-page-container-children-container,
 .demo-panel .ant-pro-page-container-children-container-no-header {
   padding-block: 12px 0;
   padding-inline: 0;
@@ -274,10 +275,10 @@ body {
 .meta-bool {
   color: #e3a8ff;
 }
-@media (max-width: 1240px) {
+@media (max-width: 1360px) {
   .demo-layout {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 12px;
   }
 }
 @media (max-width: 1080px) {
