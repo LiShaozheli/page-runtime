@@ -4,6 +4,8 @@
 
 ![demo](docs/demo.png)
 
+<p><img src="docs/nested-containers.png" alt="抽屉里的 GridLayout、NewCollapse 与更深一层 Modal" width="49%" /> <img src="docs/nested-tables.png" alt="明细页里的 Tabs 与嵌套表格" width="49%" /></p>
+
 > PageRuntime 是一个轻量、无需可视化编辑器即可使用的 React 页面运行时：页面协议、请求适配、表格封装、动作组件和示例都在仓库内，适合希望用 React 代码掌控页面配置与扩展的团队。项目还在整理中，不是生产级框架，欢迎参考、试用和提意见。
 
 ## 快速开始
@@ -17,7 +19,13 @@ npm run typecheck  # tsc --noEmit
 npm run build
 ```
 
-Demo 的接口是页面里的一个 mock 函数，不需要后端。可以试试：输入关键字搜索、勾选一行后点“核对选中行”、点“查看示例说明”打开嵌套页面。
+Demo 使用内存里的 mock 数据和请求函数，不需要后端。现在它展示的是一个更完整的交易台账页面：
+
+- **顶部 Tabs**：`台账列表` 与 `组合概览`，两个页签各有独立的 `request` 和内容配置；概览包含 `descriptions`、汇总 `table` 与 `newCollapse`。
+- **台账列表**：按产品 / 策略类别 / 风险等级 / 状态 / 关键字查询和重置；`新建台账` 弹窗表单（校验必填项，提交后写入内存数据集并刷新列表，概览汇总也会随之变化）；`核对选中行` 异步按钮（带确认和 loading）；行勾选与分页；每行可打开 `查看明细` 抽屉。
+- **多层嵌套**：
+  - 点工具栏的 **`嵌套页面演示`**：`Drawer → Tabs → GridLayout（左列独立 request、右列 NewCollapse）→ 折叠面板里的 ModalButton → Modal`。
+  - 点任意行的 **`查看明细`**：`Tabs → Drawer → Descriptions → GridLayout → NewCollapse → 嵌套 Table`；切到「持仓与流水」可看到两个由 `NewCollapse` 面板承载的嵌套表格（资产持仓、交易流水）。
 
 ## 一个页面长什么样
 
