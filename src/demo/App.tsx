@@ -1022,6 +1022,9 @@ export default function App() {
             <span>Ant Design 5</span>
             <span>ag-Grid 27</span>
             <span>Tabs / Drawer / GridLayout / Collapse</span>
+            <a className="demo-editor-link" href="?mode=editor">
+              打开配置编辑器 →
+            </a>
           </div>
         </div>
       </header>

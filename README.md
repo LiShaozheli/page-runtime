@@ -27,6 +27,7 @@ Demo 使用内存里的 mock 数据和请求函数，不需要后端。现在它
   - 点工具栏的 **`嵌套页面演示`**：`Drawer → Tabs → GridLayout（左列独立 request、右列 NewCollapse）→ 折叠面板里的 ModalButton → Modal`。
   - 点任意行的 **`查看明细`**：`Tabs → Drawer → Descriptions → GridLayout → NewCollapse → 嵌套 Table`；切到「持仓与流水」可看到两个由 `NewCollapse` 面板承载的嵌套表格（资产持仓、交易流水）。
 - **右侧页面元数据**：面板由左侧 Demo 正在使用的 `PageModel` 直接序列化，可切换查看 `入口 PageModel`、`台账列表`、`组合概览`、`行明细 Drawer`、`嵌套演示 Drawer`；函数以 `ƒ 函数名()`、ReactNode 以 `<Component />` 标记，配置改动会即时反映到元数据。
+- **配置式编辑器 MVP**：点 Demo 顶部“打开配置编辑器 →”或访问 `?mode=editor`。左侧是递归页面结构树（页面 / 内容 / 动作 / 嵌套页面 / 折叠面板），中间是本地 mock 数据驱动的实时预览，右侧按节点编辑常用属性；支持添加内容项、添加动作、增删列、选择/编辑嵌套页面、单节点 JSON、整页 JSON 导入/下载/校验反馈、重置示例。编辑器只编辑**可序列化子集**，不做画布拖拽、撤销重做与后端保存；说明见 [`docs/editor.md`](docs/editor.md)。
 
 ## 一个页面长什么样
 
@@ -99,7 +100,8 @@ src/
     validation.ts             PageModel 结构校验 + 可序列化校验
   utils/                      format / uuid / authority / token 的本地通用实现
   demo/                       可运行的台账示例（含无 props 的 Store 消费者）
-  tests/                      Vitest 单测 + Playwright 核心演示 e2e
+  editor/                     配置式编辑器 MVP（结构树、属性表单、预览、JSON 导入导出）
+  tests/                      Vitest 单测 + Playwright Demo / Editor e2e
   schema/                     可序列化页面配置的 JSON Schema
   docs/                         demo 截图与设计说明
 ```
@@ -123,9 +125,9 @@ PageRuntime 的核心出发点：**把页面及其变化都当作数据来处理
 - **组件按数据流方向与职责分三类**：纯展示组件只接收数据并渲染，不向上写入、不产生副作用；受控输入组件（表单组件）接收当前值用于展示，同时把用户输入向上传递（大部分表单组件两者兼具）；容器组件为其他组件提供展示容器（页面外壳、Tabs、栅格、折叠面板、弹窗外壳等），可以相互嵌套、递归组合出复杂页面。运行时负责把三类组件组合并接入页面数据。
 - **请求和动作由运行时管理**：`request` / `requestList` / `pollingrequest`、搜索重置页码、响应形状兜底、`quickRquest` 前后置处理都在运行时里；`EffectButton`、`ModalButton` 等动作组件各自封装请求、loading、开关和提交，页面配置只描述要做什么。
 - **UI 树与共享响应式数据层**：UI 从根节点向下展开成树，页面级 `PageStore` 已接入 `ReportPage` 与 `Report`；每个节点可以按 selector 订阅用到的数据切片、通过 action 修改，`RowComponents` 与自定义 `node` 组件不再依赖层层转发上下文。嵌套页面各自持有独立 store，跨页面通过显式 props / `dataSource`、请求和 `onFinish` 等回调协作。
-- **最终形态**：UI 元数据和用户数据保存在后端，前端只保留通用运行时与组件库；提供可视化编辑器让不写代码的人也能生成、修改页面配置。当前版本已实现页面协议、请求层、表格、动作组件、页面级 store、可序列化配置校验与 JSON Schema；后端元数据服务和可视化编辑器尚未实现，也不在本阶段范围内。
+- **最终形态**：UI 元数据和用户数据保存在后端，前端只保留通用运行时与组件库；提供可视化编辑器让不写代码的人也能生成、修改页面配置。当前版本已实现页面协议、请求层、表格、动作组件、页面级 store、可序列化配置校验与 JSON Schema，并附带配置式编辑器 MVP（只编辑可序列化子集）；后端元数据服务、完整画布拖拽编辑与版本管理尚未实现。
 
-已知不足：嵌套页面与父页面之间没有隐式共享同一个 store，跨页面数据需要显式传递；`node` / 函数式 `request` 等代码内联扩展点不能进入可序列化配置；可视化编辑器与后端元数据存储不在当前版本范围内；这些在 [`docs/design.md`](docs/design.md) 中有更详细的说明。
+已知不足：嵌套页面与父页面之间没有隐式共享同一个 store，跨页面数据需要显式传递；`node` / 函数式 `request` 等代码内联扩展点不能进入可序列化配置；编辑器 MVP 只覆盖配置式编辑，不含画布拖拽、撤销重做、后端保存与版本管理；这些在 [`docs/design.md`](docs/design.md) 中有更详细的说明。
 
 **背景与效果**：它来自内部项目中大量结构相似的 CRUD 页面——过去每个新页面复制旧页面再改，重复代码多，多人协作时页面风格与行为不一致，同类 bug 反复出现。接入引擎后，查询、分页、loading、弹窗、刷新和错误处理由运行时统一负责，页面文件主要描述字段、列、接口和特殊交互；TypeScript 类型与编辑器提示也让配置错误在编写期暴露。代价是共享底座的风险集中：底座出问题会影响所有页面，但修一次也会统一修复所有使用页面，因此核心测试和版本管理尤为重要。同功能示例的页面级代码量对比见 [`bench/README.md`](bench/README.md)（统一格式化后配置版 126 行 vs 手写版 203 行，物理行减少约 37.9%）；内部交易系统某复杂限额配置页的脱敏等价重写见 [`bench/risk-limit-config/README.md`](bench/risk-limit-config/README.md)（734 行 → 306 行，减少约 58.3%）。完整技术文章见 [PageRuntime：数据驱动的 React 页面引擎设计与实现](https://lishaozheli.github.io/portfolio/low-code-design.html)。
 
@@ -135,20 +137,22 @@ PageRuntime 的核心出发点：**把页面及其变化都当作数据来处理
 - [x] 可序列化配置与 JSON Schema：`schema/page-runtime.schema.json` + `validatePageConfig` / `assertValidPageConfig`（含 `serializableOnly`，适用于代码/AI 生成的 JSON 配置）；常用请求动作使用 `{ url, method }` 描述对象
 - [x] 自动化测试：Vitest 覆盖请求双通道、store、校验器；Playwright e2e 覆盖查询/重置、嵌套 Drawer/Modal、概览与新建台账提交（`npm run test:all`）
 - [x] 正式配置文档：[`docs/config.md`](docs/config.md)
-- [ ] 后端页面元数据/用户数据存储与可视化编辑器（当前明确不做可视化编辑；后端存储由宿主按配置 JSON 自行接入）
+- [x] 配置式编辑器 MVP（`?mode=editor`）：递归结构树、属性表单、实时预览、可序列化校验、JSON 整页/单节点编辑、导入导出；不含画布拖拽、撤销重做、后端保存
+- [ ] 后端页面元数据/用户数据存储、画布拖拽/撤销重做与版本管理（后端存储由宿主按配置 JSON 接入）
 - [ ] 可选：拆分为可发布的 npm 子包（`@page-runtime/core`、`@page-runtime/ag-grid` 等）
 
 ## 测试
 
 ```bash
-npm test          # Vitest：请求双通道 / PageStore / validatePageConfig
-npm run test:e2e  # Playwright（自动启动 Vite dev server，默认 Edge/Chrome）
+npm test          # Vitest：请求双通道 / PageStore / validatePageConfig / 编辑器辅助
+npm run test:e2e  # Playwright：Demo + Editor e2e（自动启动 Vite dev server）
+npm run test:e2e:editor  # 只跑编辑器 e2e
 npm run test:all  # 单测 + e2e
 npm run typecheck
 npm run build
 ```
 
-e2e 可通过 `BROWSER_PATH` 指定浏览器、`QA_OUT` 指定截图目录；核心演示同时验证共享 Store 状态（总数 / 关键字 / 页码）随查询、重置与新建台账同步。
+e2e 可通过 `BROWSER_PATH` 指定浏览器、`QA_OUT` 指定截图目录；核心演示同时验证共享 Store 状态（总数 / 关键字 / 页码）随查询、重置与新建台账同步；编辑器 e2e 验证结构树选择、属性编辑、列/内容/动作新增、嵌套页面编辑、实时预览和非法 JSON 校验反馈。
 
 ## License
 

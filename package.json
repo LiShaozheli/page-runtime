@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node tests/demo.e2e.mjs",
+    "test:e2e": "node tests/demo.e2e.mjs && node tests/editor.e2e.mjs",
+    "test:e2e:demo": "node tests/demo.e2e.mjs",
+    "test:e2e:editor": "node tests/editor.e2e.mjs",
     "test:all": "npm test && npm run test:e2e",
     "bench:measure": "node bench/measure.mjs"
   },

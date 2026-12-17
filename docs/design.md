@@ -84,7 +84,7 @@ PageModelType
 1. **嵌套页面各自持有独立 store**：页面级 `PageStore` 已接入 `ReportPage` / `Report` / `RowComponents`，自定义节点用 selector/actions 读写当前页面；`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 不会读到外层 store，跨页面数据需要显式 props / `dataSource`、各自请求或回调。`Report` 仍同时承担取数、分页、轮询、查询表单、表格上下文、ref API 与内容分发，职责还可以继续拆小。
 2. **业务特性容易渗进内核**：如果上传鉴权直接耦合宿主的登录工具、或者某个个性化功能直接调用业务服务，内核就会和宿主绑在一起。当前上传 token 从可选的 `localStorage['page-runtime-token']` 读取；以后增加能力时要保持这条边界。
 3. **代码内联扩展点不可序列化**：`node`、函数式 `request`、请求前后处理钩子方便在 TS 代码里扩展，但不能直接保存为 JSON；可序列化子集与运行时校验器（`validatePageConfig` + `schema/page-runtime.schema.json`）已提供，生成式配置应只使用这一子集。
-4. **后端存储与可视化编辑未实现**：当前页面配置来自代码或外部 JSON；后端元数据服务、编辑器与完整可序列化的动作模型不在本阶段范围内。
+4. **后端存储与完整编辑器未实现**：已提供配置式编辑器 MVP（`src/editor/`，入口 `?mode=editor`），只编辑可序列化子集，支持结构树、常用属性表单、实时预览、校验与 JSON 导入导出；画布拖拽、撤销重做、后端元数据存储与版本管理仍未实现。
 
 ## 接下来
 
@@ -92,5 +92,6 @@ PageModelType
 - [x] Vitest 单测：请求双通道、PageStore 与 hooks、`validatePageConfig`；Playwright e2e：表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步
 - [x] 配置协议正式文档 [`config.md`](config.md) 与 `schema/page-runtime.schema.json` JSON Schema（含可序列化校验）
 - [x] 移除 `parentProps` / `ParentPropsType` / `gridLayoutApi` 透传，移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出
-- [ ] 后端元数据存储与可视化编辑器（当前阶段排除可视化编辑）
+- [x] 配置式编辑器 MVP（`src/editor/`）：结构树、属性表单、实时预览、可序列化校验、JSON 导入导出；`npm run test:e2e:editor`
+- [ ] 画布拖拽/撤销重做、后端元数据存储与版本管理
 - [ ] 视需要拆成可发布的 npm 子包（`@page-runtime/core`、`@page-runtime/ag-grid` 等）

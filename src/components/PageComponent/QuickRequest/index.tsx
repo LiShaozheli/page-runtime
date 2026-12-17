@@ -87,6 +87,8 @@ const defaultTransport: RequestTransport = async (url, options) => {
 let transport: RequestTransport = defaultTransport;
 /** Replace the default fetch transport with your own client. */
 export const setRequestTransport = (next: RequestTransport) => { transport = next; };
+/** Read the current transport (useful for previews/tests that temporarily swap it). */
+export const getRequestTransport = (): RequestTransport => transport;
 
 export type quickRquestType = <T = { error: boolean; data?: any }>(
   request: requestType<T>,

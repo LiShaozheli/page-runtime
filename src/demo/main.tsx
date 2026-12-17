@@ -4,7 +4,11 @@ import { ConfigProvider } from 'antd';
 import 'ag-grid-community/dist/styles/ag-grid.min.css';
 import 'ag-grid-community/dist/styles/ag-theme-balham.min.css';
 import App from './App';
+import EditorApp from '../editor/EditorApp';
 import './styles.css';
+
+const params = new URLSearchParams(window.location.search);
+const isEditor = params.get('mode') === 'editor' || window.location.hash === '#editor';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -17,7 +21,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         },
       }}
     >
-      <App />
+      {isEditor ? <EditorApp /> : <App />}
     </ConfigProvider>
   </React.StrictMode>,
 );
