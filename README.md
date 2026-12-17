@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-需要 Node.js 18+。
+运行 Demo 需要 Node.js 18+；运行测试工具链需要 Node ≥22.22.2（当前由 Volta 管理并升级到 Node 22.22.2）。
 
 ```bash
 npm install
@@ -19,7 +19,7 @@ npm run typecheck  # tsc --noEmit
 npm run build
 ```
 
-当前工具链：Vite 8.4、TypeScript 7.0、Vitest 5.1、@vitejs/plugin-react 6.3、jsdom 29（当前 Node 22.22.1 下最新兼容版本；jsdom 30/31 要求 Node ≥22.22.2）、@testing-library/dom 10.4.2、@testing-library/react 16.3.3、playwright-core 1.66。运行时仍保持 React 18 / Ant Design 5 / ProComponents 2.8 / ag-grid 27.3（锁定，未跨 major）/ Zustand 5。
+当前工具链：Vite 8.4、TypeScript 7.0、Vitest 5.1、@vitejs/plugin-react 6.3、jsdom 31.3、@testing-library/dom 10.4.2、@testing-library/react 16.3.3、playwright-core 1.66；Node 由 Volta 管理并升级到 22.22.2（满足 jsdom 31 的要求）。运行时仍保持 React 18 / Ant Design 5 / ProComponents 2.8 / ag-grid 27.3（锁定，未跨 major）/ Zustand 5。
 
 Demo 使用内存里的 mock 数据和请求函数，不需要后端。现在它展示的是一个更完整的交易台账页面：
 
