@@ -4,6 +4,22 @@
 
 当前版本：**0.2.0**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
+## 安装（npm）
+
+```bash
+npm install page-runtime react react-dom
+```
+
+```tsx
+import 'page-runtime/style.css';
+import { ReportPage, validatePageConfig } from 'page-runtime';
+```
+
+- `react` / `react-dom` 是 peerDependencies（`^18 || ^19`），由宿主应用提供；
+- 发布包提供 ESM（`lib/index.js`）、CJS（`lib/index.cjs`）、类型声明（`lib/index.d.ts`）与样式（`lib/style.css`）；
+- JSON Schema 可通过 `page-runtime/schema/page-runtime.schema.json` 读取；
+- 本地构建 npm 发布产物用 `npm run build:lib`；构建 Demo/文档站仍用 `npm run build`。
+
 ![demo](docs/demo.png)
 
 <p><img src="docs/nested-containers.png" alt="抽屉里的 GridLayout、NewCollapse 与更深一层 Modal" width="49%" /> <img src="docs/nested-tables.png" alt="明细页里的 Tabs 与嵌套表格" width="49%" /></p>

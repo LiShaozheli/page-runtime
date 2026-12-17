@@ -10,6 +10,7 @@
 - 正式文档：`docs/config.md`（配置协议）、`docs/editor.md`（编辑器使用与边界）；`schema/page-runtime.schema.json`。
 - 自动化测试：Vitest 覆盖请求双通道、PageStore 与 hooks、配置校验、编辑器辅助（4 个文件 / 28 个测试）；Playwright e2e 覆盖 Demo 全流程与 Editor MVP。
 - `getRequestTransport()` 读取当前传输层，编辑器预览在挂载期间临时替换并在卸载时恢复。
+- npm 发布准备：`vite.lib.config.ts` 输出 ESM `lib/index.js`、CJS `lib/index.cjs` 与样式 `lib/style.css`；`tsconfig.lib.json` 生成 `lib/index.d.ts` 及组件类型声明；`package.json` 增加 `main` / `module` / `types` / `exports` / `files` / `sideEffects`，`react` / `react-dom` 改为 peerDependencies；`npm run build:lib` 构建库产物。
 
 ### Changed
 
