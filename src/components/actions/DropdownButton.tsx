@@ -2,6 +2,7 @@ import { DownOutlined } from '@ant-design/icons';
 import { Button, Dropdown, message } from 'antd';
 import type { FC } from 'react';
 import { useActionContext } from '../../runtime/store';
+import type { ActionRequestContext } from '../../runtime/types';
 import { actionErrorText, downloadBlob, runAction } from './shared';
 import type { DropdownButtonConfig } from './types';
 
@@ -15,7 +16,13 @@ export const DropdownButton: FC<DropdownButtonConfig> = ({
   const onClick = async (key: string) => {
     const item = items.find((candidate) => candidate.key === key);
     if (!item) return;
-    const result = await runAction(item.request, ctx, ctx.record ?? ctx.dataSource, {
+    const arg =
+      typeof item.arg === 'function'
+        ? (item.arg as (requestCtx: ActionRequestContext) => unknown)(ctx)
+        : item.arg !== undefined
+          ? item.arg
+          : ctx.record ?? ctx.dataSource;
+    const result = await runAction(item.request, ctx, arg, {
       refreshOnSuccess: item.refreshOnSuccess,
       onSuccess: item.onSuccess,
     });

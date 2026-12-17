@@ -16,6 +16,10 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
+export type ExecuteRequestOptions = {
+  signal?: AbortSignal;
+};
+
 export type RequestTransport = (
   url: string,
   options: RequestOptions,
@@ -77,11 +81,14 @@ export type ActionRequestContext = {
   dataSource: unknown;
   /** Current row for actions rendered inside a table cell. */
   record?: unknown;
+  /** Selected rows for the current ActionScope (or the primary table). */
   selectedRows: unknown[];
   tableKey?: string;
   gridApi?: GridApi;
   formRef?: FormInstance;
   polling?: PollingHandle;
+  /** Cancellation signal for page/list/polling requests when available. */
+  signal?: AbortSignal;
   refresh: (options?: RefreshOptions) => Promise<void>;
   runtime: PageRuntime;
 };
@@ -94,7 +101,11 @@ export type PageState = {
   totalCount: number;
   pagination: { page: number; pageSize: number };
   formData: Record<string, unknown>;
-  selectedRows: unknown[];
+  /** Selected rows keyed by tableKey; resolved through the current ActionScope. */
+  selectedRowsByTable: Record<string, unknown[]>;
+  /** Latest value delivered by the page polling request (observable state). */
+  pollingData: unknown;
+  pollingRunning: boolean;
   error: string | null;
 };
 
@@ -118,7 +129,8 @@ export type PageActions = {
         }),
   ) => void;
   setFormData: (formData: Record<string, unknown>) => void;
-  setSelectedRows: (rows: unknown[]) => void;
+  setSelectedRows: (tableKey: string, rows: unknown[]) => void;
+  setPollingState: (patch: { data?: unknown; running?: boolean }) => void;
   setError: (error: string | null) => void;
   resetPageData: (patch?: Partial<PageState>) => void;
 };
@@ -127,6 +139,7 @@ export type PageRuntimeHandles = {
   searchFormRef: MutableRefObject<FormInstance | undefined>;
   registerTableApi: (key: string, api: GridApi | null) => void;
   getGridApi: (key?: string) => GridApi | undefined;
+  getSelectedRows: (key?: string) => unknown[];
   polling?: PollingHandle;
   setPollingHandle: (handle: PollingHandle | undefined) => void;
 };

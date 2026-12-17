@@ -1,6 +1,7 @@
 import type {
   ActionRequest,
   ActionRequestContext,
+  ExecuteRequestOptions,
   RequestDescriptor,
   RequestOptions,
   RequestResult,
@@ -79,6 +80,7 @@ async function parseResponse(
 async function executeDescriptor<T>(
   request: RequestDescriptor,
   ctx: ActionRequestContext,
+  executeOptions?: ExecuteRequestOptions,
 ): Promise<RequestResult<T>> {
   const url = appendQuery(
     typeof request.url === 'function' ? request.url(ctx) : request.url,
@@ -96,6 +98,7 @@ async function executeDescriptor<T>(
     method,
     headers: { ...headers },
   };
+  if (executeOptions?.signal) init.signal = executeOptions.signal;
 
   if (method !== 'GET' && method !== 'HEAD' && body !== undefined) {
     if (
@@ -116,8 +119,14 @@ async function executeDescriptor<T>(
 
   let response: Response;
   try {
+    if (executeOptions?.signal?.aborted) {
+      return { ok: false, error: executeOptions.signal.reason ?? new Error('aborted'), message: '已取消' };
+    }
     response = await transport(url, init);
   } catch (error) {
+    if (executeOptions?.signal?.aborted) {
+      return { ok: false, error, message: '已取消' };
+    }
     return { ok: false, error, message: errorMessage(error) };
   }
 
@@ -165,15 +174,19 @@ async function executeDescriptor<T>(
 export async function executeRequest<T = unknown>(
   request: ActionRequest<T>,
   ctx: ActionRequestContext,
+  options?: ExecuteRequestOptions,
 ): Promise<RequestResult<T>> {
   try {
+    if (options?.signal?.aborted) {
+      return { ok: false, error: options.signal.reason ?? new Error('aborted'), message: '已取消' };
+    }
     if (typeof request === 'function') {
-      const raw = await request(ctx);
+      const raw = await request(options?.signal ? { ...ctx, signal: options.signal } : ctx);
       return isRequestResult(raw)
         ? (raw as RequestResult<T>)
         : { ok: true, data: raw as T };
     }
-    return await executeDescriptor<T>(request, ctx);
+    return await executeDescriptor<T>(request, ctx, options);
   } catch (error) {
     return { ok: false, error, message: errorMessage(error) };
   }

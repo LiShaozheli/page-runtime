@@ -1,7 +1,8 @@
 import { Button, Drawer, Modal, message } from 'antd';
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
+import type { PageRuntime } from '../../runtime/types';
 import ReportPage from '../ReportPage';
 import { actionErrorText, runAction } from './shared';
 import type { ModalButtonConfig } from './types';
@@ -21,6 +22,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   const ctx = useActionContext();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const nestedRuntimeRef = useRef<PageRuntime>(null);
 
   const close = () => setOpen(false);
   const nestedDataSource = ctx.record ?? ctx.dataSource;
@@ -31,7 +33,9 @@ export const ModalButton: FC<ModalButtonConfig> = ({
       return;
     }
     setLoading(true);
-    const result = await runAction(request, ctx, nestedDataSource, {
+    const latestNestedData =
+      nestedRuntimeRef.current?.store.getState().dataSource ?? nestedDataSource;
+    const result = await runAction(request, ctx, latestNestedData, {
       refreshOnSuccess,
       onSuccess,
     });
@@ -44,7 +48,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   };
 
   const content = (
-    <ReportPage page={page} dataSource={nestedDataSource} />
+    <ReportPage ref={nestedRuntimeRef} page={page} dataSource={nestedDataSource} />
   );
 
   return (

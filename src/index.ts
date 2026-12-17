@@ -18,6 +18,8 @@ export {
   ModalButton,
   ModalForm,
   UploadButton,
+  defineAction,
+  defineRequest,
 } from './components/actions';
 export type * from './components/actions/types';
 

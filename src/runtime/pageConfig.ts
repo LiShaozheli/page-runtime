@@ -4,6 +4,7 @@ import type {
 } from '../components/actions/types';
 import type {
   ActionRequest,
+  ActionRequestContext,
   PollingConfig,
 } from './types';
 
@@ -16,7 +17,10 @@ export type FormFieldConfig = {
   name: string;
   label: ReactNode;
   valueType?: 'text' | 'select' | 'number';
-  options?: FormFieldOption[];
+  /** Static options or a runtime resolver (serializable configs use arrays). */
+  options?:
+    | FormFieldOption[]
+    | ((ctx: ActionRequestContext) => FormFieldOption[] | Promise<FormFieldOption[]>);
   placeholder?: string;
   required?: boolean;
   initialValue?: unknown;

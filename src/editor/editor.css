@@ -86,6 +86,32 @@
   flex-direction: column;
 }
 
+.editor-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fafcff;
+  border: 1px solid #eef2f7;
+}
+
+.editor-field {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.editor-field-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .editor-status {
   margin-top: 12px;
   padding: 8px 12px;

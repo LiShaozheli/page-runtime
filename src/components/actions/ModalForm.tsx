@@ -2,7 +2,7 @@ import { Button, Form, Modal, message } from 'antd';
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useActionContext } from '../../runtime/store';
-import { renderFormFields } from '../forms/FormFields';
+import { FormFields } from '../forms/FormFields';
 import { actionErrorText, runAction } from './shared';
 import type { ModalFormConfig } from './types';
 
@@ -67,7 +67,7 @@ export const ModalForm: FC<ModalFormConfig> = ({
           initialValues={initialValues}
           onFinish={submit}
         >
-          {renderFormFields(columns)}
+          <FormFields fields={columns} />
         </Form>
       </Modal>
     </>

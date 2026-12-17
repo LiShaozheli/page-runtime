@@ -15,7 +15,7 @@
 ```
 PageRuntime
 ├── store        PageState：activeTabKey / loading / dataSource / listData / totalCount /
-│                pagination / formData / selectedRows / error
+│                pagination / formData / selectedRowsByTable / pollingData / pollingRunning / error
 ├── actions      纯状态写操作：setLoading / setDataSource / setListData / setTotalCount /
 │                setPagination / setFormData / setSelectedRows / setActiveTabKey /
 │                setError / resetPageData / setState
@@ -59,6 +59,8 @@ type ActionRequestContext = {
 - 函数型与对象型请求都由 `executeRequest(request, ctx)` 执行，函数型请求永远收到同一个完整上下文。
 - 动作成功后才允许调用 `onSuccess(result, ctx)`；失败不触发任何成功回调。
 - 是否刷新由动作的 `refreshOnSuccess` 显式控制，默认 `false`，刷新统一走 `ctx.refresh()`；不再有语义混杂的 `onFinish`。
+- 请求取消：`executeRequest(request, ctx, { signal })` 把 signal 透传给 transport 与 `ctx.signal`；页面请求在刷新 / 切页 / 搜索 / 卸载时 abort，列表与轮询有序列保护。页面请求失败显示在 `Report` 顶部错误条。
+- 多表隔离：`selectedRowsByTable` 按 `tableKey` 分桶，`tableApis` 按 `tableKey` 注册；工具栏无 scope 时解析到主表格（首个注册的表格），行内动作用 `ActionScope` 的 `tableKey`。`AgTable` 省略 `tableKey` 时用 `useId()` 自动生成唯一键。
 - `loading` / `disabled` 只接受由运行时算好的布尔值（或统一接收 `ActionContext` 的谓词），不再出现不同组件收到不同参数的情况。
 
 ## 命名合同

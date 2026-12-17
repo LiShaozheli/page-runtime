@@ -119,7 +119,7 @@ export function LedgerPage() {
 ### Hooks
 
 - `usePageState(selector)`：按 selector 订阅 `PageState`；
-- `usePageActions()`：写状态，如 `setPagination`、`setSelectedRows`、`resetPageData`；
+- `usePageActions()`：写状态，如 `setPagination`、`setSelectedRows(tableKey, rows)`、`resetPageData`；
 - `usePageRuntime()` / `useOptionalPageRuntime()`：拿到当前页面运行时（`refresh`、`search`、`changePage`、`resetSearch`、`handles`）；
 - `useActionContext()`：动作组件统一上下文；行内动作外层由 `ActionScopeProvider` 提供 `record` / `tableKey`。
 
@@ -134,7 +134,8 @@ export function LedgerPage() {
 | `totalCount` | 分页总数 |
 | `pagination` | `{ page, pageSize }`（`page` 从 0 开始） |
 | `formData` | 仅页面查询条件 |
-| `selectedRows` | 当前勾选的行 |
+| `selectedRowsByTable` | 按 `tableKey` 分桶的勾选行；`ActionContext.selectedRows` 按当前 `ActionScope` / 主表格解析 |
+| `pollingData` / `pollingRunning` | 轮询最新结果与运行状态（可订阅的 state，页面隐藏时暂停） |
 
 ### ActionRequestContext
 
@@ -146,15 +147,18 @@ export function LedgerPage() {
 | `formData` | 仅页面查询条件 |
 | `dataSource` | 仅页面数据 |
 | `record` | 仅行内动作有，当前行记录 |
-| `selectedRows` | 勾选行 |
+| `selectedRows` | 当前 `ActionScope` 对应表格的勾选行；工具栏动作取主表格 |
 | `tableKey` | 行内动作所在表格的运行时键 |
 | `gridApi` / `formRef` / `polling` | 按需惰性读取的运行时句柄 |
+| `signal` | 页面 / 列表 / 轮询请求的取消信号；可传给 fetch 或第三方客户端 |
 | `refresh(options?)` | 刷新页面数据；`refreshOnSuccess` 为 true 时由动作自动调用 |
 | `runtime` | 当前 `PageRuntime` |
 
 请求结果统一为 `{ ok: true, data } | { ok: false, error, message? }`；函数可以返回原始值，运行时包装为 `{ ok: true, data }`。异常与 HTTP 失败都会被归一化，不向外抛出。
 
 动作的 `onSuccess(result, ctx)` **只在成功后调用**；`refreshOnSuccess` 默认 `false`，需要刷新的动作显式设为 `true`。
+
+页面请求失败会显示在 `Report` 顶部的错误条（可关闭）；连续刷新 / 切页 / 搜索会 abort 上一个页面请求，列表与轮询也有序列保护，旧结果不会覆盖新结果。
 
 ### 命名约定
 
@@ -176,6 +180,10 @@ export function LedgerPage() {
 
 新增一个动作只需要：在 `src/components/actions/types.ts` 的 `ActionConfig` 注册类型、实现组件、在 `src/components/actions/ActionRenderer.tsx` 的 `actionRegistry` 加一行。工具条和表格行内共用同一个 `ActionRenderer`。
 
+当前动作能力边界：`UploadButton` 是基础文件选择 + 一次 `uploadRequest`（暂无上传进度 / 模板下载 / 轮询）；`BatchHandling` 是确认条数 + 一次请求（暂无分片进度弹窗）；`ModalForm` 支持 `text` / `select` / `number`，`select.options` 可传运行时函数 `(ctx) => options` 做动态选项；`DownloadExcel` 需要 `fileName` 或函数请求返回 `{ blob, filename }`；`DropdownButton` 的 item 可以用 `arg?: unknown | (ctx) => unknown` 覆盖主参数。
+
+需要强类型 `arg` / 结果时可以用 `defineAction<EffectButtonConfig<Result>>({...})` 与 `defineRequest<Arg, Result>((ctx) => ...)`，减少业务侧 `as`（示例见 `tests/consumer-types.tsx`）。
+
 ## 运行时、编辑器与构建
 
 ```bash
@@ -187,7 +195,7 @@ npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
 ```
 
-Demo 使用本地 mock transport（`src/demo/mock.ts`）。编辑器是配置式 MVP：递归结构树、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览、可序列化校验、导入 / 导出 / 重置；不包含画布拖拽、撤销重做、后端保存。
+Demo 使用本地 mock transport（`src/demo/mock.ts`）。编辑器是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。
 
 ## 目录
 

@@ -71,6 +71,44 @@ try {
   check((await page.locator('body').innerText()).includes('产品名称'), '非法输入后仍保留已生效的列标题');
   await shot(page, 'rebuild-editor-invalid-json.png');
 
+  // structured column property editing + undo/redo
+  await page.locator('.editor-tree-node', { hasText: '编码' }).first().click();
+  await page.getByLabel('列标题').fill('台账编码');
+  await page.waitForTimeout(700);
+  check((await page.locator('body').innerText()).includes('台账编码'), '结构化表单修改列标题同步预览');
+  check(
+    (await page.getByTestId('editor-validation').innerText()).includes('校验通过'),
+    '结构化编辑后仍通过校验',
+  );
+  await page.getByRole('button', { name: /撤\s*销/ }).click();
+  await page.waitForTimeout(600);
+  check(!(await page.locator('body').innerText()).includes('台账编码'), '撤销恢复列标题');
+  await page.getByRole('button', { name: /重\s*做/ }).click();
+  await page.waitForTimeout(600);
+  check((await page.locator('body').innerText()).includes('台账编码'), '重做恢复结构化修改');
+
+  // add column, add action, delete action
+  await page.locator('.editor-tree-node', { hasText: '表格 · 4 列' }).first().click();
+  await page.getByRole('button', { name: '添加列' }).click();
+  await page.waitForTimeout(600);
+  check(
+    (await page.locator('body').innerText()).includes('表格 · 5 列'),
+    '结构化添加列后结构树与预览同步',
+  );
+  await page.getByRole('button', { name: /撤\s*销/ }).click();
+  await page.waitForTimeout(500);
+  check(
+    (await page.locator('body').innerText()).includes('表格 · 4 列'),
+    '撤销添加列恢复表格结构',
+  );
+  await page.locator('.editor-tree-node', { hasText: 'EffectButton · 核对选中行' }).first().click();
+  await page.getByRole('button', { name: '在后面添加动作' }).click();
+  await page.waitForTimeout(500);
+  check((await page.locator('body').innerText()).includes('EffectButton · 新动作'), '可在动作后添加新动作');
+  await page.getByRole('button', { name: '删除节点' }).click();
+  await page.waitForTimeout(500);
+  check(!(await page.locator('body').innerText()).includes('EffectButton · 新动作'), '可删除选中的动作');
+
   // reset
   await page.getByRole('button', { name: '重置示例' }).click();
   await page.waitForTimeout(900);

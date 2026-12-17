@@ -8,11 +8,15 @@ import { ModalForm } from './ModalForm';
 import { UploadButton } from './UploadButton';
 import type { ActionConfig, ActionType } from './types';
 
+type ActionComponentMap = {
+  [K in ActionType]: ComponentType<Extract<ActionConfig, { type: K }>>;
+};
+
 /**
  * The single action registry. Toolbar rows and table cells both render through
  * ActionRenderer, so a new action only needs a component + one entry here.
  */
-export const actionRegistry: Record<ActionType, ComponentType<any>> = {
+export const actionRegistry = {
   EffectButton,
   ModalButton,
   ModalForm,
@@ -20,12 +24,12 @@ export const actionRegistry: Record<ActionType, ComponentType<any>> = {
   DropdownButton,
   UploadButton,
   BatchHandling,
-};
+} satisfies ActionComponentMap;
 
 export function ActionRenderer({ action }: { action: ActionConfig }) {
-  const Component = actionRegistry[action.type];
+  const Component = actionRegistry[action.type] as ComponentType<ActionConfig>;
   if (!Component) {
     throw new Error(`Unknown action type: ${(action as { type?: string })?.type}`);
   }
-  return <Component {...(action as Record<string, unknown>)} />;
+  return <Component {...action} />;
 }

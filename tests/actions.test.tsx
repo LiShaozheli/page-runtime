@@ -8,6 +8,7 @@ import {
   RowComponents,
   actionRegistry,
   createPageRuntime,
+  usePageActions,
 } from '../src/index';
 import type { EffectButtonConfig, ModalFormConfig } from '../src/components/actions/types';
 import type { ActionRequestContext } from '../src/runtime/types';
@@ -16,9 +17,10 @@ function setupRuntime() {
   const runtime = createPageRuntime({
     formData: { keyword: '远山' },
     dataSource: [{ id: 'P001', name: '远山一号' }],
-    selectedRows: [{ id: 'P001', name: '远山一号' }],
+    selectedRowsByTable: { main: [{ id: 'P001', name: '远山一号' }] },
   });
   runtime.refresh = vi.fn(async () => undefined);
+  runtime.handles.registerTableApi('main', { id: 'primary-grid-api' } as never);
   return runtime;
 }
 
@@ -150,6 +152,8 @@ describe('unified action context', () => {
     expect(toolbarCtx.record).toBeUndefined();
     expect(cellCtx.record).toEqual({ id: 'P001', name: '远山一号' });
     expect(cellCtx.arg).toEqual({ id: 'P001', name: '远山一号' });
+    expect(toolbarCtx.gridApi).toEqual({ id: 'primary-grid-api' });
+    expect(toolbarCtx.tableKey).toBeUndefined();
     expect(toolbarCtx.formData).toEqual(cellCtx.formData);
     expect(toolbarCtx.dataSource).toEqual(cellCtx.dataSource);
     expect(toolbarCtx.selectedRows).toEqual(cellCtx.selectedRows);
@@ -225,5 +229,109 @@ describe('unified action context', () => {
     await waitFor(() => expect(request.mock.calls[0][0].arg).toEqual({ name: '坏数据' }));
     expect(onSuccess).not.toHaveBeenCalled();
     expect(runtime.refresh).not.toHaveBeenCalled();
+  });
+
+  it('ModalButton submits the latest nested runtime data instead of the initial dataSource', async () => {
+    const runtime = setupRuntime();
+    const request = vi.fn(async (_ctx: ActionRequestContext) => ({
+      ok: true as const,
+      data: null,
+    }));
+    function NestedDataEditor() {
+      const actions = usePageActions();
+      return (
+        <button
+          onClick={() =>
+            actions.setDataSource({ id: 'nested-updated', name: '嵌套页改过的数据' })
+          }
+        >
+          更新嵌套数据
+        </button>
+      );
+    }
+    render(
+      <PageRuntimeProvider runtime={runtime}>
+        <ActionRenderer
+          action={{
+            type: 'ModalButton',
+            text: '打开嵌套页',
+            title: '嵌套页',
+            request,
+            page: {
+              name: 'nested',
+              content: [{ type: 'node', render: () => <NestedDataEditor /> }],
+            },
+          }}
+        />
+      </PageRuntimeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '打开嵌套页' }));
+    const update = await screen.findByRole('button', { name: '更新嵌套数据' });
+    fireEvent.click(update);
+    const confirm = screen
+      .getAllByRole('button')
+      .find((button) => /确\s*定|^OK$/.test((button.textContent ?? '').trim()));
+    expect(confirm).toBeTruthy();
+    fireEvent.click(confirm as HTMLElement);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0][0].arg).toEqual({
+      id: 'nested-updated',
+      name: '嵌套页改过的数据',
+    });
+  });
+
+  it('ModalForm resolves runtime option sources with the action context', async () => {
+    const runtime = setupRuntime();
+    const options = vi.fn(async (ctx: ActionRequestContext) => [
+      { label: `来自${ctx.formData.keyword}的选项`, value: 'from-context' },
+    ]);
+    render(
+      <PageRuntimeProvider runtime={runtime}>
+        <ActionRenderer
+          action={{
+            type: 'ModalForm',
+            text: '动态选项表单',
+            columns: [
+              { name: 'category', label: '类别', valueType: 'select', options },
+            ],
+            request: { url: '/api/form', method: 'POST' },
+          }}
+        />
+      </PageRuntimeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '动态选项表单' }));
+    await waitFor(() => expect(options).toHaveBeenCalledTimes(1));
+    expect(options.mock.calls[0][0].formData).toEqual({ keyword: '远山' });
+  });
+
+  it('DropdownButton item arg override receives the full action context', async () => {
+    const runtime = setupRuntime();
+    const request = vi.fn(async (_ctx: ActionRequestContext) => ({
+      ok: true as const,
+      data: null,
+    }));
+    render(
+      <PageRuntimeProvider runtime={runtime}>
+        <ActionRenderer
+          action={{
+            type: 'DropdownButton',
+            text: '更多操作',
+            items: [
+              {
+                key: 'custom',
+                label: '自定义参数',
+                request,
+                arg: (ctx: ActionRequestContext) => ({ keyword: ctx.formData.keyword }),
+              },
+            ],
+          }}
+        />
+      </PageRuntimeProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /更多操作/ }));
+    const item = await screen.findByText('自定义参数');
+    fireEvent.click(item);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0][0].arg).toEqual({ keyword: '远山' });
   });
 });

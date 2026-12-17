@@ -3,7 +3,7 @@ import type { ColDef, GridApi, GridReadyEvent, ICellRendererParams } from 'ag-gr
 import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 import type { FC, ReactNode } from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { ActionRenderer } from '../actions/ActionRenderer';
 import type { ActionConfig } from '../actions/types';
 import type { AgTableConfig, ColumnConfig } from '../../runtime/pageConfig';
@@ -61,7 +61,7 @@ function headerText(title: ReactNode, fallback: string): string {
 export type AgTableProps = AgTableConfig;
 
 export const AgTable: FC<AgTableProps> = ({
-  tableKey = 'default',
+  tableKey: tableKeyProp,
   dataKey,
   columns,
   rowKey = 'id',
@@ -73,6 +73,8 @@ export const AgTable: FC<AgTableProps> = ({
 }) => {
   const runtime = usePageRuntime();
   const actions = usePageActions();
+  const generatedTableKey = useId();
+  const tableKey = tableKeyProp ?? generatedTableKey;
   const dataSource = usePageState((state) => state.dataSource);
   const loading = usePageState((state) => state.loading);
   const paginationState = usePageState((state) => state.pagination);
@@ -130,18 +132,18 @@ export const AgTable: FC<AgTableProps> = ({
     const api = gridApiRef.current;
     if (!api) return;
     api.deselectAll();
-    actions.setSelectedRows([]);
-  }, [actions, rows]);
+    actions.setSelectedRows(tableKey, []);
+  }, [actions, rows, tableKey]);
 
   const onGridReady = (event: GridReadyEvent<Row>) => {
     gridApiRef.current = event.api;
     runtime.handles.registerTableApi(tableKey, event.api);
-    if (selectable) actions.setSelectedRows(event.api.getSelectedRows());
+    if (selectable) actions.setSelectedRows(tableKey, event.api.getSelectedRows());
   };
 
   const onSelectionChanged = () => {
     const api = gridApiRef.current;
-    if (api) actions.setSelectedRows(api.getSelectedRows());
+    if (api) actions.setSelectedRows(tableKey, api.getSelectedRows());
   };
 
   return (

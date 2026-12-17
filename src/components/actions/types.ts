@@ -7,15 +7,42 @@ import type {
   RequestResult,
 } from '../../runtime/types';
 
+/** Context helper with typed arg / record while keeping the shared contract. */
+export type TypedActionContext<
+  TArg = unknown,
+  TRecord = Record<string, unknown>,
+> = ActionRequestContext & {
+  arg?: TArg;
+  record?: TRecord;
+};
+
+export type TypedActionRequest<TArg = unknown, TData = unknown> = (
+  ctx: TypedActionContext<TArg>,
+) => Promise<RequestResult<TData> | TData>;
+
+/** Keep a concrete action config type (including request/result generics). */
+export function defineAction<T extends ActionConfig>(config: T): T {
+  return config;
+}
+
+/** Define a function request with typed arg; runtime still passes full context. */
+export function defineRequest<TArg = unknown, TData = unknown>(
+  request: TypedActionRequest<TArg, TData>,
+): ActionRequest<TData> {
+  return request as unknown as ActionRequest<TData>;
+}
+
 export type ActionSuccessResult<T = unknown> = Extract<
   RequestResult<T>,
   { ok: true }
 >;
 
-export type ActionSuccessHandler<T = unknown> = (
-  result: ActionSuccessResult<T>,
-  ctx: ActionRequestContext,
-) => void | Promise<void>;
+export type ActionSuccessHandler<T = unknown> = {
+  bivarianceHack(
+    result: ActionSuccessResult<T>,
+    ctx: ActionRequestContext,
+  ): void | Promise<void>;
+}['bivarianceHack'];
 
 export type ActionBehavior<T = unknown> = {
   /** Refresh the page request after a successful action. Default: false. */
@@ -68,6 +95,8 @@ export type DropdownItemConfig<T = unknown> = ActionBehavior<T> & {
   key: string;
   label: ReactNode;
   request: ActionRequest<T>;
+  /** Override the primary request arg; defaults to record ?? dataSource. */
+  arg?: unknown | ((ctx: ActionRequestContext) => unknown);
   /** Download the response as a file, or simply run the request. */
   action?: 'command' | 'download';
   fileName?: string | ((ctx: ActionRequestContext) => string);

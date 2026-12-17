@@ -16,6 +16,15 @@
 - 新配置式编辑器（结构树、节点 JSON、整页 JSON、实时预览、校验反馈、导入 / 导出 / 重置）。
 - Vitest：统一请求、页面运行时、配置校验、动作合同测试；Playwright：Demo 与 Editor e2e。
 
+### Fixed / Improved（发布前加固）
+
+- `Report` 顶部展示页面请求错误条；`executeRequest` 支持 `AbortSignal`，页面请求在刷新 / 切页 / 搜索 / 卸载时 abort，列表/轮询增加序列与 abort 保护，旧结果不会覆盖新结果。
+- 工具栏动作的 `gridApi` / `selectedRows` 解析到主表格（首个注册的表格）；`AgTable` 省略 `tableKey` 自动用唯一键；勾选状态改为 `selectedRowsByTable` 按表分桶，多张可选表格互不覆盖。
+- `ModalButton` 带 `request` 时从嵌套 `ReportPage` 的运行时 ref 读取最新 `dataSource` 作为 `arg`，不再提交打开时的旧数据。
+- 轮询结果 / 运行状态进入可订阅的 `PageState.pollingData` / `pollingRunning`；页面隐藏时暂停，恢复可见时补一次。
+- 编辑器增加常见属性结构化表单、撤销/重做、上移/下移/删除节点、添加分隔线 / 列 / 动作、动作后插入；`ModalForm` 的 `options` 支持运行时动态解析；`DropdownButton` item 支持 `arg` 覆盖；新增 `defineAction` / `defineRequest` 类型辅助；新增 Ajv Draft 2020-12 Schema 验证测试。
+- 修复 antd 6 `Alert` 的 `message` → `title` 弃用提示。
+
 ### Changed / Removed
 
 - 组件栈升级：React / React DOM 19.3.1、antd 6.7.4、ag-grid-community / ag-grid-react 37.0.0、Zustand 5.1.0、Vite 8.4.4、TypeScript 7.0.2、Vitest 5.1.2、jsdom 31.3.0。基线验证发现 @ant-design/pro-components 3.0.0 的 ESM 入口在 Node 原生 ESM 下无扩展名导入 `antd/locale/zh_CN` 失败；页面头改用 antd 原生 Breadcrumb / Typography，不再依赖 ProComponents。

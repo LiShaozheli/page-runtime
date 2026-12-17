@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { usePageRuntime, usePageState } from '../../runtime/store';
 import type { SearchFormConfig } from '../../runtime/pageConfig';
-import { renderFormFields } from '../forms/FormFields';
+import { FormFields } from '../forms/FormFields';
 
 export const SearchForm: FC<SearchFormConfig> = ({
   columns,
@@ -44,7 +44,7 @@ export const SearchForm: FC<SearchFormConfig> = ({
       <Row gutter={[12, 12]} style={{ width: '100%' }}>
         {visibleFields.map((field) => (
           <Col key={field.name} flex="1 1 220px">
-            {renderFormFields([field])}
+            <FormFields fields={[field]} />
           </Col>
         ))}
       </Row>

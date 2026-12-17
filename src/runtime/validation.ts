@@ -167,6 +167,13 @@ function validateFormFields(
     ) {
       push(issues, `${path}[${index}].valueType`, 'INVALID_FIELD_TYPE', 'valueType 只能是 text / select / number');
     }
+    if (
+      field.options !== undefined &&
+      !Array.isArray(field.options) &&
+      typeof field.options !== 'function'
+    ) {
+      push(issues, `${path}[${index}].options`, 'INVALID_FIELD_OPTIONS', 'options 必须是数组或运行时函数');
+    }
   });
 }
 
@@ -199,6 +206,12 @@ function validateAction(
   if (!(ACTION_TYPES as readonly string[]).includes(action.type)) {
     push(issues, `${path}.type`, 'UNKNOWN_ACTION_TYPE', `未知的动作类型: ${action.type}`);
     return;
+  }
+  if (action.refreshOnSuccess !== undefined && typeof action.refreshOnSuccess !== 'boolean') {
+    push(issues, `${path}.refreshOnSuccess`, 'INVALID_ACTION_BEHAVIOR', 'refreshOnSuccess 必须是布尔值');
+  }
+  if (action.onSuccess !== undefined && typeof action.onSuccess !== 'function') {
+    push(issues, `${path}.onSuccess`, 'INVALID_ACTION_BEHAVIOR', 'onSuccess 必须是函数');
   }
   switch (action.type) {
     case 'EffectButton':

@@ -10,7 +10,7 @@ describe('createPageRuntime', () => {
       totalCount: 1,
       pagination: { page: 2, pageSize: 50 },
       formData: { keyword: 'a' },
-      selectedRows: [{ id: 1 }],
+      selectedRowsByTable: { main: [{ id: 1 }] },
     });
     expect(runtime.store.getState()).toMatchObject({
       activeTabKey: '1',
@@ -18,7 +18,7 @@ describe('createPageRuntime', () => {
       totalCount: 1,
       pagination: { page: 2, pageSize: 50 },
       formData: { keyword: 'a' },
-      selectedRows: [{ id: 1 }],
+      selectedRowsByTable: { main: [{ id: 1 }] },
     });
 
     runtime.actions.setError('failed');
@@ -31,7 +31,7 @@ describe('createPageRuntime', () => {
       totalCount: 0,
       pagination: { page: 0, pageSize: 50 },
       formData: {},
-      selectedRows: [],
+      selectedRowsByTable: {},
       error: null,
     });
   });
@@ -40,9 +40,9 @@ describe('createPageRuntime', () => {
     const left = createPageRuntime({ formData: { keyword: 'left' } });
     const right = createPageRuntime({ formData: { keyword: 'right' } });
     left.actions.setDataSource([{ id: 'L' }]);
-    left.actions.setSelectedRows([{ id: 'L' }]);
+    left.actions.setSelectedRows('main', [{ id: 'L' }]);
     expect(right.store.getState().dataSource).toBeUndefined();
-    expect(right.store.getState().selectedRows).toEqual([]);
+    expect(right.store.getState().selectedRowsByTable).toEqual({});
     expect(right.store.getState().formData).toEqual({ keyword: 'right' });
   });
 
@@ -120,5 +120,74 @@ describe('createPageRuntime', () => {
     expect(request.mock.calls[0][0].arg).toMatchObject({ page: 3, pageSize: 20 });
     await runtime.refresh({ resetPage: true });
     expect(request.mock.calls[1][0].arg).toMatchObject({ page: 0, pageSize: 20 });
+  });
+
+  it('keys selection and grid APIs by tableKey, and resolves the primary table for toolbar actions', () => {
+    const runtime = createPageRuntime();
+    const apiA = { id: 'api-a' };
+    const apiB = { id: 'api-b' };
+    runtime.handles.registerTableApi('left', apiA as never);
+    runtime.handles.registerTableApi('right', apiB as never);
+    runtime.actions.setSelectedRows('left', [{ id: 'L' }]);
+    runtime.actions.setSelectedRows('right', [{ id: 'R' }]);
+    expect(runtime.handles.getSelectedRows('left')).toEqual([{ id: 'L' }]);
+    expect(runtime.handles.getSelectedRows('right')).toEqual([{ id: 'R' }]);
+    expect(runtime.handles.getSelectedRows()).toEqual([{ id: 'L' }]);
+    expect(runtime.handles.getGridApi()).toBe(apiA);
+    expect(runtime.handles.getGridApi('right')).toBe(apiB);
+    runtime.handles.registerTableApi('left', null);
+    expect(runtime.handles.getGridApi()).toBe(apiB);
+    expect(runtime.handles.getSelectedRows()).toEqual([{ id: 'R' }]);
+  });
+
+  it('aborts the previous page request and ignores its stale result', async () => {
+    const runtime = createPageRuntime();
+    let firstSignal: AbortSignal | undefined;
+    const request = vi.fn(async (ctx: ActionRequestContext) => {
+      const page = (ctx.arg as { page: number }).page;
+      if (page === 0) {
+        firstSignal = ctx.signal;
+        return await new Promise<RequestResult>((resolve) => {
+          ctx.signal?.addEventListener('abort', () =>
+            resolve({ ok: false, error: null, message: '已取消' }),
+          );
+        });
+      }
+      return { ok: true as const, data: { rows: [{ id: 'page-2' }], totalCount: 1 } };
+    });
+    runtime.configure({ request });
+    const first = runtime.refresh();
+    const second = runtime.changePage(1, 20);
+    await second;
+    await first;
+    expect(request.mock.calls[0][0].signal?.aborted).toBe(true);
+    expect(firstSignal?.aborted).toBe(true);
+    expect(runtime.store.getState().dataSource).toEqual({
+      rows: [{ id: 'page-2' }],
+      totalCount: 1,
+    });
+  });
+
+  it('drops stale requestList results when a newer list request wins', async () => {
+    const runtime = createPageRuntime();
+    const pending: Array<{ resolve: (value: { ok: true; data: string[] }) => void }> = [];
+    runtime.configure({
+      requestList: [
+        async () =>
+          await new Promise<{ ok: true; data: string[] }>((resolve) => {
+            pending.push({ resolve });
+          }),
+      ],
+    });
+    const first = runtime.refresh({ reloadList: true });
+    await Promise.resolve();
+    const second = runtime.refresh({ reloadList: true });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(pending.length).toBeGreaterThanOrEqual(2);
+    pending[0].resolve({ ok: true, data: ['stale'] });
+    pending[1].resolve({ ok: true, data: ['fresh'] });
+    await Promise.all([first, second]);
+    expect(runtime.store.getState().listData).toEqual([['fresh']]);
   });
 });

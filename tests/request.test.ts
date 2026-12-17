@@ -78,7 +78,7 @@ describe('executeRequest unified contract', () => {
   it('passes the complete context to function requests (arg included)', async () => {
     const runtime = createPageRuntime({
       formData: { keyword: 'abc' },
-      selectedRows: [{ id: 1 }],
+      selectedRowsByTable: { grid: [{ id: 1 }] },
     });
     runtime.actions.setDataSource([{ id: 2 }]);
     const fakeApi = { id: 'api' };

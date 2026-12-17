@@ -1,4 +1,4 @@
-import { Descriptions, Divider } from 'antd';
+import { Alert, Descriptions, Divider } from 'antd';
 import type { FC, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type {
@@ -22,6 +22,23 @@ import { GridLayout } from '../GridLayout';
 import { NewCollapse } from '../NewCollapse';
 import { SearchForm } from '../SearchForm';
 import { RowComponents } from '../RowComponents';
+
+function PageErrorBanner() {
+  const error = usePageState((state) => state.error);
+  const actions = usePageActions();
+  if (!error) return null;
+  return (
+    <Alert
+      type="error"
+      showIcon
+      closable
+      title={error}
+      onClose={() => actions.setError(null)}
+      style={{ marginBottom: 12 }}
+      data-testid="page-runtime-error"
+    />
+  );
+}
 
 function isTableContent(
   item: ContentConfig,
@@ -114,6 +131,7 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
   useEffect(() => {
     const polling = page.polling;
     if (!polling?.request || polling.enabled === false) {
+      actions.setPollingState({ running: false });
       runtime.handles.setPollingHandle(undefined);
       return;
     }
@@ -122,42 +140,66 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
     let cancelled = false;
     let running = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-
-    async function run(): Promise<void> {
-      if (cancelled || running) return;
-      running = true;
-      handle.running = true;
-      const result = await executeRequest(
-        activePolling.request,
-        createActionContext(runtime, { arg: runtime.store.getState().formData }),
-      );
-      running = false;
-      handle.running = false;
-      if (cancelled) return;
-      if (result.ok) {
-        handle.data = result.data;
-        onDataRef.current?.(result.data, createActionContext(runtime, { arg: result.data }));
-      } else {
-        actions.setError(result.message || '轮询请求失败');
-      }
-    }
+    const abort = new AbortController();
 
     const handle: PollingHandle = {
-      data: undefined,
-      running: false,
+      get data() {
+        return runtime.store.getState().pollingData;
+      },
+      set data(value) {
+        actions.setPollingState({ data: value });
+      },
+      get running() {
+        return runtime.store.getState().pollingRunning;
+      },
+      set running(value) {
+        actions.setPollingState({ running: value });
+      },
       run: () => {
         void run();
       },
       cancel: () => {
         cancelled = true;
+        abort.abort();
         if (timer) clearInterval(timer);
         running = false;
         handle.running = false;
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+        }
         if (runtime.handles.polling === handle) runtime.handles.setPollingHandle(undefined);
       },
     };
 
+    async function run(): Promise<void> {
+      if (cancelled || running) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      running = true;
+      handle.running = true;
+      const result = await executeRequest(
+        activePolling.request,
+        createActionContext(runtime, { arg: runtime.store.getState().formData }),
+        { signal: abort.signal },
+      );
+      running = false;
+      handle.running = false;
+      if (cancelled || abort.signal.aborted) return;
+      if (result.ok) {
+        handle.data = result.data;
+        onDataRef.current?.(result.data, createActionContext(runtime, { arg: result.data }));
+      } else if (result.message !== '已取消') {
+        actions.setError(result.message || '轮询请求失败');
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void run();
+    };
+
     runtime.handles.setPollingHandle(handle);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
     void run();
     timer = setInterval(() => {
       void run();
@@ -165,8 +207,13 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
 
     return () => {
       cancelled = true;
+      abort.abort();
       if (timer) clearInterval(timer);
       running = false;
+      actions.setPollingState({ running: false });
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
       if (runtime.handles.polling === handle) runtime.handles.setPollingHandle(undefined);
     };
   }, [runtime, page.polling, actions]);
@@ -204,7 +251,12 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
     }
   };
 
-  return <>{page.content.map(renderContent)}</>;
+  return (
+    <>
+      <PageErrorBanner />
+      {page.content.map(renderContent)}
+    </>
+  );
 };
 
 export default Report;

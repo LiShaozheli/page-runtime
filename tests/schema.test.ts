@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import Ajv2020 from 'ajv/dist/2020';
 import { ACTION_TYPES, PAGE_CONTENT_TYPES } from '../src/runtime/validation';
 import { createSampleConfig } from '../src/editor/sampleConfig';
 import { validatePageConfig } from '../src/runtime/validation';
@@ -38,5 +39,24 @@ describe('page-runtime JSON Schema', () => {
     expect(contentTypes).toContain('table');
     expect(contentTypes).toContain('rowComponents');
     expect(contentTypes).toContain('divider');
+  });
+
+  it('passes real Draft 2020-12 schema validation for sample config and rejects invalid configs', () => {
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8')) as Record<string, unknown>;
+    const ajv = new Ajv2020({ allErrors: true, strict: false });
+    const validate = ajv.compile(schema);
+    const sample = createSampleConfig();
+    expect(validate(sample), JSON.stringify(validate.errors)).toBe(true);
+    expect(
+      validate({
+        content: [{ type: 'table', columns: [] }],
+      }),
+    ).toBe(false);
+    expect(
+      validate({
+        content: [{ type: 'rowComponents', left: [{ type: 'EffectButton', text: '缺少 request' }] }],
+      }),
+    ).toBe(false);
+    expect(validate({ content: 'not-an-array' })).toBe(false);
   });
 });

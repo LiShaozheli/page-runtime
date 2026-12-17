@@ -56,7 +56,7 @@ type RequestDescriptor = {
 | `divider` | 无 |
 | `node` | `{ render(ctx) => ReactNode }`（运行时逃生口） |
 
-`FormFieldConfig`：`name`、`label`、`valueType?: 'text' | 'select' | 'number'`、`options?`、`placeholder?`、`required?`、`initialValue?`。
+`FormFieldConfig`：`name`、`label`、`valueType?: 'text' | 'select' | 'number'`、`options?: FormFieldOption[] | ((ctx) => FormFieldOption[] | Promise<FormFieldOption[]>)`（函数是运行时逃生口，纯 JSON 配置用数组）、`placeholder?`、`required?`、`initialValue?`。
 
 `ColumnConfig`：`dataIndex`、`title`、`width?`、`align?`、`render?(value, { record, rowIndex })`、`actions?: ActionConfig[]`。
 
@@ -66,9 +66,9 @@ type RequestDescriptor = {
 |---|---|
 | `EffectButton` | `request`、`text?`、`buttonType?`（默认 `link`）、`confirmText?`、`disabled?` |
 | `ModalForm` | `columns`、`request`、`text?`、`title?`、`initialValues?`、`width?`、`buttonType?` |
-| `ModalButton` | `text`、`page`（必填）、`shellType?: 'modal' \| 'drawer'`、`title?`、`request?`、`width?`、`drawerWidth?`、`buttonType?` |
+| `ModalButton` | `text`、`page`（必填）、`shellType?: 'modal' \| 'drawer'`、`title?`、`request?`（确认时读取嵌套运行时最新 `dataSource` 作为 `arg`）、`width?`、`drawerWidth?`、`buttonType?` |
 | `DownloadExcel` | `request`（`responseType: 'blob'` 或函数返回 Blob）、`text?`、`fileName?`、`buttonType?` |
-| `DropdownButton` | `text`、`items: { key, label, request, action?: 'command' \| 'download', fileName?, refreshOnSuccess?, onSuccess? }[]`、`buttonType?` |
+| `DropdownButton` | `text`、`items: { key, label, request, arg?: unknown \| ((ctx) => unknown), action?: 'command' \| 'download', fileName?, refreshOnSuccess?, onSuccess? }[]`、`buttonType?` |
 | `UploadButton` | `uploadRequest`、`text?`、`title?`、`accept?`、`multiple?`、`buttonType?` |
 | `BatchHandling` | `request`、`text?`、`title?`、`buttonType?`；使用 `ctx.selectedRows` 作为 `arg` |
 
@@ -84,3 +84,7 @@ const result = validatePageConfig(config, { serializableOnly: true });
 ```
 
 `serializableOnly` 拒绝函数、`undefined`、`symbol`、`bigint`、`NaN`、非普通对象与循环引用；`node.render`、`render`、`descriptions.value` 与函数式 `request` 属于运行时扩展，不能进入纯 JSON 配置。
+
+## 轮询
+
+`PageConfig.polling`：`{ request: ActionRequest, intervalMs?: number, enabled?: boolean, onData?: (data, ctx) => void }`。轮询结果写入 `state.pollingData`、运行状态写入 `state.pollingRunning`（可订阅）；页面不可见时暂停，恢复可见时立即补一次。动作组件可以通过 `ctx.polling.run()` / `ctx.polling.cancel()` 控制，或读 `usePageState(s => s.pollingData)`。

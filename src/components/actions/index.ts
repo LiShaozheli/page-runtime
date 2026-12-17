@@ -6,4 +6,5 @@ export { EffectButton } from './EffectButton';
 export { ModalButton } from './ModalButton';
 export { ModalForm } from './ModalForm';
 export { UploadButton } from './UploadButton';
+export { defineAction, defineRequest } from './types';
 export type * from './types';

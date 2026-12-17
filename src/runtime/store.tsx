@@ -25,7 +25,9 @@ function createInitialState(initial?: Partial<PageState>): PageState {
     totalCount: 0,
     pagination: { page: 0, pageSize: DEFAULT_PAGE_SIZE },
     formData: {},
-    selectedRows: [],
+    selectedRowsByTable: {},
+    pollingData: undefined,
+    pollingRunning: false,
     error: null,
   };
   const merged = { ...defaults, ...initial };
@@ -36,7 +38,12 @@ function createInitialState(initial?: Partial<PageState>): PageState {
       pageSize: initial?.pagination?.pageSize ?? DEFAULT_PAGE_SIZE,
     },
     formData: { ...(initial?.formData ?? {}) },
-    selectedRows: [...(initial?.selectedRows ?? [])],
+    selectedRowsByTable: Object.fromEntries(
+      Object.entries(initial?.selectedRowsByTable ?? {}).map(([key, rows]) => [
+        key,
+        [...rows],
+      ]),
+    ),
   };
 }
 
@@ -140,9 +147,13 @@ export function useActionContext(): ActionRequestContext {
   const scope = useContext(ActionScopeContext);
   const formData = usePageState((state) => state.formData);
   const dataSource = usePageState((state) => state.dataSource);
-  const selectedRows = usePageState((state) => state.selectedRows);
+  const selectedRowsByTable = usePageState((state) => state.selectedRowsByTable);
   const record = scope?.record;
   const tableKey = scope?.tableKey;
+  const selectedRows = useMemo(
+    () => runtime.handles.getSelectedRows(tableKey),
+    [runtime, tableKey, selectedRowsByTable],
+  );
 
   return useMemo(
     () => ({
@@ -153,7 +164,7 @@ export function useActionContext(): ActionRequestContext {
       selectedRows,
       tableKey,
       get gridApi() {
-        return runtime.handles.getGridApi(tableKey ?? 'default');
+        return runtime.handles.getGridApi(tableKey);
       },
       get formRef() {
         return runtime.handles.searchFormRef.current;
@@ -184,10 +195,10 @@ export function createActionContext(
     formData: state.formData,
     dataSource: state.dataSource,
     record: overrides.record,
-    selectedRows: state.selectedRows,
+    selectedRows: runtime.handles.getSelectedRows(overrides.tableKey),
     tableKey: overrides.tableKey,
     get gridApi() {
-      return runtime.handles.getGridApi(overrides.tableKey ?? 'default');
+      return runtime.handles.getGridApi(overrides.tableKey);
     },
     get formRef() {
       return runtime.handles.searchFormRef.current;
@@ -210,6 +221,10 @@ export function createPageRuntime(
   const store = createStore<PageState>()(() => createInitialState(initial));
   let controller: PageController | null = null;
   let fetchSequence = 0;
+  let listSequence = 0;
+  let pageAbort: AbortController | null = null;
+  let listAbort: AbortController | null = null;
+  let primaryTableKey: string | undefined;
 
   const tableApis = new Map<string, NonNullable<ReturnType<PageRuntime['handles']['getGridApi']>>>();
 
@@ -242,8 +257,17 @@ export function createPageRuntime(
     setFormData(formData) {
       store.setState({ formData });
     },
-    setSelectedRows(rows) {
-      store.setState({ selectedRows: rows });
+    setSelectedRows(tableKey, rows) {
+      store.setState((state) => ({
+        selectedRowsByTable: { ...state.selectedRowsByTable, [tableKey]: rows },
+      }));
+    },
+    setPollingState(patch) {
+      store.setState((state) => ({
+        pollingData: 'data' in patch ? patch.data : state.pollingData,
+        pollingRunning:
+          patch.running === undefined ? state.pollingRunning : patch.running,
+      }));
     },
     setError(error) {
       store.setState({ error });
@@ -258,7 +282,9 @@ export function createPageRuntime(
         totalCount: 0,
         pagination: { page: 0, pageSize: current.pagination.pageSize },
         formData: {},
-        selectedRows: [],
+        selectedRowsByTable: {},
+        pollingData: undefined,
+        pollingRunning: false,
         error: null,
         ...(patch || {}),
       });
@@ -273,6 +299,9 @@ export function createPageRuntime(
     }
 
     const sequence = ++fetchSequence;
+    pageAbort?.abort();
+    const abort = new AbortController();
+    pageAbort = abort;
     actions.setLoading(true);
     actions.setError(null);
 
@@ -293,10 +322,13 @@ export function createPageRuntime(
     const result = await executeRequest(
       activeController.request,
       createActionContext(runtime, { arg: requestArg }),
+      { signal: abort.signal },
     );
-    if (sequence !== fetchSequence) return;
+    if (sequence !== fetchSequence || abort.signal.aborted) return;
+    if (pageAbort === abort) pageAbort = null;
 
     if (!result.ok) {
+      if (result.message === '已取消') return;
       actions.setLoading(false);
       actions.setError(errorText(result));
       return;
@@ -309,25 +341,35 @@ export function createPageRuntime(
   };
 
   const fetchList = async (): Promise<void> => {
+    const sequence = ++listSequence;
+    listAbort?.abort();
     const activeController = controller;
     if (!activeController?.requestList?.length) {
+      listAbort = null;
       actions.setListData([]);
       return;
     }
 
+    const abort = new AbortController();
+    listAbort = abort;
     const resultList = await Promise.all(
       activeController.requestList.map((request) =>
         executeRequest(
           request,
           createActionContext(runtime, { arg: store.getState().formData }),
+          { signal: abort.signal },
         ),
       ),
     );
+    if (sequence !== listSequence || abort.signal.aborted) return;
+    if (listAbort === abort) listAbort = null;
     actions.setListData(
       resultList.map((result) => (result.ok ? result.data : undefined)),
     );
     const firstError = resultList.find((result) => !result.ok);
-    if (firstError && !firstError.ok) actions.setError(errorText(firstError));
+    if (firstError && !firstError.ok && firstError.message !== '已取消') {
+      actions.setError(errorText(firstError));
+    }
   };
 
   const refresh = async (options: RefreshOptions = {}): Promise<void> => {
@@ -370,6 +412,14 @@ export function createPageRuntime(
 
   const configure = (next: PageController | null): void => {
     controller = next;
+    if (!next) {
+      fetchSequence++;
+      listSequence++;
+      pageAbort?.abort();
+      listAbort?.abort();
+      pageAbort = null;
+      listAbort = null;
+    }
     const defaultPageSize = next?.defaultPageSize;
     if (defaultPageSize && defaultPageSize !== store.getState().pagination.pageSize) {
       actions.setPagination(() => ({
@@ -385,11 +435,29 @@ export function createPageRuntime(
     handles: {
       searchFormRef: { current: undefined },
       registerTableApi(key, api) {
-        if (api) tableApis.set(key, api);
-        else tableApis.delete(key);
+        if (api) {
+          tableApis.set(key, api);
+          if (!primaryTableKey) primaryTableKey = key;
+        } else {
+          tableApis.delete(key);
+          if (primaryTableKey === key) {
+            primaryTableKey = tableApis.keys().next().value;
+          }
+        }
       },
-      getGridApi(key = 'default') {
-        return tableApis.get(key);
+      getGridApi(key) {
+        const resolved =
+          key ??
+          primaryTableKey ??
+          (tableApis.size === 1 ? tableApis.keys().next().value : undefined);
+        return resolved ? tableApis.get(resolved) : undefined;
+      },
+      getSelectedRows(key) {
+        const resolved =
+          key ??
+          primaryTableKey ??
+          (tableApis.size === 1 ? tableApis.keys().next().value : undefined);
+        return resolved ? store.getState().selectedRowsByTable[resolved] ?? [] : [];
       },
       setPollingHandle(handle) {
         runtime.handles.polling = handle;
