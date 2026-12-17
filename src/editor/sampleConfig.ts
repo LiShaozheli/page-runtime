@@ -1,7 +1,7 @@
 import type { RequestTransport } from '../components/PageComponent/QuickRequest';
 import type { PageModelType } from '../components/PageComponent';
 
-export const EDITOR_SAMPLE_ROWS = [
+const EDITOR_SAMPLE_ROWS = [
   { id: 'L001', product: '星河稳健 1 号', category: '稳健策略', notional: '1200000.00', status: 'active' },
   { id: 'L002', product: '星河稳健 2 号', category: '稳健策略', notional: '850000.00', status: 'active' },
   { id: 'L003', product: '远山成长 1 号', category: '成长策略', notional: '2350000.00', status: 'active' },

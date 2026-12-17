@@ -78,29 +78,6 @@ function isPlainObject(value: unknown): value is Record<string, any> {
   return proto === Object.prototype || proto === null;
 }
 
-function isSerializableValue(value: unknown, seen: WeakSet<object>): boolean {
-  if (value === null) return true;
-  const type = typeof value;
-  if (type === 'string' || type === 'boolean') return true;
-  if (type === 'number') return Number.isFinite(value as number);
-  if (type === 'function' || type === 'symbol' || type === 'bigint' || type === 'undefined') {
-    return false;
-  }
-  if (type !== 'object') return false;
-  const object = value as object;
-  if (seen.has(object)) return false;
-  seen.add(object);
-  try {
-    if (Array.isArray(object)) {
-      return object.every((item) => isSerializableValue(item, seen));
-    }
-    if (!isPlainObject(object)) return false;
-    return Object.values(object).every((item) => isSerializableValue(item, seen));
-  } finally {
-    seen.delete(object);
-  }
-}
-
 function describeNonSerializable(value: unknown): string {
   if (typeof value === 'function') return '函数';
   if (typeof value === 'symbol') return 'symbol';

@@ -26,13 +26,6 @@ export type apiConfigType = {
   useParam?: boolean;
 };
 
-export type downloadTemplatesType = {
-  /** 模板文件名 */
-  title?: string;
-  /** 模板下载地址 */
-  downloadUrl: string;
-};
-
 export type templateListType = {
   /** 模板文件名 */
   fileName?: string;

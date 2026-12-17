@@ -1,6 +1,6 @@
 import { Button, message, Modal, notification, Spin, Upload } from 'antd';
 import type { FC, ReactNode } from 'react';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   RcFile,
   UploadChangeParam,
@@ -197,7 +197,7 @@ const Uploads: FC<UploadsProps> = (props) => {
       });
 
       if (error) {
-        await new Promise((resolve, reject) => reject());
+        await new Promise((_, reject) => reject());
       }
       if (data === false) return;
 

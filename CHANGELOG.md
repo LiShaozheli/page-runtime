@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- 清理运行时代码中的死代码：删除 `ReportPage` 中只写不读的 `voidFormdatas` 状态及 effect、未使用的 `setCusCols` 函数，删除 `PageStoreState` 中只写不读的 `formRef` 字段与 `setFormRef` action；搜索表单实例仍通过 `ReportPage` 的 ref 访问。
+- 删除未使用的局部实现与符号（`validation.ts` 的 `isSerializableValue`、`AgTable` 未使用的事件参数、`UploadButton` 未使用的 `React` 默认导入等），以及无人引用的孤立类型导出（`quickRquestType`、`RequestType` / `ReturnValueType` / `HeaderTitleType`、`downloadTemplatesType`）。
+
 ## 0.2.0 — 2026-12-17
 
 ### Added

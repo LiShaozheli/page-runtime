@@ -313,7 +313,7 @@ export const handleColumns: (
             return numA - numB;
           },
           cellClassRules: {
-            'ag-cell-editable': (params) => {
+            'ag-cell-editable': () => {
               const editableValue = isFunction(editable)
                 ? (params) => {
                     // 直接使用params对象，确保包含column属性

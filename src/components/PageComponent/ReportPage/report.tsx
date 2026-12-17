@@ -1,19 +1,8 @@
 import { ProDescriptions } from '@ant-design/pro-components';
 import type { ProFormInstance } from '@ant-design/pro-components';
-import type { GridApi } from 'ag-grid-community';
 import { useRequest } from 'ahooks';
 import { Divider, message } from 'antd';
-import {
-  find,
-  findIndex,
-  isArray,
-  isEmpty,
-  isEqual,
-  isFunction,
-  isNumber,
-  isString,
-  omit,
-} from 'lodash-es';
+import { isArray, isEqual, isFunction, isNumber } from 'lodash-es';
 import {
   Fragment,
   forwardRef,
@@ -81,7 +70,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     [pageState.paginationParams, defaultPageSize],
   );
   const [customerCols, setCustomerCols] = useState([]);
-  const [voidFormdatas, setVoidFormdata] = useState({});
   const gridColApi = useRef();
   const usePagination = table && pagination === true;
 
@@ -201,39 +189,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     gridColApi,
     polling,
   }));
-
-  useEffect(() => {
-    const voidFormdata = {};
-    form?.columns?.forEach((item) => {
-      if (isString(item.dataIndex)) voidFormdata[item.dataIndex] = null;
-    });
-    setVoidFormdata(voidFormdata);
-  }, [form]);
-
-  const setCusCols = async (cols) => {
-    const cusCols = table?.columns
-      ?.sort((a, b) => {
-        const aIndex = findIndex(
-          cols,
-          (item: any) => item.colId === a.dataIndex,
-        );
-        const bIndex = findIndex(
-          cols,
-          (item: any) => item.colId === b.dataIndex,
-        );
-        return aIndex - bIndex;
-      })
-      .map((col) => ({
-        hide: false,
-        pinned: false,
-        ...col,
-        ...omit(
-          find(cols, (item) => item.colId === col.dataIndex),
-          'colId',
-        ),
-      }));
-    setCustomerCols(cusCols);
-  };
 
   useEffect(() => {
     setCustomerCols(table?.columns);

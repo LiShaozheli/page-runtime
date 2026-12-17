@@ -27,7 +27,7 @@
 - 不支持拖拽画布、拖拽排序、撤销/重做、多选、复制粘贴、快捷键；排序使用上移/下移按钮。
 - 不支持编辑 `UploadButton` / `DownloadExcel` / `BatchHandling` 等复杂组件的全部属性；可通过 JSON 视图兜底（可序列化子集内）。
 - 没有后端保存、版本、权限、协同与发布流程；当前通过下载/导入 JSON 交接。
-- 页面 store 的 `gridApi` / `formRef` / `polling` 等运行时句柄不会进入配置编辑范围。
+- 页面 store 的 `gridApi` / `polling` 等运行时句柄不会进入配置编辑范围。
 
 ## 文件
 

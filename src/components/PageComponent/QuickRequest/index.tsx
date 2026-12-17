@@ -90,15 +90,6 @@ export const setRequestTransport = (next: RequestTransport) => { transport = nex
 /** Read the current transport (useful for previews/tests that temporarily swap it). */
 export const getRequestTransport = (): RequestTransport => transport;
 
-export type quickRquestType = <T = { error: boolean; data?: any }>(
-  request: requestType<T>,
-  /** Payload passed to a function request, or to a config request's pre-processor. */
-  params?: any,
-  /** Extra context passed to pre/post processors. */
-  postRequestParams?: any,
-  option?: RequestOptions,
-) => Promise<T>;
-
 export const quickRquest = async <T = { error: boolean; data?: any }>(
   request: requestType<T>,
   arg?: any,

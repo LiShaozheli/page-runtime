@@ -1,26 +1,15 @@
-import type { ProDescriptionsProps, ProFormInstance} from '@ant-design/pro-components';
-import type { GridApi } from 'ag-grid-community';
+import type { ProDescriptionsProps } from '@ant-design/pro-components';
 import type { TabsProps } from 'antd';
-import type { ButtonType } from 'antd/lib/button';
 import type { MessageInstance } from 'antd/lib/message/interface';
 import type { CSSProperties, ReactNode } from 'react';
 import type { RequestOptions } from '../QuickRequest';
 import type { AgTableProps, ColumnType } from '../AgTable/typing';
-import type { DownloadExcelProps } from '../DownloadExcel/typing';
 import type { GridLayoutProps } from '../GridLayout';
 import type { NewCollapseProps } from '../NewCollapse/typing';
 import type { requestType } from '../QuickRequest';
 import type { RowProps } from '../RowComponents';
 import type { SearchFormPorps } from '../searchForm';
 import type { UploadButtonProps } from '../UploadButton/type';
-
-export interface ReturnValueType {
-  data?: Record<string, any> & {
-    page?: Record<string, any>[];
-    totalCount?: number;
-  };
-  error: boolean;
-}
 
 export interface DownloadValueType {
   data: { data: Blob; response: Response };
@@ -34,20 +23,6 @@ export type DowlondRequestType = (
   } & Record<string, any>,
   option: RequestOptions,
 ) => Promise<DownloadValueType>;
-
-export type RequestType = (
-  formData: {
-    page?: number;
-    pageSize?: number;
-  } & Record<string, any>,
-) => Promise<ReturnValueType>;
-
-export interface HeaderTitleType extends Omit<DownloadExcelProps, 'type'> {
-  /** 组件类型，目前仅支持 downloadExcel 组件 */
-  type: 'downloadExcel';
-  buttonType?: ButtonType;
-  key?: string | number;
-}
 
 export interface TableType
   extends Omit<

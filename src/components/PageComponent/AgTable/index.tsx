@@ -220,7 +220,7 @@ const AgTable: FC<AgTableProps> = memo((props) => {
     return () => clearTimeout(timer);
   }, [rowData, totalCount, gridRef.current, paginationParams, pagination]);
 
-  const handleResize = (params) => {
+  const handleResize = () => {
     const container = boxRef.current;
     if (!gridRef.current?.api) return;
 
@@ -251,7 +251,7 @@ const AgTable: FC<AgTableProps> = memo((props) => {
   const autoSizeColumns = useCallback((params) => {
     if (!params?.api) return;
 
-    handleResize(params);
+    handleResize();
     // 取消之前的防抖调用
     debouncedAutoSize.cancel();
 
@@ -533,7 +533,7 @@ const AgTable: FC<AgTableProps> = memo((props) => {
               if (size !== paginationObj.pageSize) return;
               setPage(cur - 1, size);
             }}
-            onShowSizeChange={(cur, size) => setPage(0, size)}
+            onShowSizeChange={(_, size) => setPage(0, size)}
           />
         </Row>
       ) : null}

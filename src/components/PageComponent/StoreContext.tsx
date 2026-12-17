@@ -1,4 +1,3 @@
-import type { ProFormInstance } from '@ant-design/pro-components';
 import type { GridApi } from 'ag-grid-community';
 import React, { createContext, useContext, useState } from 'react';
 import { useStore } from 'zustand';
@@ -31,7 +30,6 @@ export type PageStoreState = {
   paginationParams?: PagePagination;
   searchFormData: Record<string, any>;
   gridApi?: GridApi;
-  formRef?: ProFormInstance;
   polling?: PagePollingState;
   [key: string]: any;
 };
@@ -57,7 +55,6 @@ export type PageStoreActions = {
   ) => void;
   setSearchFormData: (data: Record<string, any>) => void;
   setGridApi: (gridApi: GridApi | undefined) => void;
-  setFormRef: (formRef: ProFormInstance | undefined) => void;
   setPolling: (polling: PagePollingState | undefined) => void;
 };
 
@@ -82,7 +79,6 @@ export const createInitialPageStoreState = (): PageStoreState => ({
   paginationParams: undefined,
   searchFormData: {},
   gridApi: undefined,
-  formRef: undefined,
   polling: undefined,
 });
 
@@ -127,7 +123,6 @@ export function createPageStore(
         paginationParams: undefined,
         searchFormData: {},
         gridApi: undefined,
-        formRef: undefined,
         polling: undefined,
         ...(patch || {}),
       });
@@ -160,9 +155,6 @@ export function createPageStore(
     },
     setGridApi(gridApi) {
       setState({ gridApi });
-    },
-    setFormRef(formRef) {
-      setState({ formRef });
     },
     setPolling(polling) {
       setState({ polling });

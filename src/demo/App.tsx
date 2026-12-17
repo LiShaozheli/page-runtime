@@ -86,10 +86,6 @@ const CATEGORY_OPTIONS = Array.from(
 );
 const PRODUCT_OPTIONS = CATALOG.map((item) => item.product);
 const MANAGERS = ["陈经理", "林经理", "周经理"];
-const STATUS_TEXT: Record<LedgerStatus, string> = {
-  active: "存续",
-  closed: "已了结",
-};
 const RISK_NOTES = [
   "标准化组合，单一资产集中度不超过 20%。",
   "含权益类敞口，需关注波动率放大时的回撤。",
