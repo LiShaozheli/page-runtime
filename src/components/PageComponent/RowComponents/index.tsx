@@ -1,7 +1,7 @@
 import type { GridApi } from 'ag-grid-community';
 import type { ButtonType } from 'antd/lib/button';
 import { isFunction } from 'lodash-es';
-import type { FC, MutableRefObject, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import React, { memo, useState } from 'react';
 import DownloadExcel from '../DownloadExcel';
 import type { DownloadExcelProps } from '../DownloadExcel/typing';
@@ -23,7 +23,6 @@ import type { requestObjType } from '../QuickRequest';
 import { quickRquest } from '../QuickRequest';
 import type { DropdownButtonProps } from '../DropdownButton';
 import DropdownButton from '../DropdownButton';
-import type { ParentPropsType, pageRefType } from '../ReportPage/typing';
 import generateUUIDv4 from '../../../utils/generateUUIDv4';
 import { useOptionalPageStoreSelector } from '../StoreContext';
 
@@ -123,8 +122,6 @@ export type RowProps = {
   dataIndex?: string | number;
   style?: React.CSSProperties;
   polling?: { data: any; cancel: () => void; run: () => void };
-  parentProps?: ParentPropsType;
-  gridLayoutApi?: MutableRefObject<pageRefType[]>;
 };
 
 const RowComponents: FC<RowProps> = memo((props) => {
@@ -138,8 +135,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
     formRef,
     style = {},
     polling: pollingProp,
-    parentProps,
-    gridLayoutApi,
     datas: dataListProp,
   } = props;
 
@@ -180,7 +175,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             formData={formData}
             dataSource={dataSource}
             formRef={formRef}
-            parentProps={parentProps}
             {...prams}
           />
         );
@@ -225,7 +219,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             }}
             dataSource={{ dataSource, gridApi, formRef, polling }}
             gridApi={gridApi}
-            parentProps={parentProps}
             polling={polling}
             {...prams}
           />
@@ -241,8 +234,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             formData={formData}
             dataSource={dataSource}
             formRef={formRef}
-            parentProps={parentProps}
-            gridLayoutApi={gridLayoutApi}
           />
         );
       }
@@ -266,7 +257,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             }
             gridApi={gridApi}
             formData={formData}
-            parentProps={parentProps}
             datas={dataList}
             {...prams}
           />
@@ -293,8 +283,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             gridApi={gridApi}
             onFinish={onFinish}
             formData={formData}
-            formRef={formRef}
-            parentProps={parentProps}
           />
         );
       }
@@ -323,7 +311,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             }}
             formRef={formRef}
             gridApi={gridApi}
-            parentProps={parentProps}
             {...prams}
           />
         );
@@ -341,7 +328,6 @@ const RowComponents: FC<RowProps> = memo((props) => {
             data: value,
             gridApi,
             formData,
-            parentProps,
           });
           onFinish?.();
           return true;

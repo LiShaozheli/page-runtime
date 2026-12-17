@@ -8,7 +8,6 @@ import type { EffectButtonProps } from '../EffectButton/typing';
 import type { ModalButtonType } from '../ModalButton/typing';
 import type { contentType, OperationType } from '../Operation';
 import type { requestType } from '../QuickRequest';
-import type { ParentPropsType } from '../ReportPage/typing';
 import type { FormatType, ValueFormatterType } from './utils';
 
 export type pageSizeType = 10 | 20 | 50 | 100 | 5000 | 1000000;
@@ -115,7 +114,6 @@ export type AgTableProps = {
   pagination?: boolean | 'inTable';
   detailCellRendererParams?: detailCellRendererParams;
   onCellChangeRequest?: requestType;
-  parentProps?: ParentPropsType;
   polling?: { data?: any; cancel: () => void; run: () => void };
   datas?: any[];
   className?: string;

@@ -12,7 +12,6 @@ import type { requestObjType } from '../QuickRequest';
 import { quickRquest } from '../QuickRequest';
 import type { GridApi } from 'ag-grid-community';
 import { isFunction } from 'lodash-es';
-import type { ParentPropsType } from '../ReportPage/typing';
 import { RequestOptionsType } from '@ant-design/pro-components';
 
 export type ModalFormColumns = ({
@@ -46,7 +45,6 @@ export interface ModalFormPropos
   disabled?: boolean | ((formData: any) => boolean);
   gridApi?: GridApi;
   formData?: Record<string, any>;
-  parentProps?: ParentPropsType;
   datas?: any[];
   onValuesChange?: (
     changedValues: any,
@@ -73,7 +71,6 @@ const ModalForm: FC<ModalFormPropos> = memo((props) => {
     initialValues,
     columns,
     disabled,
-    parentProps,
     onValuesChange,
     datas,
     setInitialValues,
@@ -85,7 +82,7 @@ const ModalForm: FC<ModalFormPropos> = memo((props) => {
 
   const submit = async (data) => {
     setLoading(true);
-    await quickRquest(request, data, { data, gridApi, formData, parentProps });
+    await quickRquest(request, data, { data, gridApi, formData });
     setLoading(false);
     onFinish?.();
     return true;

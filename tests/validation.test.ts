@@ -215,7 +215,7 @@ describe('validatePageConfig', () => {
         ],
       },
     };
-    config.parentProps = [{ gridApi: {} }];
+    config.pageRef = {};
     const result = validatePageConfig(config, { serializableOnly: true });
     expect(result.valid).toBe(false);
     expect(result.errors.map((issue) => issue.code)).toEqual(

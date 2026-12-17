@@ -76,7 +76,7 @@ const pageModel = {
 - **AgTable**：基于 ag-grid 27 的表格封装，分页、列格式化（`N2` / `NK2CNY` / `N2%` 等命名格式）、日期 / 数字 / 下拉单元格编辑器、行选择、批量处理、列操作。
 - **行内动作**：`EffectButton`、`ModalButton`（弹窗 / 抽屉里继续渲染页面）、`ModalForm`、`DownloadExcel`、`DropdownButton`、`BatchHandling`、`UploadButton`、`Checkbox`、`Switch`、`Alert`、`ReactNode`。
 - **类型协议**：`PageModelType` / `PageType` / `TableType` / `RowType` / `ModalButtonType` 等 TypeScript 类型，配置即文档。
-- **页面级共享 Store**：每个 `ReportPage` 创建独立的 `PageStore`，通过 `PageStoreProvider` 注入整棵内容树；节点可用 `usePageStore(selector)` / `usePageStoreActions()` 读写 `loading`、`dataSource`、`totalCount`、`paginationParams`、`searchFormData`、`gridApi`、`polling` 等状态，不必层层传 `parentProps`。`RowComponents` 已支持从最近的 store 读取上下文，demo 中的 `LedgerStoreStatus` 是无 props 的 store 消费者。
+- **页面级共享 Store**：每个 `ReportPage` 创建独立的 `PageStore`，通过 `PageStoreProvider` 注入整棵内容树；节点用 `usePageStore(selector)` / `usePageStoreActions()` 读写 `loading`、`dataSource`、`totalCount`、`paginationParams`、`searchFormData`、`gridApi`、`polling` 等状态。`RowComponents` 从最近的 store 读取上下文，demo 中的 `LedgerStoreStatus` 是无 props 的 store 消费者；嵌套的 `ReportPage` 各自持有独立 store，跨页面数据通过显式 props / `dataSource` 或各自请求接入，不使用 `parentProps` 透传。
 - **可序列化配置与校验**：`validatePageConfig(config, { serializableOnly: true })` 提供结构化校验；`assertValidPageConfig` 抛出 `PageConfigValidationError`。配套 Draft 2020-12 JSON Schema 在 [`schema/page-runtime.schema.json`](schema/page-runtime.schema.json)，完整配置协议见 [`docs/config.md`](docs/config.md)。
 
 更细的模块说明和取舍见 [`docs/design.md`](docs/design.md)。
@@ -112,7 +112,7 @@ src/
 - 上传鉴权：`UploadButton` 从可选的 `localStorage['page-runtime-token']` 读取 token，宿主可以按自己的登录态方案替换；
 - 轮询：`pollingrequest` 通过 `ready` 条件控制 `useRequest`，未配置轮询时不执行空服务；
 - 导出 `quickRquest`（保持原拼写）与正确拼写别名 `quickRequest`。
-- 页面数据层：`StoreContext.tsx` 提供不依赖 React 的 `createPageStore()`（`getState` / `subscribe` / `actions`），通过 `useSyncExternalStore` 暴露 `usePageStore(selector)`；`ReportPage` 创建并注入页面 store，`Report` 的数据/分页/查询/loading 以 store 为准，Tab 切换时重置上一页数据；旧 `StoreProvider` / `useStore` / `useStoreDispatch` 保留兼容并标为 deprecated。
+- 页面数据层：`StoreContext.tsx` 提供不依赖 React 的 `createPageStore()`（`getState` / `subscribe` / `actions`），通过 `useSyncExternalStore` 暴露 `usePageStore(selector)`；`ReportPage` 创建并注入页面 store，`Report` 的数据/分页/查询/loading 以 store 为准，Tab 切换时重置上一页数据。旧的 `StoreProvider` / `useStore` / `useStoreDispatch` 导出以及 `parentProps` / `gridLayoutApi` 透传已移除；组件之间的运行时数据通过 store 或显式 props / 回调传递。
 - 请求与动作：`QuickRequest` 保留函数/对象双通道；请求头按默认 → 调用选项 → 描述对象顺序合并。对象请求的 `pathParams`、`requestPreProcess`、`requestPostProcess` 只用于代码内联配置，可序列化配置仅允许 `{ url, method, headers... }` 等 JSON 字段。
 
 ## 设计思想
@@ -122,16 +122,16 @@ PageRuntime 的核心出发点：**把页面及其变化都当作数据来处理
 - **页面结构是数据**：整页、Tabs、弹窗、栅格区块、折叠面板共用 `PageType`，`ModalButton.page` 里可以继续放页面配置。
 - **组件按数据流方向与职责分三类**：纯展示组件只接收数据并渲染，不向上写入、不产生副作用；受控输入组件（表单组件）接收当前值用于展示，同时把用户输入向上传递（大部分表单组件两者兼具）；容器组件为其他组件提供展示容器（页面外壳、Tabs、栅格、折叠面板、弹窗外壳等），可以相互嵌套、递归组合出复杂页面。运行时负责把三类组件组合并接入页面数据。
 - **请求和动作由运行时管理**：`request` / `requestList` / `pollingrequest`、搜索重置页码、响应形状兜底、`quickRquest` 前后置处理都在运行时里；`EffectButton`、`ModalButton` 等动作组件各自封装请求、loading、开关和提交，页面配置只描述要做什么。
-- **UI 树与共享响应式数据层**：UI 从根节点向下展开成树，页面级 `PageStore` 已接入 `ReportPage` 与 `Report`；每个节点可以按 selector 订阅用到的数据切片、通过 action 修改，`RowComponents` 与自定义 `node` 组件已不再依赖层层转发 `parentProps`。历史页面仍可通过 `parentProps` / ref 回调兼容运行。
+- **UI 树与共享响应式数据层**：UI 从根节点向下展开成树，页面级 `PageStore` 已接入 `ReportPage` 与 `Report`；每个节点可以按 selector 订阅用到的数据切片、通过 action 修改，`RowComponents` 与自定义 `node` 组件不再依赖层层转发上下文。嵌套页面各自持有独立 store，跨页面通过显式 props / `dataSource`、请求和 `onFinish` 等回调协作。
 - **最终形态**：UI 元数据和用户数据保存在后端，前端只保留通用运行时与组件库；提供可视化编辑器让不写代码的人也能生成、修改页面配置。当前版本已实现页面协议、请求层、表格、动作组件、页面级 store、可序列化配置校验与 JSON Schema；后端元数据服务和可视化编辑器尚未实现，也不在本阶段范围内。
 
-已知不足：部分历史组件仍通过 `parentProps` / ref 回调传值；`node` / 函数式 `request` 等代码内联扩展点不能进入可序列化配置；可视化编辑器与后端元数据存储不在当前版本范围内；这些在 [`docs/design.md`](docs/design.md) 中有更详细的说明。
+已知不足：嵌套页面与父页面之间没有隐式共享同一个 store，跨页面数据需要显式传递；`node` / 函数式 `request` 等代码内联扩展点不能进入可序列化配置；可视化编辑器与后端元数据存储不在当前版本范围内；这些在 [`docs/design.md`](docs/design.md) 中有更详细的说明。
 
 **背景与效果**：它来自内部项目中大量结构相似的 CRUD 页面——过去每个新页面复制旧页面再改，重复代码多，多人协作时页面风格与行为不一致，同类 bug 反复出现。接入引擎后，查询、分页、loading、弹窗、刷新和错误处理由运行时统一负责，页面文件主要描述字段、列、接口和特殊交互；TypeScript 类型与编辑器提示也让配置错误在编写期暴露。代价是共享底座的风险集中：底座出问题会影响所有页面，但修一次也会统一修复所有使用页面，因此核心测试和版本管理尤为重要。同功能示例的页面级代码量对比见 [`bench/README.md`](bench/README.md)（统一格式化后配置版 126 行 vs 手写版 203 行，物理行减少约 37.9%）；内部交易系统某复杂限额配置页的脱敏等价重写见 [`bench/risk-limit-config/README.md`](bench/risk-limit-config/README.md)（734 行 → 306 行，减少约 58.3%）。完整技术文章见 [PageRuntime：数据驱动的 React 页面引擎设计与实现](https://lishaozheli.github.io/portfolio/low-code-design.html)。
 
 ## 路线图
 
-- [x] 页面级共享 store：`ReportPage` 注入、selector/actions、`RowComponents` 读取 store、Tab 切换清理；旧 `parentProps` 保留兼容
+- [x] 页面级共享 store：`ReportPage` 注入、selector/actions、`RowComponents` 读取 store、Tab 切换清理；移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 与 `parentProps` / `gridLayoutApi` 兼容层
 - [x] 可序列化配置与 JSON Schema：`schema/page-runtime.schema.json` + `validatePageConfig` / `assertValidPageConfig`（含 `serializableOnly`，适用于代码/AI 生成的 JSON 配置）；常用请求动作使用 `{ url, method }` 描述对象
 - [x] 自动化测试：Vitest 覆盖请求双通道、store、校验器；Playwright e2e 覆盖查询/重置、嵌套 Drawer/Modal、概览与新建台账提交（`npm run test:all`）
 - [x] 正式配置文档：[`docs/config.md`](docs/config.md)

@@ -35,7 +35,6 @@ const pageModel = {
 | `pollingrequest` | 轮询请求：`{ request, pollingInterval, pollingWhenHidden, pollingErrorRetryCount, manual, onChange }` |
 | `dataIndex` | 主表格数据从响应对象中取哪个字段 |
 | `dataSource` | 页面级外部数据 |
-| `parentProps` | 既有组件树上下文，**仅运行时字段，不能存入可序列化配置** |
 
 ### 请求描述对象
 
@@ -85,7 +84,7 @@ const pageModel = {
 
 ## 5. 页面级共享 Store
 
-每个 `ReportPage` 会创建自己的页面级 store，并通过 `PageStoreProvider` 提供给该页面的整棵内容树；`ModalButton` / `GridLayout` 里嵌套的 `ReportPage` 会各自创建独立 store（跨页面的上层上下文仍通过 `parentProps` 兼容传递）。页面内节点可以用 selector 订阅共享状态、用 actions 修改状态，不需要层层传 props：
+每个 `ReportPage` 创建自己的页面级 store，并通过 `PageStoreProvider` 提供给该页面的整棵内容树；`ModalButton` / `GridLayout` 里嵌套的 `ReportPage` 也会各自创建独立 store，内层 `usePageStore` 读取的是内层 store，不会隐式读写外层。跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作；旧的 `parentProps` 透传以及 `StoreProvider` / `useStore` / `useStoreDispatch` 导出已移除。页面内节点可以用 selector 订阅共享状态、用 actions 修改状态，不需要层层传 props：
 
 ```tsx
 import { usePageStore, usePageStoreActions } from 'page-runtime';
@@ -123,14 +122,13 @@ API：
 - `PageStoreProvider({ store?, initialState?, children })`：向组件树注入 store；不传 `store` 时内部创建；
 - `usePageStore(selector)`：按 selector 订阅（无 Provider 时抛错）；`useOptionalPageStoreSelector(selector)` 在 Provider 外返回 `undefined`；
 - `usePageStoreActions()`：`setState` / `resetPageData` / `setLoading` / `setDataSource` / `setDatas` / `setTotalCount` / `setPagination` / `setSearchFormData` / `setGridApi` / `setFormRef` / `setPolling` / `setActiveTabKey`；
-- `usePageStoreApi()`：拿到底层 store 实例；
-- 兼容旧导出：`StoreProvider` / `useStore` / `useStoreDispatch` 仍保留，标为 deprecated。
+- `usePageStoreApi()`：拿到底层 store 实例。
 
 `RowComponents` 会优先使用外部传入的 props，否则从最近的 page store 读取 `dataSource`、`formData`（分页 + 查询条件）、`gridApi`、`polling`、`datas`。切换 Tab 时 `ReportPage` 会保留当前 `activeTabKey` 并清理上一页的请求数据。
 
 ## 6. 可序列化配置与校验
 
-面向后端存储、AI 生成或编辑器，请只使用上面的 JSON 子集（不允许函数、React 元素、`parentProps`、`pageRef`、`node`、运行时 request 钩子）。
+面向后端存储、AI 生成或编辑器，请只使用上面的 JSON 子集（不允许函数、React 元素、`pageRef`、`node`、运行时 request 钩子）。
 
 ### 运行时校验
 
@@ -146,7 +144,7 @@ assertValidPageConfig(config, { serializableOnly: true }); // 不合法时抛出
 isSerializablePageConfig(config); // boolean
 ```
 
-校验覆盖：根结构、`page` 必填/非空、未知 `content` 类型、`form` / `table` 的 `columns`、`gridLayout.colGroup[].page`、`newCollapse.data[].page`、`ModalButton.page` / `ModalForm.columns`、请求描述对象与 URL、运行时函数/ReactNode/循环引用/`parentProps` 等不可序列化内容。返回结果同时包含 `warnings`（例如空内容、缺少 `node` 的运行时警告）。
+校验覆盖：根结构、`page` 必填/非空、未知 `content` 类型、`form` / `table` 的 `columns`、`gridLayout.colGroup[].page`、`newCollapse.data[].page`、`ModalButton.page` / `ModalForm.columns`、请求描述对象与 URL、运行时函数/ReactNode/循环引用/`pageRef` 等不可序列化内容。返回结果同时包含 `warnings`（例如空内容、缺少 `node` 的运行时警告）。
 
 ### JSON Schema
 
@@ -189,4 +187,4 @@ isSerializablePageConfig(config); // boolean
 - 可视化编辑器尚未实现；页面配置目前由 TS/JS 或 JSON 手写、由宿主/AI 生成后交给运行时；
 - `node` / 函数请求 / `requestPreProcess` 等扩展点适合代码内联页面，不进入可序列化 JSON Schema；
 - 页面 store 的 `gridApi` / `formRef` / `polling` 是运行时句柄，不属于业务数据导出内容；
-- `parentProps` 仍为兼容旧页面保留，新页面优先使用 `usePageStore` / `usePageStoreActions`。
+- 嵌套页面各自持有独立 store；跨页面共享数据请显式传 `dataSource` / props、由子页面自行请求，或通过 `onFinish` 等回调通知父页面刷新。

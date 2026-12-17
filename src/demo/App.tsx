@@ -579,10 +579,9 @@ const nestedDemoPage: PageType[] = [
                                               <code>PageType</code>。
                                             </li>
                                             <li>
-                                              <b>数据</b>：每层的 ReportPage
-                                              独立维护请求和内容；需要向上共享时通过{" "}
-                                              <code>parentProps</code> / ref /
-                                              回调传递。
+            <b>数据</b>：每层的 ReportPage
+            独立维护请求和内容；跨页面数据通过显式{" "}
+            <code>props</code> / <code>dataSource</code> 或各自请求接入，不再依赖隐式上下文。
                                             </li>
                                             <li>
                                               <b>动作</b>：按钮行中的

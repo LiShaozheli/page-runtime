@@ -116,7 +116,6 @@ const AgTable: FC<AgTableProps> = memo((props) => {
     selectTable,
     detailCellRendererParams = {},
     onCellChangeRequest,
-    parentProps,
     fetchData,
     polling,
     datas,
@@ -340,12 +339,11 @@ const AgTable: FC<AgTableProps> = memo((props) => {
     () => ({
       rowData,
       onFinish,
-      parentProps,
       gridRef: gridRef.current,
       polling,
       ...context,
     }),
-    [rowData, onFinish, context, parentProps, gridRef.current, polling],
+    [rowData, onFinish, context, gridRef.current, polling],
   );
 
   const sideBar = useMemo(

@@ -9,11 +9,9 @@ import type { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-compon
 import type { RequestOptions } from '../QuickRequest';
 import type { requestObjType } from '../QuickRequest';
 import type {
-  ParentPropsType,
-  pageRefType,
   pollingrequestType,
 } from '../ReportPage/typing';
-import type { MutableRefObject, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export type apiConfigType = {
   /** 上传请求的 http method */
@@ -150,8 +148,6 @@ export type UploadsProps = {
   showOperationInstructions?: boolean;
   /** 显示信息框，默认为 false */
   showInfoBox?: boolean;
-  parentProps?: ParentPropsType;
-  gridLayoutApi?: MutableRefObject<pageRefType[]>;
   resFileRequest?: requestObjType;
 };
 
@@ -174,6 +170,4 @@ export type UploadButtonProps = {
   mode?: 'noModal';
   buttonType?: ButtonProps['type'];
   buttonProps?: Omit<ButtonProps, 'type'>;
-  parentProps?: ParentPropsType;
-  gridLayoutApi?: MutableRefObject<pageRefType[]>;
 } & UploadsProps;

@@ -10,9 +10,6 @@ export {
   useOptionalPageStoreSelector,
   createPageStore,
   createInitialPageStoreState,
-  StoreProvider,
-  useStore,
-  useStoreDispatch,
 } from './components/PageComponent/StoreContext';
 export type {
   PageStore,

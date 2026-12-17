@@ -45,7 +45,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     request,
     content,
     pollingrequest,
-    parentProps,
     requestList,
   } = pageData;
 
@@ -84,7 +83,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
   const [customerCols, setCustomerCols] = useState([]);
   const [voidFormdatas, setVoidFormdata] = useState({});
   const gridColApi = useRef();
-  const gridLayoutApi = useRef<pageRefType[]>();
   const usePagination = table && pagination === true;
 
   useEffect(() => {
@@ -96,7 +94,7 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
   const polling = useRequest(
     () =>
       pollingrequest?.request
-        ? quickRquest(pollingrequest.request, undefined, { parentProps })
+        ? quickRquest(pollingrequest.request, undefined)
         : Promise.resolve(undefined),
     { ...(pollingrequest || {}), ready: Boolean(pollingrequest?.request) },
   );
@@ -106,7 +104,7 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     try {
       const requestListData = await Promise.all(
         requestList.map((item) =>
-          quickRquest(item, undefined, { parentProps, searchFormRef }),
+          quickRquest(item, undefined, { searchFormRef }),
         ),
       );
       setDatas(requestListData);
@@ -136,8 +134,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
           cancel: polling.cancel,
           setDataSource,
           setLoading,
-          gridLayoutApi,
-          parentProps,
           message: messageApi,
           onFinish,
         });
@@ -172,7 +168,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
       : formData;
 
     const { data, error } = await quickRquest(request, requestData, {
-      parentProps,
       formData,
       paginationParams,
     });
@@ -313,7 +308,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
                 pageChanged={pageChanged}
                 onFinish={searchFormRef?.current?.submit || onFinish}
                 fetchData={() => fetchData()}
-                parentProps={parentProps}
                 polling={polling}
                 datas={datas}
               />
@@ -337,14 +331,7 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
             <GridLayout
               {...item}
               key={item.dataIndex || `grid-${index}`}
-              parentProps={parentProps}
-              onFinish={onFinish}
-              formData={{ ...paginationParams, ...searchFormData }}
               dataSource={dataSource}
-              datas={datas}
-              gridApi={gridApi}
-              formRef={searchFormRef.current}
-              ref={gridLayoutApi}
             />
           );
         }
@@ -368,8 +355,6 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
               right={item?.right || []}
               onFinish={onFinish}
               formRef={searchFormRef.current}
-              parentProps={parentProps}
-              gridLayoutApi={gridLayoutApi}
             />
           );
         }

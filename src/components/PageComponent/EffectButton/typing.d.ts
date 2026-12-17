@@ -1,7 +1,6 @@
 import type { ButtonProps } from 'antd';
 import type { ReactNode } from 'react';
 import type { requestType } from '../QuickRequest';
-import type { ParentPropsType } from '../ReportPage/typing';
 import type { GridApi } from 'ag-grid-community';
 
 export type EffectButtonProps = {
@@ -23,6 +22,5 @@ export type EffectButtonProps = {
   // 确认对话框的问题
   confirmText?: ReactNode;
   polling?: { data: any; cancel: () => void; run: () => void };
-  parentProps?: ParentPropsType;
   gridApi?: GridApi;
 } & Omit<ButtonProps, 'onClick'>;

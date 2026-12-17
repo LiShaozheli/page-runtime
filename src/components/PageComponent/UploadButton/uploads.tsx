@@ -42,8 +42,6 @@ const Uploads: FC<UploadsProps> = (props) => {
     confirmTitle,
     confirmRequestTitle,
     mode,
-    parentProps,
-    gridLayoutApi,
     resFileRequest,
   } = props;
 
@@ -77,8 +75,6 @@ const Uploads: FC<UploadsProps> = (props) => {
       cancel: polling.cancel,
       setDataSource: setErrorResult,
       setLoading,
-      parentProps,
-      gridLayoutApi,
       onFinish,
       setResFileName,
     });
@@ -197,8 +193,6 @@ const Uploads: FC<UploadsProps> = (props) => {
         formData,
         dataSource,
         fieldsValue: fields,
-        parentProps,
-        gridLayoutApi,
         pageFormRef,
       });
 
@@ -260,9 +254,7 @@ const Uploads: FC<UploadsProps> = (props) => {
       dataSource,
       pageFormRef,
       fieldsValue: fields,
-      parentProps,
       message,
-      gridLayoutApi,
     });
 
     setLoading(false);

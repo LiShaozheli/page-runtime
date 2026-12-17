@@ -3,7 +3,7 @@ import type { GridApi } from 'ag-grid-community';
 import type { TabsProps } from 'antd';
 import type { ButtonType } from 'antd/lib/button';
 import type { MessageInstance } from 'antd/lib/message/interface';
-import type { CSSProperties, MutableRefObject, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { RequestOptions } from '../QuickRequest';
 import type { AgTableProps, ColumnType } from '../AgTable/typing';
 import type { DownloadExcelProps } from '../DownloadExcel/typing';
@@ -13,15 +13,6 @@ import type { requestType } from '../QuickRequest';
 import type { RowProps } from '../RowComponents';
 import type { SearchFormPorps } from '../searchForm';
 import type { UploadButtonProps } from '../UploadButton/type';
-
-export type ParentPropsType = {
-  dataSource?: Record<string, any> | Record<string, any>[];
-  gridApi?: GridApi;
-  formData?: Record<string, any>;
-  formRef?: ProFormInstance;
-  onFinish?: (val?: any) => any | Promise<any>;
-  datas?: Record<string, any> | Record<string, any>[];
-}[];
 
 export interface ReturnValueType {
   data?: Record<string, any> & {
@@ -111,8 +102,6 @@ export type pollingrequestType = {
     run: () => void;
     setDataSource: (data: any) => void;
     setLoading?: any;
-    gridLayoutApi?: MutableRefObject<pageRefType[]>;
-    parentProps?: ParentPropsType;
     onFinish?: () => void;
     message?: MessageInstance; // 使用typeof获取message实例类型
     /** 设置回执文件名，只在上传组件中有 */
@@ -134,7 +123,6 @@ export interface PageType {
   dataSource?: Record<string, any> | Record<string, any>[];
   /** 自定义 ref */
   pageRef?: React.MutableRefObject<pageRefType | undefined>;
-  parentProps?: ParentPropsType;
   content: (
     | ({
         /** 描述列表组件 */
@@ -180,5 +168,4 @@ export interface PageModelType {
   /** 页面数据，为数组时将直接传递给表格，为对象时，页面中的各个组件可通过各自的 dataIndex 获取相应的数据 */
   dataSource?: Record<string, any> | Record<string, any>[];
   key?: string | number;
-  parentProps?: ParentPropsType;
 }

@@ -16,7 +16,6 @@ const EffectButton: FC<EffectButtonProps> = memo((props) => {
     confirm,
     confirmText,
     formData,
-    parentProps,
     polling,
     gridApi,
     ...buttonProps
@@ -31,7 +30,6 @@ const EffectButton: FC<EffectButtonProps> = memo((props) => {
       formData,
       polling,
       gridApi,
-      parentProps,
     });
 
     if (error) {

@@ -1,8 +1,7 @@
 import type { ButtonProps, DrawerProps, ModalProps, TabsProps } from 'antd';
 import type { CSSProperties, ReactNode } from 'react';
-import type { PageType, ParentPropsType } from '../ReportPage/typing';
+import type { PageType } from '../ReportPage/typing';
 import type { GridApi } from 'ag-grid-community';
-import type { ProFormInstance } from '@ant-design/pro-components';
 import type { requestType } from '../QuickRequest';
 import type { MessageInstance } from 'antd/es/message/interface';
 
@@ -36,9 +35,7 @@ export type ModalButtonType = (
   dataSource?: Record<string, any> | Record<string, any>[];
   gridApi?: GridApi;
   formData?: Record<string, any>;
-  formRef?: ProFormInstance;
   onFinish?: (val?: any) => any | Promise<any>;
-  parentProps?: ParentPropsType;
   beforeOpen?: (
     props: Record<string, any>,
     message: MessageInstance,

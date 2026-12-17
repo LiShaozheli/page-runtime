@@ -22,7 +22,6 @@ const DownloadExcel: FC<DownloadExcelProps> = memo((props) => {
     preview,
     dataSource,
     disabled,
-    parentProps,
     modalTitle,
     modalProps,
     ...option
@@ -49,7 +48,7 @@ const DownloadExcel: FC<DownloadExcelProps> = memo((props) => {
     const { error, data } = await quickRquest(
       request,
       undefined,
-      { param, formData, dataSource, formRef, parentProps, modalFormData },
+      { param, formData, dataSource, formRef, modalFormData },
       options,
     );
     setDownLoading(false);

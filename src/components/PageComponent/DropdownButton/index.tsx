@@ -15,7 +15,6 @@ import type {
 } from '../DownloadExcel/typing';
 import type { requestObjType } from '../QuickRequest';
 import { quickRquest } from '../QuickRequest';
-import type { ParentPropsType } from '../ReportPage/typing';
 
 export type ItemProps = ({
   onClickType: 'download' | 'menu';
@@ -41,7 +40,6 @@ export type DropdownButtonProps = {
   gridApi?: GridApi;
   dataSource?: Record<string, any>;
   formData?: Record<string, any>;
-  parentProps?: ParentPropsType;
   onFinish?: (val?: any) => any | Promise<any>;
 } & DropdownProps;
 
@@ -55,8 +53,7 @@ const DropdownButton: FC<DropdownButtonProps> = memo((props) => {
     dataSource,
     formData,
     onFinish,
-    parentProps,
-    ...dropdownProps
+  ...dropdownProps
   } = props;
 
   const onClick = async (key) => {
@@ -77,10 +74,9 @@ const DropdownButton: FC<DropdownButtonProps> = memo((props) => {
       {
         dataSource,
         formData,
-        formRef,
-        gridApi,
-        parentProps,
-      },
+    formRef,
+    gridApi,
+  },
       onClickType === 'download' ? options : {},
     );
 

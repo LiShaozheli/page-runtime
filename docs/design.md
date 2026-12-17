@@ -75,13 +75,13 @@ PageModelType
   - 行选择（`selectTable` 会在左侧固定一列 checkbox）
   - 批量处理、操作列与列宽自适应
 - **行内动作**：`EffectButton` 把 `request` 包在自己的 loading 状态里，完成后可触发 `onFinish`；`ModalButton` 打开的是另一个 `ReportPage`，提交时用页面 ref 拿 `dataSource` 发请求；`DownloadExcel`、`DropdownButton`、`BatchHandling` 等动作也各自封装了自己的交互。
-- **上下文与页面级 store**：每个 `ReportPage` 通过 `PageStoreProvider` 注入自己的 `PageStore`，节点用 `usePageStore(selector)` 订阅 `loading` / `dataSource` / `totalCount` / `paginationParams` / `searchFormData` / `gridApi` / `polling` 等切片，用 `usePageStoreActions()` 修改状态；`RowComponents` 已改为在未显式传 props 时从最近的 store 读取上下文。`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 仍通过 `parentProps` 传递上层 `formRef`、`gridApi`、`formData`，作为兼容路径保留。
+- **上下文与页面级 store**：每个 `ReportPage` 通过 `PageStoreProvider` 注入自己的 `PageStore`，节点用 `usePageStore(selector)` 订阅 `loading` / `dataSource` / `totalCount` / `paginationParams` / `searchFormData` / `gridApi` / `polling` 等切片，用 `usePageStoreActions()` 修改状态；`RowComponents` 在未显式传入 props 时从最近的 store 读取上下文。`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 各自创建独立 store；已移除 `parentProps` / `gridLayoutApi` 透传以及旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出，跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作。
 
 ## 已知问题
 
 有些设计是当时为了交付做的取舍，放到现在看并不理想：
 
-1. **历史 `parentProps` 仍需兼容**：页面级 `PageStore` 已接入 `ReportPage` / `Report` / `RowComponents`，新的自定义节点可以直接用 selector/actions；但 `GridLayout`、`ModalButton` 与旧版动作组件仍有 `parentProps` / ref 回调，后续可继续把更多节点迁到 store。
+1. **嵌套页面各自持有独立 store**：页面级 `PageStore` 已接入 `ReportPage` / `Report` / `RowComponents`，自定义节点用 selector/actions 读写当前页面；`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 不会读到外层 store，跨页面数据需要显式 props / `dataSource`、各自请求或回调。`Report` 仍同时承担取数、分页、轮询、查询表单、表格上下文、ref API 与内容分发，职责还可以继续拆小。
 2. **业务特性容易渗进内核**：如果上传鉴权直接耦合宿主的登录工具、或者某个个性化功能直接调用业务服务，内核就会和宿主绑在一起。当前上传 token 从可选的 `localStorage['page-runtime-token']` 读取；以后增加能力时要保持这条边界。
 3. **代码内联扩展点不可序列化**：`node`、函数式 `request`、请求前后处理钩子方便在 TS 代码里扩展，但不能直接保存为 JSON；可序列化子集与运行时校验器（`validatePageConfig` + `schema/page-runtime.schema.json`）已提供，生成式配置应只使用这一子集。
 4. **后端存储与可视化编辑未实现**：当前页面配置来自代码或外部 JSON；后端元数据服务、编辑器与完整可序列化的动作模型不在本阶段范围内。
@@ -91,6 +91,6 @@ PageModelType
 - [x] 页面级数据 store：外部 store + Provider + selector/actions，`ReportPage` 注入、`RowComponents` 读取、Tab 切换重置
 - [x] Vitest 单测：请求双通道、PageStore 与 hooks、`validatePageConfig`；Playwright e2e：表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步
 - [x] 配置协议正式文档 [`config.md`](config.md) 与 `schema/page-runtime.schema.json` JSON Schema（含可序列化校验）
-- [ ] 继续迁移历史 `parentProps` / ref 传递到 store
+- [x] 移除 `parentProps` / `ParentPropsType` / `gridLayoutApi` 透传，移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出
 - [ ] 后端元数据存储与可视化编辑器（当前阶段排除可视化编辑）
 - [ ] 视需要拆成可发布的 npm 子包（`@page-runtime/core`、`@page-runtime/ag-grid` 等）

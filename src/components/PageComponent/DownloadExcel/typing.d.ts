@@ -6,7 +6,7 @@ import type { FormSchema } from '../typings';
 import type { ButtonProps, ModalProps } from 'antd';
 import type { ReactNode } from 'react';
 import type { RequestOptions } from '../QuickRequest';
-import type { DownloadValueType, ParentPropsType } from '../ReportPage/typing';
+import type { DownloadValueType } from '../ReportPage/typing';
 import type { requestObjType } from '../QuickRequest';
 
 export type DowlondRequestType = (
@@ -57,5 +57,4 @@ export type DownloadExcelProps = Omit<
     modalFormData?: Record<string, any>,
   ) => Promise<beforeDownloadParam> | beforeDownloadParam;
   getFilename?: (contentDisposition: string) => string;
-  parentProps?: ParentPropsType;
 };

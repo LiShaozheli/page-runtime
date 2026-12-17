@@ -126,4 +126,21 @@ describe('page store React hooks', () => {
     render(<Outside />);
     expect(screen.getByTestId('outside').textContent).toBe('none');
   });
+
+  it('scopes nested providers so inner selectors read the nearest page store', () => {
+    function TabReader({ id }: { id: string }) {
+      const activeTab = usePageStore((state) => state.activeTabKey);
+      return <span data-testid={id}>{activeTab}</span>;
+    }
+    render(
+      <PageStoreProvider initialState={{ activeTabKey: 'outer' }}>
+        <TabReader id="outer" />
+        <PageStoreProvider initialState={{ activeTabKey: 'inner' }}>
+          <TabReader id="inner" />
+        </PageStoreProvider>
+      </PageStoreProvider>,
+    );
+    expect(screen.getByTestId('outer').textContent).toBe('outer');
+    expect(screen.getByTestId('inner').textContent).toBe('inner');
+  });
 });

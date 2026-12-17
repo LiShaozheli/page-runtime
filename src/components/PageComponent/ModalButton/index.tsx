@@ -23,8 +23,6 @@ const ModalButton: FC<ModalButtonType> = memo((props) => {
     gridApi,
     onFinish,
     formData,
-    formRef,
-    parentProps,
     beforeOpen,
     request,
   } = props;
@@ -51,7 +49,6 @@ const ModalButton: FC<ModalButtonType> = memo((props) => {
       data,
       gridApi,
       formData,
-      parentProps,
       dataSource,
       newData,
       pageRef,
@@ -90,15 +87,6 @@ const ModalButton: FC<ModalButtonType> = memo((props) => {
             page,
             tabProps,
             pageStyle,
-            parentProps: [
-              {
-                formRef,
-                gridApi,
-                formData,
-                onFinish,
-              },
-              ...(parentProps || []),
-            ],
           }}
         />
       </Drawer>
@@ -121,15 +109,6 @@ const ModalButton: FC<ModalButtonType> = memo((props) => {
             page,
             tabProps,
             pageStyle,
-            parentProps: [
-              {
-                formRef,
-                gridApi,
-                formData,
-                onFinish,
-              },
-              ...(parentProps || []),
-            ],
           }}
         />
       </Modal>

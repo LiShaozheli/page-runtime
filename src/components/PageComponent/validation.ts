@@ -145,7 +145,7 @@ function validateSerializable(value: unknown, path: string, issues: Issues, seen
   seen.add(object);
   Object.entries(object).forEach(([key, item]) => {
     // React/internal runtime handles are never valid in a persisted config.
-    if (key === 'parentProps' || key === 'pageRef') {
+    if (key === 'pageRef') {
       issues.error(`${path}.${key}`, 'RUNTIME_ONLY_FIELD', `${key} 是运行时字段，不能出现在可序列化页面配置中`);
       return;
     }

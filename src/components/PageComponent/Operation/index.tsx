@@ -73,7 +73,7 @@ export type OperationType = {
 export const Operation = (props: OperationType) => {
   const { content, record, datas, ...spaceProps } = props;
 
-  const { onFinish, parentProps, gridApi, polling } = record?.context || {};
+  const { onFinish, gridApi, polling } = record?.context || {};
 
   return (
     <Space
@@ -103,7 +103,6 @@ export const Operation = (props: OperationType) => {
               loading={isFunction(loading) ? loading?.() : loading}
               dataSource={record}
               style={buttonType === 'link' ? { padding: 0, ...style } : style}
-              parentProps={parentProps}
               gridApi={gridApi}
               polling={polling}
               {...prams}
@@ -140,7 +139,6 @@ export const Operation = (props: OperationType) => {
               }}
               gridApi={record?.api}
               formData={record?.data}
-              parentProps={parentProps}
               datas={datas}
               {...prams}
             />
@@ -157,7 +155,6 @@ export const Operation = (props: OperationType) => {
                 style: buttonType === 'link' ? { padding: 0 } : {},
                 ...buttonProps,
               }}
-              parentProps={parentProps}
               gridApi={gridApi}
             />
           );
@@ -172,7 +169,6 @@ export const Operation = (props: OperationType) => {
               style={buttonType === 'link' ? { padding: 0 } : {}}
               formData={record?.data}
               dataSource={record}
-              parentProps={parentProps}
             />
           );
         }
@@ -183,7 +179,6 @@ export const Operation = (props: OperationType) => {
               dataSource={record}
               onFinish={onFinish}
               formData={record?.data}
-              parentProps={parentProps}
               gridApi={gridApi}
               {...item}
             />
@@ -199,7 +194,6 @@ export const Operation = (props: OperationType) => {
               {...prams}
               formData={record?.data}
               dataSource={record}
-              parentProps={parentProps}
             />
           );
         }

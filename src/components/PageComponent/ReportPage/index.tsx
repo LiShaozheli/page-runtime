@@ -23,7 +23,6 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
     dataSource,
     dataIndex,
     key,
-    parentProps,
   } = props;
 
   const [activeTabKey, setTabKey] = useState('0');
@@ -58,11 +57,11 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
     return pages.map((item, index) => ({
       key: `${index}`,
       label: isFunction(item.title)
-        ? item.title({ dataSource, parentProps })
+        ? item.title({ dataSource, store })
         : item.title,
       ...item,
     }));
-  }, [pages, dataSource, parentProps]);
+  }, [pages, dataSource, store]);
 
   useEffect(() => {
     const index = Number(activeTabKey);
@@ -113,7 +112,7 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
           />
         )}
           <Report
-            pageData={{ dataSource: newDataSource, parentProps, ...pageData }}
+            pageData={{ dataSource: newDataSource, ...pageData }}
             key={activeTabKey}
             ref={pageRef}
           />
