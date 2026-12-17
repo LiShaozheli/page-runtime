@@ -75,20 +75,22 @@ PageModelType
   - 行选择（`selectTable` 会在左侧固定一列 checkbox）
   - 批量处理、操作列与列宽自适应
 - **行内动作**：`EffectButton` 把 `request` 包在自己的 loading 状态里，完成后可触发 `onFinish`；`ModalButton` 打开的是另一个 `ReportPage`，提交时用页面 ref 拿 `dataSource` 发请求；`DownloadExcel`、`DropdownButton`、`BatchHandling` 等动作也各自封装了自己的交互。
-- **上下文**：嵌套页面通过 `parentProps` 数组接收上层的 `formRef`、`gridApi`、`formData` 等，`GridLayout` 会把祖先的上下文和自己的上下文拼起来继续往下传。
+- **上下文与页面级 store**：每个 `ReportPage` 通过 `PageStoreProvider` 注入自己的 `PageStore`，节点用 `usePageStore(selector)` 订阅 `loading` / `dataSource` / `totalCount` / `paginationParams` / `searchFormData` / `gridApi` / `polling` 等切片，用 `usePageStoreActions()` 修改状态；`RowComponents` 已改为在未显式传 props 时从最近的 store 读取上下文。`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 仍通过 `parentProps` 传递上层 `formRef`、`gridApi`、`formData`，作为兼容路径保留。
 
 ## 已知问题
 
 有些设计是当时为了交付做的取舍，放到现在看并不理想：
 
-1. **跨节点数据共享靠手传**：`parentProps`、ref、回调各自把数据往下递、把结果往上交。节点少的时候够用，页面一大就会出现重复代码；`StoreContext.tsx` 是当时写的一个 `useReducer` + 双 Context 的尝试，但最后没有接进主流程。
+1. **历史 `parentProps` 仍需兼容**：页面级 `PageStore` 已接入 `ReportPage` / `Report` / `RowComponents`，新的自定义节点可以直接用 selector/actions；但 `GridLayout`、`ModalButton` 与旧版动作组件仍有 `parentProps` / ref 回调，后续可继续把更多节点迁到 store。
 2. **业务特性容易渗进内核**：如果上传鉴权直接耦合宿主的登录工具、或者某个个性化功能直接调用业务服务，内核就会和宿主绑在一起。当前上传 token 从可选的 `localStorage['page-runtime-token']` 读取；以后增加能力时要保持这条边界。
-3. **配置和类型都比较重**：能覆盖很多场景，但第一次读源码的人要花时间搞清 `content` 联合类型和各种 `Omit`。
-4. **缺少自动化测试和正式文档**：当前只验证了 `tsc --noEmit`、`vite build` 和一段 Playwright 交互脚本；这些还没有成为仓库里的测试用例。
+3. **代码内联扩展点不可序列化**：`node`、函数式 `request`、请求前后处理钩子方便在 TS 代码里扩展，但不能直接保存为 JSON；可序列化子集与运行时校验器（`validatePageConfig` + `schema/page-runtime.schema.json`）已提供，生成式配置应只使用这一子集。
+4. **后端存储与可视化编辑未实现**：当前页面配置来自代码或外部 JSON；后端元数据服务、编辑器与完整可序列化的动作模型不在本阶段范围内。
 
 ## 接下来
 
-- 页面级数据 store：节点按 selector 订阅、按 action 修改，替代一部分 `parentProps` 和 ref 的传递
-- 补 Vitest / Playwright 测试，至少覆盖请求双通道、表单查询、分页、弹窗提交
-- 把配置协议整理成文档，并尝试用 JSON Schema 校验 AI 生成的页面配置
-- 视需要拆成可发布的 npm 包（`@page-runtime/core`、`@page-runtime/ag-grid` 等）
+- [x] 页面级数据 store：外部 store + Provider + selector/actions，`ReportPage` 注入、`RowComponents` 读取、Tab 切换重置
+- [x] Vitest 单测：请求双通道、PageStore 与 hooks、`validatePageConfig`；Playwright e2e：表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步
+- [x] 配置协议正式文档 [`config.md`](config.md) 与 `schema/page-runtime.schema.json` JSON Schema（含可序列化校验）
+- [ ] 继续迁移历史 `parentProps` / ref 传递到 store
+- [ ] 后端元数据存储与可视化编辑器（当前阶段排除可视化编辑）
+- [ ] 视需要拆成可发布的 npm 子包（`@page-runtime/core`、`@page-runtime/ag-grid` 等）

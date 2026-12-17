@@ -25,6 +25,7 @@ import type { DropdownButtonProps } from '../DropdownButton';
 import DropdownButton from '../DropdownButton';
 import type { ParentPropsType, pageRefType } from '../ReportPage/typing';
 import generateUUIDv4 from '../../../utils/generateUUIDv4';
+import { useOptionalPageStoreSelector } from '../StoreContext';
 
 export type RowType =
   | ({
@@ -130,17 +131,35 @@ const RowComponents: FC<RowProps> = memo((props) => {
   const {
     left = [],
     right = [],
-    formData,
+    formData: formDataProp,
     onFinish,
-    gridApi,
-    dataSource,
+    gridApi: gridApiProp,
+    dataSource: dataSourceProp,
     formRef,
     style = {},
-    polling,
+    polling: pollingProp,
     parentProps,
     gridLayoutApi,
-    datas: dataList,
+    datas: dataListProp,
   } = props;
+
+  // Read shared page state from the nearest page store; explicit props still win
+  // so RowComponents remains usable outside a ReportPage.
+  const shared = useOptionalPageStoreSelector((state) => ({
+    dataSource: state.dataSource,
+    datas: state.datas,
+    gridApi: state.gridApi,
+    polling: state.polling,
+    formData: {
+      ...(state.paginationParams || { page: 0, pageSize: 20 }),
+      ...state.searchFormData,
+    },
+  }));
+  const formData = formDataProp ?? shared?.formData ?? {};
+  const gridApi = gridApiProp ?? shared?.gridApi;
+  const dataSource = dataSourceProp ?? shared?.dataSource;
+  const polling = pollingProp ?? shared?.polling;
+  const dataList = dataListProp ?? shared?.datas;
 
   const [checkboxValue, setCheckboxValue] = useState<any[]>([]);
   const [rowFormData, setRowFormData] = useState({});

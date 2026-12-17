@@ -12,6 +12,7 @@ import {
 } from 'react';
 import Report from './report';
 import type { PageModelType, pageRefType, PageType } from './typing';
+import { createPageStore, PageStoreProvider } from '../StoreContext';
 
 const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
   const {
@@ -28,6 +29,7 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
   const [activeTabKey, setTabKey] = useState('0');
   const [newDataSource, setNewDataSource] = useState(dataSource);
   const pageRef = useRef<pageRefType>({} as pageRefType); // 默认值避免空引用
+  const [store] = useState(() => createPageStore({ activeTabKey: '0' }));
 
   // 使用 useMemo 优化计算
   const pages = useMemo(() => {
@@ -82,9 +84,16 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
     setTabKey,
   }));
 
+  const handleTabChange = (key: string) => {
+    store.actions.setActiveTabKey(key);
+    store.actions.resetPageData({ activeTabKey: key });
+    setTabKey(key);
+  };
+
   return (
     <ConfigProvider>
-      <PageContainer
+      <PageStoreProvider store={store}>
+        <PageContainer
         key={key || dataIndex || 'default-key'} // 避免 key 为 undefined
         className="customized-app"
         style={{
@@ -99,16 +108,17 @@ const ReportPage = forwardRef<pageRefType, PageModelType>((props, ref) => {
             defaultActiveKey="0"
             {...tabProps}
             items={tabItems}
-            onChange={setTabKey}
+            onChange={handleTabChange}
             size="large"
           />
         )}
-        <Report
-          pageData={{ dataSource: newDataSource, parentProps, ...pageData }}
-          key={activeTabKey}
-          ref={pageRef}
-        />
-      </PageContainer>
+          <Report
+            pageData={{ dataSource: newDataSource, parentProps, ...pageData }}
+            key={activeTabKey}
+            ref={pageRef}
+          />
+        </PageContainer>
+      </PageStoreProvider>
     </ConfigProvider>
   );
 });

@@ -134,13 +134,18 @@ export const quickRquest = async <T = { error: boolean; data?: any }>(
     params = requestData || arg;
   }
 
+  const mergedHeaders = {
+    'Content-Type': 'application/json',
+    ...((option?.headers as Record<string, string>) || {}),
+    ...((options?.headers as Record<string, string>) || {}),
+  };
   const results: any = await transport(newUrl, {
     method,
-    headers: { 'Content-Type': 'application/json' },
     data,
     params,
     ...(option || {}),
     ...(options || {}),
+    headers: mergedHeaders,
   });
 
   if (results?.error) return results as T;

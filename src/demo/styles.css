@@ -315,3 +315,25 @@ body {
     padding: 10px 12px 14px;
   }
 }
+
+.demo-store-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px dashed #b8d9d1;
+  border-radius: 8px;
+  background: #f3fbf8;
+  color: #245c52;
+  font-size: 12px;
+}
+
+.demo-store-status > span:first-child {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 600;
+}

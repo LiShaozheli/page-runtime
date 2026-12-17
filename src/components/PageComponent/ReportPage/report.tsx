@@ -15,6 +15,7 @@ import {
   omit,
 } from 'lodash-es';
 import {
+  Fragment,
   forwardRef,
   memo,
   useCallback,
@@ -31,6 +32,7 @@ import type { SearchFormPorps } from '../searchForm';
 import SearchForm from '../searchForm';
 import UploadButton from '../UploadButton';
 import type { pageRefType, PageType, TableType } from './typing';
+import { usePageStore, usePageStoreActions } from '../StoreContext';
 
 export const PAGE_SIZE = 20;
 
@@ -62,21 +64,34 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     dataIndex: tableDataIndex,
     pagination = true,
   } = table || {};
-  const [dataSource, setDataSource] = useState(defaultData);
-  const [datas, setDatas] = useState<any[]>();
-  const [totalCount, setTotalCount] = useState(0);
-  const [paginationParams, setPaginationParams] = useState({
-    page: 0,
-    pageSize: defaultPageSize,
-  });
-  const [loading, setLoading] = useState(false);
-  const [gridApi, setGridApi] = useState<GridApi>();
+  const pageState = usePageStore((state) => state);
+  const actions = usePageStoreActions();
+  const { setDataSource, setDatas, setLoading, setTotalCount, setGridApi } =
+    actions;
+  const setPaginationParams = actions.setPagination;
+  const setSearchFormData = actions.setSearchFormData;
+  const dataSource =
+    pageState.dataSource !== undefined ? pageState.dataSource : defaultData;
+  const { datas, totalCount, loading, gridApi, searchFormData } = pageState;
+  const paginationParams = useMemo(
+    () =>
+      pageState.paginationParams ?? {
+        page: 0,
+        pageSize: defaultPageSize,
+      },
+    [pageState.paginationParams, defaultPageSize],
+  );
   const [customerCols, setCustomerCols] = useState([]);
-  const [searchFormData, setSearchFormData] = useState({});
   const [voidFormdatas, setVoidFormdata] = useState({});
   const gridColApi = useRef();
   const gridLayoutApi = useRef<pageRefType[]>();
   const usePagination = table && pagination === true;
+
+  useEffect(() => {
+    if (pageState.dataSource === undefined && defaultData !== undefined) {
+      actions.setDataSource(defaultData);
+    }
+  }, [actions, defaultData, pageState.dataSource]);
 
   const polling = useRequest(
     () =>
@@ -106,7 +121,10 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
 
   const onFinish = async () => {
     setLoading(true);
-    setPaginationParams((data) => ({ ...data, page: 0 }));
+    setPaginationParams((data) => ({
+      ...(data || { page: 0, pageSize: defaultPageSize }),
+      page: 0,
+    }));
   };
 
   useEffect(() => {
@@ -255,6 +273,10 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
     [polling.data],
   );
 
+  useEffect(() => {
+    actions.setPolling(getPolling);
+  }, [actions, getPolling]);
+
   return (
     <>
       {contextHolder}
@@ -277,18 +299,17 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
 
         if (item?.type === 'table' && customerCols.length) {
           return (
-            <>
+            <Fragment key={item.dataIndex || `table-${index}`}>
               <div>{table.title}</div>
               <AgTable
                 {...item}
-                key={item.dataIndex || `table-${index}`}
                 loading={loading}
                 columns={customerCols}
                 rowData={getDataSorce}
                 onGridReady={onGridReady}
                 pagination={pagination}
                 totalCount={totalCount}
-                paginationParams={paginationParams}
+                paginationParams={paginationParams as any}
                 pageChanged={pageChanged}
                 onFinish={searchFormRef?.current?.submit || onFinish}
                 fetchData={() => fetchData()}
@@ -296,7 +317,7 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
                 polling={polling}
                 datas={datas}
               />
-            </>
+            </Fragment>
           );
         }
 
@@ -345,13 +366,8 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
               key={item.dataIndex || `row-${index}`}
               left={item?.left || []}
               right={item?.right || []}
-              formData={{ ...paginationParams, ...searchFormData }}
-              dataSource={dataSource}
-              datas={datas}
               onFinish={onFinish}
-              gridApi={gridApi}
               formRef={searchFormRef.current}
-              polling={getPolling}
               parentProps={parentProps}
               gridLayoutApi={gridLayoutApi}
             />
@@ -374,14 +390,21 @@ const Report = forwardRef<pageRefType, { pageData: PageType }>((props, ref) => {
 
         if (item?.type === 'divider') {
           return (
-            <Divider style={{ marginTop: 0, backgroundColor: '#f0f0f0' }} />
+            <Divider
+              key={item.dataIndex || `divider-${index}`}
+              style={{ marginTop: 0, backgroundColor: '#f0f0f0' }}
+            />
           );
         }
 
         if (item?.type === 'node') {
-          return isFunction(item.node) ? item.node(dataSource) : item.node;
+          return (
+            <Fragment key={(item as any).dataIndex || `node-${index}`}>
+              {isFunction(item.node) ? item.node(dataSource) : item.node}
+            </Fragment>
+          );
         }
-        return <></>;
+        return <Fragment key={item?.dataIndex || `unrendered-${index}`} />;
       })}
     </>
   );

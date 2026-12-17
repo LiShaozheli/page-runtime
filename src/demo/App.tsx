@@ -3,6 +3,7 @@ import MetadataPanel, { type MetadataSection } from "./MetadataPanel";
 import {
   ModalButton,
   ReportPage,
+  usePageStore,
   type PageModelType,
   type PageType,
 } from "../index";
@@ -633,6 +634,23 @@ const nestedDemoPage: PageType[] = [
   },
 ];
 
+/** Reads page state from the shared store without receiving any props. */
+function LedgerStoreStatus() {
+  const loading = usePageStore((state) => state.loading);
+  const totalCount = usePageStore((state) => state.totalCount);
+  const pagination = usePageStore((state) => state.paginationParams);
+  const keyword = usePageStore((state) => state.searchFormData.keyword);
+  return (
+    <div className="demo-store-status" data-testid="ledger-store-status">
+      <span>共享页面 Store</span>
+      <span>{loading ? "加载中" : "已就绪"}</span>
+      <span>共 {totalCount} 条</span>
+      <span>第 {(pagination?.page ?? 0) + 1} 页</span>
+      <span>关键字：{keyword || "全部"}</span>
+    </div>
+  );
+}
+
 const listPage: PageType = {
   title: "台账列表",
   name: "ledger-list",
@@ -826,6 +844,10 @@ const listPage: PageType = {
           page: nestedDemoPage,
         },
       ],
+    },
+    {
+      type: "node",
+      node: <LedgerStoreStatus />,
     },
     {
       type: "table",
