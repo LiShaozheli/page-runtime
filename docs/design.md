@@ -75,7 +75,7 @@ PageModelType
   - 行选择（`selectTable` 会在左侧固定一列 checkbox）
   - 批量处理、操作列与列宽自适应
 - **行内动作**：`EffectButton` 把 `request` 包在自己的 loading 状态里，完成后可触发 `onFinish`；`ModalButton` 打开的是另一个 `ReportPage`，提交时用页面 ref 拿 `dataSource` 发请求；`DownloadExcel`、`DropdownButton`、`BatchHandling` 等动作也各自封装了自己的交互。
-- **上下文与页面级 store**：每个 `ReportPage` 通过 `PageStoreProvider` 注入自己的 `PageStore`，节点用 `usePageStore(selector)` 订阅 `loading` / `dataSource` / `totalCount` / `paginationParams` / `searchFormData` / `gridApi` / `polling` 等切片，用 `usePageStoreActions()` 修改状态；`RowComponents` 在未显式传入 props 时从最近的 store 读取上下文。`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 各自创建独立 store；已移除 `parentProps` / `gridLayoutApi` 透传以及旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出，跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作。
+- **上下文与页面级 store**：每个 `ReportPage` 创建基于 Zustand 5 vanilla `createStore` 的 `PageStore`（`StoreContext.tsx` 包装为 `createPageStore()`），通过 `PageStoreProvider` 把 store 实例注入自己的内容树；节点用 Zustand `useStore` + `useShallow` 驱动的 `usePageStore(selector)` 订阅 `loading` / `dataSource` / `totalCount` / `paginationParams` / `searchFormData` / `gridApi` / `polling` 等切片，用 `usePageStoreActions()` 修改状态；`RowComponents` 在未显式传入 props 时从最近的 store 读取上下文。`GridLayout` / `ModalButton` 里的嵌套 `ReportPage` 各自创建独立 store；已移除 `parentProps` / `gridLayoutApi` 透传以及旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出，跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作。
 
 ## 已知问题
 
@@ -88,7 +88,7 @@ PageModelType
 
 ## 接下来
 
-- [x] 页面级数据 store：外部 store + Provider + selector/actions，`ReportPage` 注入、`RowComponents` 读取、Tab 切换重置
+- [x] 页面级数据 store：Zustand 5 vanilla store + Provider + `useStore`/`useShallow` selector，`ReportPage` 注入、`RowComponents` 读取、Tab 切换重置
 - [x] Vitest 单测：请求双通道、PageStore 与 hooks、`validatePageConfig`；Playwright e2e：表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步
 - [x] 配置协议正式文档 [`config.md`](config.md) 与 `schema/page-runtime.schema.json` JSON Schema（含可序列化校验）
 - [x] 移除 `parentProps` / `ParentPropsType` / `gridLayoutApi` 透传，移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出

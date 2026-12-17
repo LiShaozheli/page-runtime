@@ -140,21 +140,24 @@ const RowComponents: FC<RowProps> = memo((props) => {
 
   // Read shared page state from the nearest page store; explicit props still win
   // so RowComponents remains usable outside a ReportPage.
-  const shared = useOptionalPageStoreSelector((state) => ({
-    dataSource: state.dataSource,
-    datas: state.datas,
-    gridApi: state.gridApi,
-    polling: state.polling,
-    formData: {
-      ...(state.paginationParams || { page: 0, pageSize: 20 }),
-      ...state.searchFormData,
-    },
-  }));
-  const formData = formDataProp ?? shared?.formData ?? {};
-  const gridApi = gridApiProp ?? shared?.gridApi;
-  const dataSource = dataSourceProp ?? shared?.dataSource;
-  const polling = pollingProp ?? shared?.polling;
-  const dataList = dataListProp ?? shared?.datas;
+  const sharedDataSource = useOptionalPageStoreSelector((state) => state.dataSource);
+  const sharedDataList = useOptionalPageStoreSelector((state) => state.datas);
+  const sharedGridApi = useOptionalPageStoreSelector((state) => state.gridApi);
+  const sharedPolling = useOptionalPageStoreSelector((state) => state.polling);
+  const sharedPagination = useOptionalPageStoreSelector((state) => state.paginationParams);
+  const sharedSearchFormData = useOptionalPageStoreSelector((state) => state.searchFormData);
+  const sharedFormData =
+    sharedPagination || sharedSearchFormData
+      ? {
+          ...(sharedPagination || { page: 0, pageSize: 20 }),
+          ...(sharedSearchFormData || {}),
+        }
+      : undefined;
+  const formData = formDataProp ?? sharedFormData ?? {};
+  const gridApi = gridApiProp ?? sharedGridApi;
+  const dataSource = dataSourceProp ?? sharedDataSource;
+  const polling = pollingProp ?? sharedPolling;
+  const dataList = dataListProp ?? sharedDataList;
 
   const [checkboxValue, setCheckboxValue] = useState<any[]>([]);
   const [rowFormData, setRowFormData] = useState({});

@@ -143,4 +143,41 @@ describe('page store React hooks', () => {
     expect(screen.getByTestId('outer').textContent).toBe('outer');
     expect(screen.getByTestId('inner').textContent).toBe('inner');
   });
+
+  it('keeps derived object selectors stable when an unrelated state field changes', () => {
+    let renders = 0;
+    function Derived() {
+      const values = usePageStore((state) => ({
+        loading: state.loading,
+        total: state.totalCount,
+      }));
+      renders += 1;
+      return (
+        <span data-testid="derived">
+          {values.loading ? 'loading' : 'idle'}|{values.total}
+        </span>
+      );
+    }
+    function UnrelatedUpdate() {
+      const actions = usePageStoreActions();
+      return (
+        <button
+          type="button"
+          onClick={() => actions.setDataSource({ page: [] })}
+        >
+          update unrelated field
+        </button>
+      );
+    }
+    render(
+      <PageStoreProvider initialState={{ loading: false, totalCount: 3 }}>
+        <Derived />
+        <UnrelatedUpdate />
+      </PageStoreProvider>,
+    );
+    const before = renders;
+    fireEvent.click(screen.getByRole('button', { name: 'update unrelated field' }));
+    expect(screen.getByTestId('derived').textContent).toBe('idle|3');
+    expect(renders).toBe(before);
+  });
 });

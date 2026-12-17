@@ -95,7 +95,7 @@ src/
     EffectButton/ UploadButton/ DownloadExcel/ DropdownButton/ BatchHandling/
     NewCollapse/ GridLayout/  嵌套页面与布局
     Operation/                表格操作列
-    StoreContext.tsx          页面级外部 store、Provider、selector/actions hooks
+    StoreContext.tsx          Zustand-backed 页面级 store、Provider、selector/actions hooks
     validation.ts             PageModel 结构校验 + 可序列化校验
   utils/                      format / uuid / authority / token 的本地通用实现
   demo/                       可运行的台账示例（含无 props 的 Store 消费者）
@@ -112,7 +112,7 @@ src/
 - 上传鉴权：`UploadButton` 从可选的 `localStorage['page-runtime-token']` 读取 token，宿主可以按自己的登录态方案替换；
 - 轮询：`pollingrequest` 通过 `ready` 条件控制 `useRequest`，未配置轮询时不执行空服务；
 - 导出 `quickRquest`（保持原拼写）与正确拼写别名 `quickRequest`。
-- 页面数据层：`StoreContext.tsx` 提供不依赖 React 的 `createPageStore()`（`getState` / `subscribe` / `actions`），通过 `useSyncExternalStore` 暴露 `usePageStore(selector)`；`ReportPage` 创建并注入页面 store，`Report` 的数据/分页/查询/loading 以 store 为准，Tab 切换时重置上一页数据。旧的 `StoreProvider` / `useStore` / `useStoreDispatch` 导出以及 `parentProps` / `gridLayoutApi` 透传已移除；组件之间的运行时数据通过 store 或显式 props / 回调传递。
+- 页面数据层：基于 Zustand 5 的 vanilla `createStore` 实现页面级 store，`StoreContext.tsx` 包装成 `createPageStore()`（`getState` / `subscribe` / `actions`）；React 侧用 Zustand 的 `useStore` + `useShallow` 暴露 `usePageStore(selector)`，对象 selector 自动浅比较，`PageStoreProvider` 只负责把当前页面的 store 实例放进 Context。`ReportPage` 创建并注入页面 store，`Report` 的数据/分页/查询/loading 以 store 为准，Tab 切换时重置上一页数据。旧的 `StoreProvider` / `useStore` / `useStoreDispatch` 导出以及 `parentProps` / `gridLayoutApi` 透传已移除；组件之间的运行时数据通过 store 或显式 props / 回调传递。
 - 请求与动作：`QuickRequest` 保留函数/对象双通道；请求头按默认 → 调用选项 → 描述对象顺序合并。对象请求的 `pathParams`、`requestPreProcess`、`requestPostProcess` 只用于代码内联配置，可序列化配置仅允许 `{ url, method, headers... }` 等 JSON 字段。
 
 ## 设计思想

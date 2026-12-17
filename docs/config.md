@@ -84,7 +84,7 @@ const pageModel = {
 
 ## 5. 页面级共享 Store
 
-每个 `ReportPage` 创建自己的页面级 store，并通过 `PageStoreProvider` 提供给该页面的整棵内容树；`ModalButton` / `GridLayout` 里嵌套的 `ReportPage` 也会各自创建独立 store，内层 `usePageStore` 读取的是内层 store，不会隐式读写外层。跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作；旧的 `parentProps` 透传以及 `StoreProvider` / `useStore` / `useStoreDispatch` 导出已移除。页面内节点可以用 selector 订阅共享状态、用 actions 修改状态，不需要层层传 props：
+Store 内部基于 Zustand 5 的 vanilla `createStore`，React 侧通过 Zustand 的 `useStore` 与 `useShallow` 订阅；`PageStoreProvider` 只负责把当前页面的 store 实例放进 Context。每个 `ReportPage` 创建自己的页面级 store，并通过 `PageStoreProvider` 提供给该页面的整棵内容树；`ModalButton` / `GridLayout` 里嵌套的 `ReportPage` 也会各自创建独立 store，内层 `usePageStore` 读取的是内层 store，不会隐式读写外层。跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作；旧的 `parentProps` 透传以及 `StoreProvider` / `useStore` / `useStoreDispatch` 导出已移除。页面内节点可以用 selector 订阅共享状态、用 actions 修改状态，不需要层层传 props：
 
 ```tsx
 import { usePageStore, usePageStoreActions } from 'page-runtime';
@@ -118,7 +118,7 @@ function RefreshButton() {
 
 API：
 
-- `createPageStore(initial?)`：创建外部 store（`getState()` / `subscribe(listener)` / `actions`），不依赖 React，可直接单测或在宿主中使用；
+- `createPageStore(initial?)`：基于 Zustand vanilla store 创建页面级 store（对外为 `getState()` / `getInitialState()` / `subscribe(listener)` / `actions`），不依赖 React，可直接单测或在宿主中使用；
 - `PageStoreProvider({ store?, initialState?, children })`：向组件树注入 store；不传 `store` 时内部创建；
 - `usePageStore(selector)`：按 selector 订阅（无 Provider 时抛错）；`useOptionalPageStoreSelector(selector)` 在 Provider 外返回 `undefined`；
 - `usePageStoreActions()`：`setState` / `resetPageData` / `setLoading` / `setDataSource` / `setDatas` / `setTotalCount` / `setPagination` / `setSearchFormData` / `setGridApi` / `setFormRef` / `setPolling` / `setActiveTabKey`；

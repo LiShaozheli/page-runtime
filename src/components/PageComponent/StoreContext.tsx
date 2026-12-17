@@ -1,13 +1,9 @@
 import type { ProFormInstance } from '@ant-design/pro-components';
 import type { GridApi } from 'ag-grid-community';
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import React, { createContext, useContext, useState } from 'react';
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { createStore } from 'zustand/vanilla';
 
 export type PagePagination = {
   page: number;
@@ -65,10 +61,14 @@ export type PageStoreActions = {
   setPolling: (polling: PagePollingState | undefined) => void;
 };
 
-export type PageStoreListener = () => void;
+export type PageStoreListener = (
+  state: PageStoreState,
+  previousState: PageStoreState,
+) => void;
 
 export type PageStore = {
   getState: () => PageStoreState;
+  getInitialState: () => PageStoreState;
   subscribe: (listener: PageStoreListener) => () => void;
   actions: PageStoreActions;
 };
@@ -87,47 +87,39 @@ export const createInitialPageStoreState = (): PageStoreState => ({
 });
 
 /**
- * Minimal external store built on plain JS + subscribe. It intentionally has no
- * dependency on React so it can be tested or driven from host code directly.
+ * Create one page-level store with Zustand's vanilla store.
+ *
+ * The core API stays framework-agnostic (`getState` / `subscribe` / `actions`),
+ * so hosts and unit tests can drive it without React; components subscribe via
+ * `usePageStore` below, which binds Zustand's React adapter to the store chosen
+ * by the nearest PageStoreProvider.
  */
 export function createPageStore(
   initialState?: Partial<PageStoreState>,
 ): PageStore {
-  let state: PageStoreState = {
+  const initial: PageStoreState = {
     ...createInitialPageStoreState(),
     ...(initialState || {}),
   };
-  const listeners = new Set<PageStoreListener>();
-
-  const getState = () => state;
-
-  const subscribe = (listener: PageStoreListener) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
+  const api = createStore<PageStoreState>()(() => initial);
 
   const setState = (patchOrUpdater: PageStorePatch) => {
     const patch =
       typeof patchOrUpdater === 'function'
-        ? patchOrUpdater(state)
+        ? patchOrUpdater(api.getState())
         : patchOrUpdater;
     if (!patch) return;
-    const next = { ...state, ...patch };
-    state = next;
-    listeners.forEach((listener) => listener());
+    api.setState(patch);
   };
 
   const actions: PageStoreActions = {
     setState,
     replaceState(next) {
-      state = { ...next };
-      listeners.forEach((listener) => listener());
+      api.setState({ ...next }, true);
     },
     resetPageData(patch) {
       setState({
-        activeTabKey: state.activeTabKey,
+        activeTabKey: api.getState().activeTabKey,
         loading: false,
         dataSource: undefined,
         datas: undefined,
@@ -177,10 +169,19 @@ export function createPageStore(
     },
   };
 
-  return { getState, subscribe, actions };
+  return {
+    getState: api.getState,
+    getInitialState: api.getInitialState,
+    subscribe: api.subscribe,
+    actions,
+  };
 }
 
 const PageStoreContext = createContext<PageStore | null>(null);
+
+// Keeps hook calls unconditional when usePageStore is accidentally called
+// outside a provider; the hook still throws a clear error in that case.
+const EMPTY_STORE = createPageStore();
 
 export function PageStoreProvider({
   store,
@@ -204,48 +205,17 @@ export function useOptionalPageStore(): PageStore | null {
   return useContext(PageStoreContext);
 }
 
-function useStoreSnapshot<T>(
-  store: PageStore | null,
-  selector: (state: PageStoreState) => T,
-  fallback: T,
-): T {
-  const selectorRef = useRef(selector);
-  selectorRef.current = selector;
-  const cacheRef = useRef<{ state: PageStoreState | null; value: T }>({
-    state: null,
-    value: fallback,
-  });
-
-  const subscribe = useCallback(
-    (onStoreChange: () => void) =>
-      store ? store.subscribe(onStoreChange) : () => undefined,
-    [store],
-  );
-
-  const getSnapshot = useCallback(() => {
-    if (!store) return fallback;
-    const state = store.getState();
-    const cached = cacheRef.current;
-    if (cached.state === state) return cached.value;
-    const value = selectorRef.current(state);
-    cacheRef.current = { state, value };
-    return value;
-  }, [store, fallback]);
-
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
-
 /**
- * Subscribe to a slice of the nearest page store.
- * Selectors should return a primitive or a stable slice; the hook caches by
- * state identity so a selector returning an object does not loop while state
- * is unchanged.
+ * Subscribe to a slice of the nearest page store through Zustand.
+ * Selectors may return objects; useShallow keeps shallow-equal results stable so
+ * derived object selectors do not trigger unnecessary re-renders or loops.
  */
 export function usePageStore<T = PageStoreState>(
   selector: (state: PageStoreState) => T = (state) => state as unknown as T,
 ): T {
   const store = useOptionalPageStore();
-  const value = useStoreSnapshot(store, selector, undefined as T);
+  const shallowSelector = useShallow(selector);
+  const value = useStore(store || EMPTY_STORE, shallowSelector);
   if (!store) {
     throw new Error(
       'usePageStore must be used inside <ReportPage> or <PageStoreProvider>',
@@ -258,7 +228,11 @@ export function usePageStore<T = PageStoreState>(
 export function useOptionalPageStoreSelector<T>(
   selector: (state: PageStoreState) => T,
 ): T | undefined {
-  return useStoreSnapshot(useOptionalPageStore(), selector, undefined);
+  const store = useOptionalPageStore();
+  const shallowSelector = useShallow((state: PageStoreState) =>
+    store ? selector(state) : undefined,
+  );
+  return useStore(store || EMPTY_STORE, shallowSelector);
 }
 
 /** Stable action creators for the nearest page store. */
