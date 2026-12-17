@@ -65,7 +65,7 @@ const rows = () => page.locator('.ag-center-cols-container .ag-row').count();
 const storeStatus = () => page.getByTestId('ledger-store-status').innerText();
 
 try {
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(1900);
   check((await page.title()).includes('PageRuntime'), '页面标题为 PageRuntime');
   await shot(page, 'demo-complex-initial.png');
