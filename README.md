@@ -2,6 +2,8 @@
 
 用 JS/JSON 对象描述一个中后台页面：查询表单、操作按钮、表格、分页和弹窗，由同一个运行时渲染。PageRuntime 源于内部页面引擎 **PageComponent / ReportPage** 的通用内核，现以 MIT 许可开源，并附带一个可直接运行的离线示例。
 
+当前版本：**0.2.0**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
+
 ![demo](docs/demo.png)
 
 <p><img src="docs/nested-containers.png" alt="抽屉里的 GridLayout、NewCollapse 与更深一层 Modal" width="49%" /> <img src="docs/nested-tables.png" alt="明细页里的 Tabs 与嵌套表格" width="49%" /></p>

@@ -1,6 +1,6 @@
 {
   "name": "page-runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A data-driven React page runtime: describe pages, requests, tables and actions as typed JS/JSON objects.",
   "license": "MIT",
   "author": "Li Shaozhe",
