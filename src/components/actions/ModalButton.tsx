@@ -1,0 +1,83 @@
+import { Button, Drawer, Modal, message } from 'antd';
+import type { FC } from 'react';
+import { useState } from 'react';
+import { useActionContext } from '../../runtime/store';
+import ReportPage from '../ReportPage';
+import { actionErrorText, runAction } from './shared';
+import type { ModalButtonConfig } from './types';
+
+export const ModalButton: FC<ModalButtonConfig> = ({
+  text,
+  page,
+  shellType = 'modal',
+  title,
+  buttonType = 'link',
+  request,
+  width = 720,
+  drawerWidth = 720,
+  refreshOnSuccess = false,
+  onSuccess,
+}) => {
+  const ctx = useActionContext();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const close = () => setOpen(false);
+  const nestedDataSource = ctx.record ?? ctx.dataSource;
+
+  const confirm = async () => {
+    if (!request) {
+      close();
+      return;
+    }
+    setLoading(true);
+    const result = await runAction(request, ctx, nestedDataSource, {
+      refreshOnSuccess,
+      onSuccess,
+    });
+    setLoading(false);
+    if (!result.ok) {
+      message.error(actionErrorText(result));
+      return;
+    }
+    close();
+  };
+
+  const content = (
+    <ReportPage page={page} dataSource={nestedDataSource} />
+  );
+
+  return (
+    <>
+      <Button type={buttonType} onClick={() => setOpen(true)}>
+        {text}
+      </Button>
+      {shellType === 'drawer' ? (
+        <Drawer
+          title={title ?? text}
+          open={open}
+          width={drawerWidth}
+          onClose={close}
+          destroyOnHidden
+        >
+          {content}
+        </Drawer>
+      ) : (
+        <Modal
+          title={title ?? text}
+          open={open}
+          width={width}
+          confirmLoading={loading}
+          onOk={confirm}
+          onCancel={close}
+          okText={request ? '确定' : undefined}
+          cancelText={request ? '取消' : '关闭'}
+          footer={request ? undefined : <Button onClick={close}>关闭</Button>}
+          destroyOnHidden
+        >
+          {content}
+        </Modal>
+      )}
+    </>
+  );
+};

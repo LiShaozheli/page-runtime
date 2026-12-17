@@ -1,27 +1,23 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { ConfigProvider } from 'antd';
-import 'ag-grid-community/dist/styles/ag-grid.min.css';
-import 'ag-grid-community/dist/styles/ag-theme-balham.min.css';
+import { App as AntdApp, ConfigProvider } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
+import 'antd/dist/reset.css';
+import { createRoot } from 'react-dom/client';
+import { setRequestTransport } from '../runtime/request';
 import App from './App';
-import EditorApp from '../editor/EditorApp';
+import { EditorApp } from '../editor/EditorApp';
+import { mockTransport } from './mock';
 import './styles.css';
 
-const params = new URLSearchParams(window.location.search);
-const isEditor = params.get('mode') === 'editor' || window.location.hash === '#editor';
+setRequestTransport(mockTransport);
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: '#0f766e',
-          borderRadius: 8,
-          fontFamily: '"Segoe UI","Microsoft YaHei",system-ui,sans-serif',
-        },
-      }}
-    >
+const isEditor =
+  new URLSearchParams(window.location.search).get('mode') === 'editor' ||
+  window.location.hash === '#editor';
+
+createRoot(document.getElementById('root') as HTMLElement).render(
+  <ConfigProvider locale={zhCN}>
+    <AntdApp>
       {isEditor ? <EditorApp /> : <App />}
-    </ConfigProvider>
-  </React.StrictMode>,
+    </AntdApp>
+  </ConfigProvider>,
 );

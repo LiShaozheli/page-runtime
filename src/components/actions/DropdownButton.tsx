@@ -1,0 +1,43 @@
+import { DownOutlined } from '@ant-design/icons';
+import { Button, Dropdown, message } from 'antd';
+import type { FC } from 'react';
+import { useActionContext } from '../../runtime/store';
+import { actionErrorText, downloadBlob, runAction } from './shared';
+import type { DropdownButtonConfig } from './types';
+
+export const DropdownButton: FC<DropdownButtonConfig> = ({
+  text,
+  buttonType = 'link',
+  items,
+}) => {
+  const ctx = useActionContext();
+
+  const onClick = async (key: string) => {
+    const item = items.find((candidate) => candidate.key === key);
+    if (!item) return;
+    const result = await runAction(item.request, ctx, ctx.record ?? ctx.dataSource, {
+      refreshOnSuccess: item.refreshOnSuccess,
+      onSuccess: item.onSuccess,
+    });
+    if (!result.ok) {
+      message.error(actionErrorText(result));
+      return;
+    }
+    if (item.action === 'download') {
+      const saved = downloadBlob(result.data, item.fileName, ctx);
+      if (!saved) message.error('导出结果不是文件数据');
+    }
+  };
+
+  const menuItems = items.map((item) => ({ key: item.key, label: item.label }));
+  return (
+    <Dropdown
+      menu={{ items: menuItems, onClick: ({ key }) => void onClick(key) }}
+      trigger={['click']}
+    >
+      <Button type={buttonType}>
+        {text} <DownOutlined />
+      </Button>
+    </Dropdown>
+  );
+};

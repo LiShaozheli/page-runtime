@@ -1,0 +1,115 @@
+# PageRuntime 0.3 设计说明
+
+0.3 是一次内核与公共 API 的重建，保留的是设计思想，不是 0.2 的组件签名。
+
+## 设计不变量
+
+1. 页面是递归的可序列化配置，运行时把配置渲染成 React 视图并执行交互。
+2. 每个 `ReportPage` 拥有一个独立的页面级响应式运行时；嵌套页面拥有自己的运行时，只通过显式的 `dataSource` / props、各自请求与回调协作。
+3. 请求、分页、查询状态、选择、弹窗、上传下载、刷新等生命周期由运行时负责，页面配置只描述业务。
+4. 可序列化优先；`node`、函数式请求等运行时扩展点明确标注为代码内联扩展。
+5. TypeScript 类型、运行时校验与 JSON Schema 共用同一套词汇表。
+
+## 运行时边界
+
+```
+PageRuntime
+├── store        PageState：activeTabKey / loading / dataSource / listData / totalCount /
+│                pagination / formData / selectedRows / error
+├── actions      纯状态写操作：setLoading / setDataSource / setListData / setTotalCount /
+│                setPagination / setFormData / setSelectedRows / setActiveTabKey /
+│                setError / resetPageData / setState
+├── handles      表单实例、按 tableKey 注册的 grid API、轮询句柄
+└── commands     refresh / search / changePage / resetSearch / configure(controller)
+```
+
+组件不接收 `formData`、`dataSource`、`gridApi`、`polling`、`formRef`、`onFinish` 这些搬运参数。
+
+- `usePageState(selector)`：按 selector 订阅状态；
+- `usePageActions()`：写状态；
+- `usePageRuntime()` / `useOptionalPageRuntime()`：读取上下文中的运行时；
+- `useActionContext()` / `ActionScopeProvider`：动作组件统一取数入口。
+
+## 统一动作合同
+
+```ts
+type RequestResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: unknown; message?: string };
+
+type ActionRequest<T> =
+  | RequestDescriptor
+  | ((ctx: ActionRequestContext) => Promise<RequestResult<T>>);
+
+type ActionRequestContext = {
+  arg?: unknown;                       // 动作自己的主参数：行记录 / 表单值 / 选中行
+  formData: Record<string, unknown>;  // 仅页面查询条件
+  dataSource: unknown;                 // 仅页面数据
+  record?: unknown;                    // 仅行内动作有
+  selectedRows: unknown[];
+  tableKey?: string;
+  gridApi?: GridApi;
+  formRef?: FormInstance;
+  polling?: PollingHandle;
+  refresh: (options?: RefreshOptions) => Promise<void>;
+  runtime: PageRuntime;
+};
+```
+
+- 函数型与对象型请求都由 `executeRequest(request, ctx)` 执行，函数型请求永远收到同一个完整上下文。
+- 动作成功后才允许调用 `onSuccess(result, ctx)`；失败不触发任何成功回调。
+- 是否刷新由动作的 `refreshOnSuccess` 显式控制，默认 `false`，刷新统一走 `ctx.refresh()`；不再有语义混杂的 `onFinish`。
+- `loading` / `disabled` 只接受由运行时算好的布尔值（或统一接收 `ActionContext` 的谓词），不再出现不同组件收到不同参数的情况。
+
+## 命名合同
+
+| 概念 | 名称 |
+|---|---|
+| 页面数据 | `dataSource` |
+| `requestList` 结果 | `listData` |
+| 页面查询条件 | `formData` |
+| 表格行 | `rows`（由 `AgTable` 从 `dataSource` 或 `dataKey` 派生） |
+| 行内动作当前行 | `record` |
+| 勾选行 | `selectedRows` |
+| 表格列字段 | `dataIndex` |
+| 从页面数据切片的键 | `dataKey` |
+| 表格运行时标识 | `tableKey` |
+| 协议判别器 | `type` |
+| 按钮样式 | `buttonType`，所有动作组件默认 `link` |
+| 弹窗 / 抽屉 | `shellType: 'modal' \| 'drawer'` |
+
+`type` 只表示配置类型；`dataIndex` 只表示列字段；`onFinish`、`Operation` 的两套包装、`quickRquest` / `DowlondRequestType` 等旧名称不再出现在新公共 API 中。
+
+## 单一动作体系
+
+`ActionRenderer` 是唯一的动作渲染入口，注册表按 `type` 映射组件。工具栏（`RowComponents`）、表格行内（`AgTable` 的操作列）与 `ModalButton` 等容器都使用它；行内场景只额外包一层 `ActionScopeProvider(record, tableKey)`。
+
+新增一个动作需要：
+
+1. 在 `src/components/actions/types.ts` 的 `ActionConfig` 联合类型中登记；
+2. 实现组件，从 `useActionContext()` 取数，用 `executeRequest` 执行请求；
+3. 在 `src/components/actions/registry.ts` 注册一行。
+
+不再修改 `Report`、`RowComponents` 或 `Operation` 的传参代码。
+
+## 组件栈（Phase 0 实测后锁定）
+
+- React / React DOM 19.3.1
+- Ant Design 6.7.4
+- ag-grid-community / ag-grid-react 37.0.0
+- Zustand 5.1.0
+- Vite 8.4.4 / TypeScript 7.0.2 / Vitest 5.1.2 / jsdom 31.3.0
+
+### Phase 0 实测结论
+
+- 全部包可安装，React 19.3.1 / antd 6.7.4 / ag-grid 37.0.0 / Zustand 5.1.0 组合通过 typecheck、单测、e2e 与 Demo 构建。
+- @ant-design/pro-components 3.0.0 的 ESM 入口直接 `import 'antd/locale/zh_CN'`（缺少 `.js` 扩展名），在 Node 原生 ESM 下解析失败，并会让外部化后的库 ESM 无法直接加载。页面头只需要面包屑 / 标题，改用 antd 原生 `Breadcrumb` + `Typography`，不引入 ProComponents，库的 ESM / CJS 均可直接在 Node 中加载。
+
+## 测试与验收
+
+- `tsc --noEmit --noUnusedLocals --noUnusedParameters` 0 诊断；
+- 运行时单测：store 状态转换、嵌套页面隔离、函数 / 对象请求合同一致、失败不触发成功回调、`refreshOnSuccess` 开关；
+- 组件契约测试：同一份动作配置放在工具栏、表格行内、独立 `PageRuntimeProvider` 下，`formData` / `record` / `selectedRows` / `gridApi` / `arg` 语义一致；
+- Demo + Editor 端到端；
+- 库构建（ESM / CJS / 类型 / 样式）与 Demo 构建；
+- 发布准备完成后才动 npm；旧 main / v0.2.0 / npm 0.2.0 保持不动。

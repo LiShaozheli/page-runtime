@@ -1,38 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-18
 
-### Removed
-
-- 清理运行时代码中的死代码：删除 `ReportPage` 中只写不读的 `voidFormdatas` 状态及 effect、未使用的 `setCusCols` 函数，删除 `PageStoreState` 中只写不读的 `formRef` 字段与 `setFormRef` action；搜索表单实例仍通过 `ReportPage` 的 ref 访问。
-- 删除未使用的局部实现与符号（`validation.ts` 的 `isSerializableValue`、`AgTable` 未使用的事件参数、`UploadButton` 未使用的 `React` 默认导入等），以及无人引用的孤立类型导出（`quickRquestType`、`RequestType` / `ReturnValueType` / `HeaderTitleType`、`downloadTemplatesType`）。
-
-## 0.2.0 — 2026-12-17
+0.3 是一次内核与公共 API 的重建，保留设计思想，不保留 0.2 的组件签名。
 
 ### Added
 
-- 页面级共享 Store：基于 Zustand 5 vanilla `createStore` 的 `createPageStore()`，`PageStoreProvider`、`usePageStore(selector)`、`useOptionalPageStoreSelector`、`usePageStoreActions()`、`usePageStoreApi()`；`ReportPage` / `Report` / `RowComponents` 接入，demo 新增无 props 的 `LedgerStoreStatus`。
-- 可序列化配置校验：`validatePageConfig(config, { serializableOnly })`、`assertValidPageConfig`、`isSerializablePageConfig`、`PageConfigValidationError`、`PAGE_CONTENT_TYPES` / `ROW_ACTION_TYPES`；配套 `schema/page-runtime.schema.json`（Draft 2020-12）。
-- 配置式编辑器 MVP：入口 `?mode=editor`，递归结构树、属性表单、本地 mock transport 实时预览、可序列化校验、整页 / 单节点 JSON 编辑、下载 / 导入 / 重置；说明见 `docs/editor.md`。
-- 正式文档：`docs/config.md`（配置协议）、`docs/editor.md`（编辑器使用与边界）；`schema/page-runtime.schema.json`。
-- 自动化测试：Vitest 覆盖请求双通道、PageStore 与 hooks、配置校验、编辑器辅助（4 个文件 / 28 个测试）；Playwright e2e 覆盖 Demo 全流程与 Editor MVP。
-- `getRequestTransport()` 读取当前传输层，编辑器预览在挂载期间临时替换并在卸载时恢复。
-- npm 发布准备：`vite.lib.config.ts` 输出 ESM `lib/index.js`、CJS `lib/index.cjs` 与样式 `lib/style.css`；`tsconfig.lib.json` 生成 `lib/index.d.ts` 及组件类型声明；`package.json` 增加 `main` / `module` / `types` / `exports` / `files` / `sideEffects`，`react` / `react-dom` 改为 peerDependencies；`npm run build:lib` 构建库产物。
+- 页面级 `PageRuntime`：拆分为 `PageState`、`PageActions`、`PageHandles` 与命令方法（`refresh` / `search` / `changePage` / `resetSearch` / `configure`）；`ReportPage` 为每个页面创建独立运行时，嵌套页面各自独立。
+- React hooks：`usePageState(selector)`、`usePageActions()`、`usePageRuntime()`、`useOptionalPageRuntime()`、`useActionContext()`、`ActionScopeProvider`、`PageRuntimeProvider`。
+- 统一请求合同 `executeRequest(request, ctx)`：描述对象与函数型请求共用同一个完整 `ActionRequestContext`，统一返回 `{ ok: true, data } | { ok: false, error, message }`；`setRequestTransport` / `getRequestTransport` 可替换传输层。
+- 单一动作体系：`ActionRenderer` + `actionRegistry`；工具条（`RowComponents`）与表格行内操作列共用同一个渲染入口，行内只额外提供 `ActionScopeProvider(record, tableKey)`。
+- 新动作组件：`EffectButton`、`ModalButton`、`ModalForm`、`DownloadExcel`、`DropdownButton`、`UploadButton`、`BatchHandling`；全部通过 `useActionContext` 取数，不再接收 `formData` / `dataSource` / `gridApi` / `polling` / `formRef` / `onFinish` 等搬运 props。
+- 新数据组件：`SearchForm`、`AgTable`（ag-grid 37）、`GridLayout`、`NewCollapse`；`SearchForm` 注册表单实例，`AgTable` 从页面运行时读 `dataSource` / `loading` / `pagination` / `selectedRows` 并注册 `tableKey` 对应的 grid API。
+- 新 `validatePageConfig` / `assertValidPageConfig` / `isSerializablePageConfig` 与 Draft 2020-12 JSON Schema（`schema/page-runtime.schema.json`）。
+- 新配置式编辑器（结构树、节点 JSON、整页 JSON、实时预览、校验反馈、导入 / 导出 / 重置）。
+- Vitest：统一请求、页面运行时、配置校验、动作合同测试；Playwright：Demo 与 Editor e2e。
 
-### Changed
+### Changed / Removed
 
-- 页面数据流从 `parentProps` / ref 手工透传迁移到页面级 Store；`RowComponents` 优先读 store，显式 props 仍可覆盖。
-- 旧兼容层彻底移除：`StoreProvider` / `useStore` / `useStoreDispatch`、`ParentPropsType` / `parentProps`、`gridLayoutApi` 透传。
-- 嵌套 `ReportPage` 各自持有独立 Store；跨页面数据通过显式 props / `dataSource`、各自请求和 `onFinish` 等回调协作。
-- 工具链升级：Node 22.22.2（Volta 默认）、Vite 8.4.4、TypeScript 7.0.2、Vitest 5.1.2、@vitejs/plugin-react 6.3.1、jsdom 31.3.0；@testing-library/dom 10.4.2、@testing-library/react 16.3.3、playwright-core 1.66.0。
-- `QuickRequest` 请求头合并顺序：默认 `Content-Type` → 调用选项 headers → 请求描述 headers。
-
-### Fixed
-
-- 修复 `Report` 内容分发在开发模式下的 React key 警告（table / divider / node 分支）。
-- 修复 `RowComponents` 对象 selector 在 Zustand `useShallow` 下因嵌套 `formData` 新引用导致的 `getSnapshot` 无限更新问题：拆成稳定切片 selector，`formData` 在 hooks 外派生。
-- 编辑器预览请求首次发出时会漏过 mock transport（父 `useEffect` 晚于子 `Report` 的取数 effect），改用 `useLayoutEffect` 在子 effect 前安装 mock transport。
-
-## 0.1.0
-
-- 从内部页面引擎 PageComponent / ReportPage 抽出的通用内核首次开源：页面协议、请求双通道、AgTable 封装、动作组件与递归嵌套页面示例。
+- 组件栈升级：React / React DOM 19.3.1、antd 6.7.4、ag-grid-community / ag-grid-react 37.0.0、Zustand 5.1.0、Vite 8.4.4、TypeScript 7.0.2、Vitest 5.1.2、jsdom 31.3.0。基线验证发现 @ant-design/pro-components 3.0.0 的 ESM 入口在 Node 原生 ESM 下无扩展名导入 `antd/locale/zh_CN` 失败；页面头改用 antd 原生 Breadcrumb / Typography，不再依赖 ProComponents。
+- 命名合同：`dataSource` 只表示页面数据；查询条件统一 `formData`；行记录 `record`；勾选行 `selectedRows`；`requestList` 结果 `listData`；表格列字段 `dataIndex`；切片键 `dataKey`；表格运行时标识 `tableKey`；`type` 仅作判别器；按钮样式统一 `buttonType`，默认 `link`。
+- `onFinish` 不再作为通用动作回调：成功副作用用 `onSuccess(result, ctx)`，页面刷新由 `refreshOnSuccess`（默认 `false`）控制并走 `ctx.refresh()`；请求失败不触发成功回调。
+- 移除 0.2 的 `RowComponents` / `Operation` 双分发包装、`QuickRequest` / `quickRquest` 旧实现、旧 `parentProps` 传递链、旧 `StoreContext` 以及旧 demo / editor / 文档。

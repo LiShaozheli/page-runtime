@@ -1,74 +1,31 @@
 export type EditorPath = (string | number)[];
 
-export function pathKey(path: EditorPath): string {
-  return JSON.stringify(path);
-}
-
-export function getAtPath(root: any, path: EditorPath): any {
-  return path.reduce((value, key) => (value == null ? value : value[key]), root);
-}
-
-export function setAtPath<T>(
-  root: T,
-  path: EditorPath,
-  updater: (node: any) => any,
-): T {
-  if (path.length === 0) return updater(root);
-  const [head, ...rest] = path;
-  if (Array.isArray(root)) {
-    const next = [...root];
-    next[head as number] = setAtPath(root[head as number], rest, updater);
-    return next as unknown as T;
-  }
-  return {
-    ...(root as any),
-    [head]: setAtPath((root as any)?.[head], rest, updater),
-  } as T;
-}
-
-export function isPathValid(root: any, path: EditorPath): boolean {
-  let value = root;
-  for (const key of path) {
-    if (value == null || typeof value !== 'object' || !(key in value)) {
-      return false;
+export function getAtPath(root: unknown, path: EditorPath): unknown {
+  return path.reduce<unknown>((current, key) => {
+    if (current === null || current === undefined) return undefined;
+    if (Array.isArray(current) && typeof key === 'number') return current[key];
+    if (typeof current === 'object' && typeof key === 'string') {
+      return (current as Record<string, unknown>)[key];
     }
-    value = value[key];
-  }
-  return true;
+    return undefined;
+  }, root);
 }
 
-export function removeAtPath<T>(root: T, path: EditorPath): T {
-  if (path.length === 0) return root;
-  const parentPath = path.slice(0, -1);
-  const key = path[path.length - 1];
-  const parent = getAtPath(root, parentPath);
-  if (Array.isArray(parent) && typeof key === 'number') {
-    const next = [...parent];
-    next.splice(key, 1);
-    return setAtPath(root, parentPath, () => next);
+export function setAtPath(root: unknown, path: EditorPath, value: unknown): unknown {
+  if (path.length === 0) return value;
+  const [head, ...rest] = path;
+  if (Array.isArray(root) && typeof head === 'number') {
+    const copy = root.slice();
+    copy[head] = setAtPath(root[head], rest, value);
+    return copy;
   }
-  if (parent && typeof parent === 'object') {
-    const next = { ...parent };
-    delete next[key];
-    return setAtPath(root, parentPath, () => next);
+  if (root && typeof root === 'object' && !Array.isArray(root) && typeof head === 'string') {
+    const record = root as Record<string, unknown>;
+    return { ...record, [head]: setAtPath(record[head], rest, value) };
   }
   return root;
 }
 
-export function moveInArray<T>(
-  root: T,
-  arrayPath: EditorPath,
-  index: number,
-  delta: number,
-): T {
-  const array = getAtPath(root, arrayPath);
-  if (!Array.isArray(array)) return root;
-  const target = index + delta;
-  if (index < 0 || index >= array.length || target < 0 || target >= array.length) {
-    return root;
-  }
-  const next = [...array];
-  const [item] = next.splice(index, 1);
-  next.splice(target, 0, item);
-  return setAtPath(root, arrayPath, () => next);
+export function pathKey(path: EditorPath): string {
+  return path.length === 0 ? '$' : path.map(String).join('.');
 }

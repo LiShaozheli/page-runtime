@@ -1,496 +1,320 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
-import ReportPage from '../components/PageComponent/ReportPage';
+import { Alert, Button, Card, Input, Space, Tag, Typography, message } from 'antd';
+import type { FC } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
+  ReportPage,
   getRequestTransport,
   setRequestTransport,
-} from '../components/PageComponent/QuickRequest';
-import {
   validatePageConfig,
-  type PageConfigValidationResult,
-} from '../components/PageComponent/validation';
-import PropertyPanel from './PropertyPanel';
-import {
-  getAtPath,
-  isPathValid,
-  moveInArray,
-  pathKey,
-  removeAtPath,
-  setAtPath,
-  type EditorPath,
-} from './paths';
-import {
-  createSampleEditorConfig,
-  editorPreviewTransport,
-} from './sampleConfig';
-import {
-  KIND_LABELS,
-  buildEditorTree,
-  firstPagePath,
-  flattenTree,
-  type EditorTreeNode,
-} from './tree';
+} from '../index';
+import type { PageConfig } from '../index';
+import { getAtPath, pathKey, setAtPath } from './paths';
+import type { EditorPath } from './paths';
+import { createSampleConfig, editorPreviewTransport } from './sampleConfig';
+import { buildEditorTree } from './tree';
+import type { EditorNode } from './tree';
 import './editor.css';
 
-function createContentItem(type: string): any {
-  switch (type) {
-    case 'form':
-      return {
-        type: 'form',
-        columns: [
-          { title: '关键字', dataIndex: 'keyword', valueType: 'text' },
-        ],
-      };
-    case 'table':
-      return {
-        type: 'table',
-        title: '新表格',
-        columns: [{ title: '名称', dataIndex: 'name' }],
-      };
-    case 'rowComponents':
-      return { type: 'rowComponents', left: [], right: [] };
-    case 'descriptions':
-      return { type: 'descriptions', column: 1 };
-    case 'divider':
-      return { type: 'divider' };
-    case 'gridLayout':
-      return {
-        type: 'gridLayout',
-        columnCount: 2,
-        colGroup: [
-          { col: 12, page: { title: '左列', content: [{ type: 'divider' }] } },
-          { col: 12, page: { title: '右列', content: [{ type: 'divider' }] } },
-        ],
-      };
-    case 'newCollapse':
-      return {
-        type: 'newCollapse',
-        data: [
-          {
-            title: '面板 1',
-            defaultActive: true,
-            page: { title: '面板内容', content: [{ type: 'divider' }] },
-          },
-        ],
-      };
-    default:
-      return { type: 'divider' };
-  }
-}
+const { TextArea } = Input;
 
-function createAction(type: string): any {
-  if (type === 'ModalButton') {
-    return {
-      type: 'ModalButton',
-      text: '打开弹窗',
-      shellType: 'modal',
-      modalTitle: '弹窗标题',
-      page: {
-        name: 'new-modal',
-        title: '弹窗页面',
-        content: [{ type: 'divider' }],
-      },
-    };
-  }
-  if (type === 'ModalForm') {
-    return {
-      type: 'ModalForm',
-      text: '弹窗表单',
-      columns: [{ title: '名称', dataIndex: 'name', valueType: 'text' }],
-      request: { url: '/api/ledger/save', method: 'POST' },
-    };
-  }
-  return {
-    type: 'EffectButton',
-    text: '新按钮',
-    buttonType: 'default',
-    request: { url: '/api/ledger/check', method: 'POST' },
-  };
-}
-
-function TreeItem({
+function TreeNode({
   node,
-  depth,
-  selectedKey,
+  selected,
   onSelect,
 }: {
-  node: EditorTreeNode;
-  depth: number;
-  selectedKey: string;
+  node: EditorNode;
+  selected: string;
   onSelect: (path: EditorPath) => void;
 }) {
-  const selected = pathKey(node.path) === selectedKey;
+  const active = pathKey(node.path) === selected;
   return (
-    <div className="editor-tree-branch">
+    <div>
       <button
         type="button"
-        className={`editor-tree-node${selected ? ' is-selected' : ''}`}
-        data-testid="tree-node"
-        data-kind={node.kind}
-        data-path={pathKey(node.path)}
-        style={{ paddingLeft: 10 + depth * 14 }}
+        className={`editor-tree-node${active ? ' active' : ''}`}
         onClick={() => onSelect(node.path)}
+        data-testid={`tree-${node.kind}`}
       >
-        <span className={`editor-tree-kind editor-kind-${node.kind}`}>
-          {KIND_LABELS[node.kind]}
-        </span>
-        <span className="editor-tree-label">{node.label}</span>
+        {node.label}
       </button>
-      {node.children?.map((child) => (
-        <TreeItem
-          key={pathKey(child.path)}
-          node={child}
-          depth={depth + 1}
-          selectedKey={selectedKey}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  );
-}
-
-function ValidationPanel({ validation }: { validation: PageConfigValidationResult }) {
-  return (
-    <div
-      className={`editor-validation ${validation.valid ? 'is-valid' : 'is-invalid'}`}
-      data-testid="validation-panel"
-    >
-      <div className="editor-validation-title">
-        {validation.valid
-          ? '校验通过 · 可序列化配置'
-          : `${validation.errors.length} 个校验错误`}
-      </div>
-      {!validation.valid && (
-        <ul className="editor-issues">
-          {validation.errors.slice(0, 8).map((issue, index) => (
-            <li key={`${issue.path}-${index}`}>
-              <code>{issue.path}</code>{' '}
-              <span className="editor-issue-code">{issue.code}</span>{' '}
-              {issue.message}
-            </li>
-          ))}
-        </ul>
-      )}
-      {validation.warnings.length > 0 && (
-        <div className="editor-warnings">
-          {validation.warnings.slice(0, 3).map((issue, index) => (
-            <span key={`${issue.path}-${index}`}>{issue.code}</span>
+      {node.children ? (
+        <div className="editor-tree-children">
+          {node.children.map((child) => (
+            <TreeNode
+              key={`${pathKey(child.path)}-${child.label}`}
+              node={child}
+              selected={selected}
+              onSelect={onSelect}
+            />
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
-export default function EditorApp() {
-  const [config, setConfig] = useState<any>(() => createSampleEditorConfig());
-  const [jsonText, setJsonText] = useState(() =>
-    JSON.stringify(createSampleEditorConfig(), null, 2),
-  );
-  const [selectedPath, setSelectedPath] = useState<EditorPath>(['page']);
+export const EditorApp: FC = () => {
+  const [config, setConfig] = useState<PageConfig>(() => createSampleConfig());
+  const [selectedPath, setSelectedPath] = useState<EditorPath>([]);
   const [viewMode, setViewMode] = useState<'visual' | 'json'>('visual');
   const [revision, setRevision] = useState(0);
-  const [jsonError, setJsonError] = useState('');
+  const [nodeJson, setNodeJson] = useState('');
+  const [nodeError, setNodeError] = useState<string | null>(null);
+  const [wholeJson, setWholeJson] = useState('');
+  const [wholeError, setWholeError] = useState<string | null>(null);
 
-  // Layout effect runs before child passive effects, so the preview's first
-  // request already uses the editor mock transport instead of the real fetch.
-  useLayoutEffect(() => {
-    const previousTransport = getRequestTransport();
-    setRequestTransport(editorPreviewTransport);
-    return () => setRequestTransport(previousTransport);
-  }, []);
-
-  const tree = useMemo(() => buildEditorTree(config), [config]);
-  const flatTree = useMemo(() => flattenTree(tree), [tree]);
-  const selectedKey = pathKey(selectedPath);
-  const selectedNode =
-    flatTree.find((node) => pathKey(node.path) === selectedKey) || null;
-  const selectedValue = selectedNode ? getAtPath(config, selectedNode.path) : undefined;
   const validation = useMemo(
     () => validatePageConfig(config, { serializableOnly: true }),
     [config],
   );
+  const tree = useMemo(() => buildEditorTree(config), [config]);
 
-  const commit = (next: any, nextPath?: EditorPath) => {
-    setConfig(next);
-    setJsonText(JSON.stringify(next, null, 2));
-    setJsonError('');
-    setRevision((value) => value + 1);
-    if (nextPath) {
-      setSelectedPath(nextPath);
-    } else if (!isPathValid(next, selectedPath)) {
-      setSelectedPath(firstPagePath(next));
+  useEffect(() => {
+    setNodeJson(JSON.stringify(getAtPath(config, selectedPath), null, 2));
+    setNodeError(null);
+  }, [config, selectedPath]);
+
+  useEffect(() => {
+    if (viewMode === 'json') {
+      setWholeJson(JSON.stringify(config, null, 2));
+      setWholeError(null);
     }
-  };
+  }, [config, viewMode]);
 
-  const updateNode = (path: EditorPath, updater: (current: any) => any) => {
-    commit(setAtPath(config, path, updater));
-  };
+  // Install the preview transport before the child ReportPage effects run.
+  useLayoutEffect(() => {
+    const previous = getRequestTransport();
+    setRequestTransport(editorPreviewTransport);
+    return () => setRequestTransport(previous);
+  }, []);
 
-  const removeNode = (path: EditorPath) => {
-    const next = removeAtPath(config, path);
-    let fallback: EditorPath | undefined;
-    if (selectedNode?.kind === 'action' || selectedNode?.kind === 'collapsePanel' || selectedNode?.kind === 'content') {
-      fallback = path.slice(0, -2);
-    }
-    if (!fallback || !isPathValid(next, fallback)) fallback = firstPagePath(next);
-    commit(next, fallback);
-  };
-
-  const moveNode = (path: EditorPath, delta: number) => {
-    const index = Number(path[path.length - 1]);
-    const parentPath = path.slice(0, -1);
-    const next = moveInArray(config, parentPath, index, delta);
-    if (next === config) return;
-    commit(next, [...parentPath, index + delta]);
-  };
-
-  const addContent = (type: string) => {
-    if (selectedNode?.kind !== 'page' || !selectedValue) return;
-    const existing = Array.isArray(selectedValue.content) ? selectedValue.content : [];
-    const next = setAtPath(config, selectedPath, (current) => ({
-      ...current,
-      content: [
-        ...(Array.isArray(current.content) ? current.content : []),
-        createContentItem(type),
-      ],
-    }));
-    commit(next, [...selectedPath, 'content', existing.length]);
-  };
-
-  const addAction = (side: 'left' | 'right', type: string) => {
-    if (!selectedNode || selectedNode.kind !== 'content' || selectedValue?.type !== 'rowComponents') {
+  const applyCandidate = (candidate: unknown, path: EditorPath, errorSetter: (value: string | null) => void) => {
+    const nextConfig = (
+      path.length === 0 ? candidate : setAtPath(config, path, candidate)
+    ) as PageConfig;
+    const nextValidation = validatePageConfig(nextConfig, { serializableOnly: true });
+    if (!nextValidation.valid) {
+      const first = nextValidation.issues.find((issue) => issue.severity === 'error');
+      errorSetter(`${first?.path ?? '$'}: ${first?.code ?? 'INVALID'} ${first?.message ?? '配置不合法'}`);
       return;
     }
-    const existing = Array.isArray(selectedValue[side]) ? selectedValue[side] : [];
-    const next = setAtPath(config, selectedPath, (current) => ({
-      ...current,
-      [side]: [
-        ...(Array.isArray(current[side]) ? current[side] : []),
-        createAction(type),
-      ],
-    }));
-    commit(next, [...selectedPath, side, existing.length]);
+    errorSetter(null);
+    setConfig(nextConfig);
+    setRevision((value) => value + 1);
   };
 
-  const applyJson = () => {
+  const applyNodeJson = () => {
+    let parsed: unknown;
     try {
-      const parsed = JSON.parse(jsonText);
-      const result = validatePageConfig(parsed, { serializableOnly: true });
-      if (!result.valid) {
-        setJsonError(
-          result.errors
-            .slice(0, 8)
-            .map((issue) => `${issue.path} [${issue.code}] ${issue.message}`)
-            .join('\n'),
-        );
-        return;
-      }
-      commit(parsed, firstPagePath(parsed));
-      setViewMode('visual');
-    } catch (error: any) {
-      setJsonError(`JSON 解析失败：${error.message}`);
+      parsed = JSON.parse(nodeJson);
+    } catch (error) {
+      setNodeError(`JSON 解析失败：${error instanceof Error ? error.message : '未知错误'}`);
+      return;
     }
+    applyCandidate(parsed, selectedPath, setNodeError);
   };
 
-  const resetSample = () => {
-    const fresh = createSampleEditorConfig();
-    commit(fresh, firstPagePath(fresh));
-    setViewMode('visual');
+  const applyWholeJson = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(wholeJson);
+    } catch (error) {
+      setWholeError(`JSON 解析失败：${error instanceof Error ? error.message : '未知错误'}`);
+      return;
+    }
+    const result = validatePageConfig(parsed, { serializableOnly: true });
+    if (!result.valid) {
+      const first = result.issues.find((issue) => issue.severity === 'error');
+      setWholeError(`${first?.path ?? '$'}: ${first?.code ?? 'INVALID'} ${first?.message ?? '配置不合法'}`);
+      return;
+    }
+    setWholeError(null);
+    setConfig(parsed as PageConfig);
+    setRevision((value) => value + 1);
   };
 
-  const downloadJson = () => {
-    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+  const reset = () => {
+    setConfig(createSampleConfig());
+    setSelectedPath([]);
+    setRevision((value) => value + 1);
+    setNodeError(null);
+    setWholeError(null);
+  };
+
+  const download = () => {
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = 'page-model.json';
+    anchor.download = 'page-config.json';
     anchor.click();
     URL.revokeObjectURL(url);
   };
 
-  const importJsonFile = async (file: File | undefined) => {
+  const importFile = async (file: File | undefined) => {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
+      const parsed = JSON.parse(text) as unknown;
       const result = validatePageConfig(parsed, { serializableOnly: true });
       if (!result.valid) {
-        setJsonText(text);
-        setViewMode('json');
-        setJsonError(
-          result.errors
-            .slice(0, 8)
-            .map((issue) => `${issue.path} [${issue.code}] ${issue.message}`)
-            .join('\n'),
-        );
+        const first = result.issues.find((issue) => issue.severity === 'error');
+        message.error(`${first?.path ?? '$'}: ${first?.message ?? '配置不合法'}`);
         return;
       }
-      commit(parsed, firstPagePath(parsed));
-    } catch (error: any) {
-      setJsonError(`JSON 解析失败：${error.message}`);
-      setViewMode('json');
+      setConfig(parsed as PageConfig);
+      setSelectedPath([]);
+      setRevision((value) => value + 1);
+      message.success('已导入配置');
+    } catch (error) {
+      message.error(`导入失败：${error instanceof Error ? error.message : '未知错误'}`);
     }
   };
 
-  const jsonPane = (
-    <div className="editor-json-pane" data-testid="json-pane">
-      <div className="editor-json-head">
-        <div>
-          <h3>完整页面 JSON</h3>
-          <p>编辑后点击“应用 JSON”，只接受通过可序列化校验的配置。</p>
-        </div>
-        <div className="editor-json-actions">
-          <button type="button" className="editor-btn editor-btn-primary" onClick={applyJson}>
-            应用 JSON
-          </button>
-          <button type="button" className="editor-btn" onClick={downloadJson}>
-            下载 JSON
-          </button>
-        </div>
-      </div>
-      <textarea
-        className="editor-json-textarea"
-        aria-label="完整页面 JSON"
-        spellCheck={false}
-        value={jsonText}
-        onChange={(event) => setJsonText(event.target.value)}
-      />
-      {jsonError && (
-        <pre className="editor-json-error" data-testid="json-error">
-          {jsonError}
-        </pre>
-      )}
-    </div>
-  );
+  const selectedKey = pathKey(selectedPath);
+  const errorCount = validation.issues.filter((issue) => issue.severity === 'error').length;
 
   return (
-    <div className="editor-page">
-      <header className="editor-header">
+    <div className="editor-shell">
+      <div className="editor-top">
         <div>
-          <span className="editor-eyebrow">PAGERUNTIME · EDITOR MVP</span>
-          <h1>页面配置编辑器</h1>
-          <p>结构树 + 属性表单 + 实时预览 + 可序列化校验 + JSON 导入导出</p>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            配置式编辑器
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            结构树、属性 JSON 与 ReportPage 预览共用同一份可序列化配置。
+          </Typography.Text>
         </div>
-        <div className="editor-header-actions">
-          <a className="editor-link" href="./">
-            ← 返回 Demo
-          </a>
-        </div>
-      </header>
-
-      <div className="editor-toolbar">
-        <div className="editor-mode-switch" role="group" aria-label="编辑视图">
-          <button
-            type="button"
-            className={`editor-mode-btn${viewMode === 'visual' ? ' is-active' : ''}`}
-            aria-pressed={viewMode === 'visual'}
+        <Space wrap>
+          <Button
+            type={viewMode === 'visual' ? 'primary' : 'default'}
             onClick={() => setViewMode('visual')}
           >
-            可视化编辑
-          </button>
-          <button
-            type="button"
-            className={`editor-mode-btn${viewMode === 'json' ? ' is-active' : ''}`}
-            aria-pressed={viewMode === 'json'}
+            可视化预览
+          </Button>
+          <Button
+            type={viewMode === 'json' ? 'primary' : 'default'}
             onClick={() => setViewMode('json')}
           >
-            JSON
-          </button>
-        </div>
-        <div className="editor-toolbar-actions">
-          <button type="button" className="editor-btn" onClick={resetSample}>
-            重置示例
-          </button>
-          <button type="button" className="editor-btn" onClick={downloadJson}>
-            下载 JSON
-          </button>
-          <label className="editor-btn editor-btn-file">
-            导入 JSON
+            整页 JSON
+          </Button>
+          <Button onClick={download}>下载 JSON</Button>
+          <label className="editor-upload">
             <input
               type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                void importJsonFile(file);
-                event.target.value = '';
-              }}
+              accept="application/json,.json"
+              aria-label="导入 JSON 文件"
+              onChange={(event) => void importFile(event.target.files?.[0])}
             />
+            导入 JSON
           </label>
-        </div>
-        <div className="editor-toolbar-status">
-          <span className={`editor-status-dot ${validation.valid ? 'is-valid' : 'is-invalid'}`} />
-          {validation.valid ? '校验通过' : `${validation.errors.length} 个错误`}
-        </div>
+          <Button onClick={reset}>重置示例</Button>
+        </Space>
       </div>
 
-      <div className="editor-body">
-        <aside className="editor-sidebar">
-          <div className="editor-sidebar-head">
-            <h3>页面结构</h3>
-            <span>{flatTree.length} 个节点</span>
-          </div>
-          <p className="editor-sidebar-hint">选中节点后，在右侧编辑属性。</p>
+      <div className="editor-grid">
+        <Card size="small" title="结构树" className="editor-panel">
           <div className="editor-tree">
-            {tree.length === 0 ? (
-              <div className="editor-empty">当前配置没有可展示的页面节点。</div>
-            ) : (
-              tree.map((node) => (
-                <TreeItem
-                  key={pathKey(node.path)}
-                  node={node}
-                  depth={0}
-                  selectedKey={selectedKey}
-                  onSelect={(path) => setSelectedPath(path)}
-                />
-              ))
-            )}
+            {tree.map((node) => (
+              <TreeNode
+                key={`${pathKey(node.path)}-${node.label}`}
+                node={node}
+                selected={selectedKey}
+                onSelect={setSelectedPath}
+              />
+            ))}
           </div>
-        </aside>
+        </Card>
 
-        <main className="editor-canvas">
+        <Card
+          size="small"
+          title={viewMode === 'visual' ? '实时预览' : '整页 JSON'}
+          className="editor-panel editor-main-panel"
+          data-testid="editor-main-panel"
+        >
           {viewMode === 'visual' ? (
             <div className="editor-preview" data-testid="editor-preview">
-              <div className="editor-preview-head">
-                <h3>实时预览</h3>
-                <span>本地 mock 数据 · 请求由编辑器预览 transport 响应</span>
-              </div>
-              <div className="editor-preview-body">
-                {validation.valid ? (
-                  <ReportPage key={revision} {...(config as any)} />
-                ) : (
-                  <div className="editor-preview-blocked">
-                    当前配置未通过校验，修正后才会渲染预览。
-                  </div>
-                )}
-              </div>
+              <ReportPage key={revision} page={config} />
             </div>
           ) : (
-            jsonPane
+            <Space direction="vertical" style={{ width: '100%' }} size="middle">
+              {wholeError ? (
+                <Alert type="error" showIcon message={wholeError} data-testid="editor-json-error" />
+              ) : null}
+              <TextArea
+                aria-label="整页 JSON"
+                value={wholeJson}
+                onChange={(event) => setWholeJson(event.target.value)}
+                autoSize={{ minRows: 18, maxRows: 30 }}
+                spellCheck={false}
+              />
+              <Space>
+                <Button type="primary" onClick={applyWholeJson}>
+                  应用 JSON
+                </Button>
+                <Button
+                  onClick={() => {
+                    setWholeJson(JSON.stringify(config, null, 2));
+                    setWholeError(null);
+                  }}
+                >
+                  还原文本
+                </Button>
+              </Space>
+            </Space>
           )}
-        </main>
+        </Card>
 
-        <aside className="editor-inspector">
-          {viewMode === 'visual' ? (
-            <PropertyPanel
-              config={config}
-              node={selectedNode}
-              onUpdate={updateNode}
-              onRemove={removeNode}
-              onMove={moveNode}
-              onAddContent={addContent}
-              onAddAction={addAction}
+        <Card size="small" title="属性 / 节点 JSON" className="editor-panel">
+          <div className="editor-inspector">
+            <Space wrap style={{ marginBottom: 8 }}>
+              <Tag>{selectedKey}</Tag>
+            </Space>
+            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+              常用属性先通过结构化节点编辑；其余字段用节点 JSON 编辑，应用前会做可序列化校验。
+            </Typography.Text>
+            {nodeError ? (
+              <Alert
+                type="error"
+                showIcon
+                message={nodeError}
+                style={{ marginBottom: 8 }}
+                data-testid="editor-node-error"
+              />
+            ) : null}
+            <TextArea
+              aria-label="节点 JSON"
+              value={nodeJson}
+              onChange={(event) => setNodeJson(event.target.value)}
+              autoSize={{ minRows: 16, maxRows: 28 }}
+              spellCheck={false}
             />
-          ) : (
-            <div className="editor-property">
-              <div className="editor-empty">
-                JSON 模式下请在中间编辑完整配置，点击“应用 JSON”后切回可视化预览。
-              </div>
-            </div>
-          )}
-          <ValidationPanel validation={validation} />
-        </aside>
+            <Button
+              type="primary"
+              style={{ marginTop: 8 }}
+              onClick={applyNodeJson}
+            >
+              应用节点 JSON
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      <div className="editor-status" data-testid="editor-validation">
+        {errorCount === 0 ? (
+          <Typography.Text type="success">校验通过：配置是可序列化子集</Typography.Text>
+        ) : (
+          <Typography.Text type="danger">
+            校验未通过（{errorCount} 项）
+            {validation.issues.slice(0, 3).map((issue) => (
+              <span key={`${issue.path}-${issue.code}`}>
+                {' '}
+                · {issue.path} {issue.code}
+              </span>
+            ))}
+          </Typography.Text>
+        )}
       </div>
     </div>
   );
-}
+};

@@ -1,0 +1,15 @@
+.page-runtime-container {
+  box-sizing: border-box;
+}
+
+.page-runtime-container .ant-form-inline .ant-form-item {
+  margin-bottom: 0;
+}
+
+.page-runtime-container .ant-table-wrapper {
+  margin-bottom: 16px;
+}
+
+.page-runtime-container .ag-root-wrapper {
+  border-radius: 8px;
+}

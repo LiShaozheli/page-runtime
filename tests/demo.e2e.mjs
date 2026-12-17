@@ -1,213 +1,151 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchContext } from './e2e-helper.mjs';
 
-const out = process.env.QA_OUT || '';
-if (out) fs.mkdirSync(out, { recursive: true });
-const shot = async (page, name) => {
-  if (out) await page.screenshot({ path: path.join(out, name) });
-};
-
-let server;
-let baseUrl = process.env.BASE_URL;
-const port = Number(process.env.PORT || 5191);
-if (!baseUrl) {
-  const { createServer } = await import('vite');
-  server = await createServer({
-    root: process.cwd(),
-    logLevel: 'error',
-    server: { host: '127.0.0.1', port, strictPort: true },
-  });
-  await server.listen();
-  baseUrl = `http://127.0.0.1:${port}/`;
-}
-
-const executableCandidates = [
-  process.env.BROWSER_PATH,
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  '/usr/bin/microsoft-edge',
-  '/usr/bin/google-chrome',
-].filter(Boolean);
-const executablePath = executableCandidates.find((candidate) => fs.existsSync(candidate));
-const browser = await chromium.launch({
-  ...(executablePath ? { executablePath } : {}),
-  headless: true,
+const { page, baseUrl, check, shot, finish } = await launchContext({
+  port: 5191,
+  defaultBaseUrl: 'http://127.0.0.1:5191/',
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-const errs = [];
-const isKnownThirdPartyWarning = (text) =>
-  text.startsWith('Warning: [antd:') ||
-  text.startsWith('Warning: [rc-collapse]') ||
-  text.includes('findDOMNode is deprecated') ||
-  text.includes('is deprecated in StrictMode') ||
-  text.includes('`key` is not a prop');
-page.on('console', (message) => {
-  if (message.type() === 'error') {
-    const text = message.text();
-    if (!isKnownThirdPartyWarning(text)) {
-      errs.push(text);
-      console.log('CONSOLE_ERROR:', text.split('\n')[0].slice(0, 180));
-    }
-  }
-});
-page.on('pageerror', (error) => errs.push('PAGEERROR ' + error.message));
 
-const failures = [];
-const check = (condition, label) => {
-  console.log(`${condition ? 'PASS' : 'FAIL'} ${label}`);
-  if (!condition) failures.push(label);
-};
-const bodyText = () => page.locator('body').innerText();
-const rows = () => page.locator('.ag-center-cols-container .ag-row').count();
-const storeStatus = () => page.getByTestId('ledger-store-status').innerText();
+const rowCount = () => page.locator('.ag-row').count();
+const storeText = () => page.getByTestId('ledger-store-status').innerText();
 
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForTimeout(1900);
-  check((await page.title()).includes('PageRuntime'), '页面标题为 PageRuntime');
-  await shot(page, 'demo-complex-initial.png');
-
-  // Initial data + shared page store + metadata panel
-  check((await rows()) === 10, '初始台账 10 行');
-  let status = await storeStatus();
-  check(status.includes('共 26 条') && status.includes('已就绪') && status.includes('关键字：全部'), '页面 Store 初始状态展示 26 条/已就绪/全部');
-  const meta = page.locator('.meta-panel').first();
-  const metaText = await meta.innerText();
-  check(metaText.includes('页面元数据') && /ƒ (request|fetchLedger)\(\)/.test(metaText), '元数据面板展示入口与函数标记');
-  await page.getByRole('tab', { name: '台账列表' }).first().click();
-  await page.getByRole('tab', { name: '行明细 Drawer' }).first().click();
-  await page.waitForTimeout(250);
-  const detailMetaText = await meta.innerText();
-  check(detailMetaText.includes('基础信息') && detailMetaText.includes('"positions"') && detailMetaText.includes('"transactions"'), '元数据切换到行明细 Drawer 含嵌套表格配置');
-  await page.getByRole('tab', { name: '嵌套演示 Drawer' }).first().click();
-  await page.waitForTimeout(250);
-  const nestedMetaText = await meta.innerText();
-  check(nestedMetaText.includes('nested-home') && nestedMetaText.includes('"gridLayout"') && nestedMetaText.includes('打开第三层页面'), '元数据切换到嵌套演示 Drawer');
-  await page.getByRole('tab', { name: '入口 PageModel' }).first().click();
-  await page.waitForTimeout(200);
-
-  // Search / reset through the shared store
-  const keyword = page.getByPlaceholder('产品 / 类别 / 编号 / 经理').first();
-  await keyword.fill('远山');
-  await page.getByRole('button', { name: /查询/ }).first().click();
-  await page.waitForTimeout(1000);
-  check((await rows()) === 5, '按关键字查询剩 5 行');
-  status = await storeStatus();
-  check(status.includes('共 5 条') && status.includes('关键字：远山') && status.includes('已就绪'), '查询后页面 Store 同步 keyword/总数为 5');
-  await page.getByRole('button', { name: /重\s*置/ }).first().click();
-  await page.waitForTimeout(1000);
-  check((await rows()) === 10, '重置后回到 10 行');
-  status = await storeStatus();
-  check(status.includes('共 26 条') && status.includes('关键字：全部'), '重置后页面 Store 恢复 26 条/全部');
-
-  // Nested Drawer -> GridLayout -> NewCollapse -> Modal
-  await page.getByRole('button', { name: '嵌套页面演示' }).first().click();
-  await page.waitForTimeout(1200);
-  let body = await bodyText();
-  check(
-    body.includes('嵌套页面演示：Drawer → GridLayout → NewCollapse → Modal') &&
-      body.includes('容器嵌套') &&
-      body.includes('左列 · 独立请求') &&
-      body.includes('折叠面板里的内容'),
-    '嵌套 Drawer 渲染 GridLayout/NewCollapse',
-  );
-  await shot(page, 'demo-complex-nested-drawer.png');
-  await page.getByRole('button', { name: '打开第三层页面' }).first().click();
-  await page.waitForTimeout(900);
-  body = await bodyText();
-  check(body.includes('第三层 · 策略说明') && body.includes('Drawer → GridLayout → NewCollapse → Modal'), '第三层 Modal 正常打开');
-  await shot(page, 'demo-complex-level3-modal.png');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(450);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(650);
-
-  // Row detail Drawer with nested Tabs and nested tables
-  await page.getByRole('button', { name: '查看明细' }).first().click();
-  await page.waitForTimeout(1300);
-  body = await bodyText();
-  check(
-    body.includes('台账明细') &&
-      body.includes('基础信息') &&
-      body.includes('持仓与流水') &&
-      body.includes('风险画像') &&
-      body.includes('运作与风控说明'),
-    '行明细 Drawer 基础信息/嵌套折叠正常',
-  );
-  await shot(page, 'demo-complex-detail-basic.png');
-  await page.getByRole('tab', { name: '持仓与流水' }).first().click();
-  await page.waitForTimeout(1400);
-  body = await bodyText();
-  check(
-    body.includes('前几大持仓（嵌套表格）') &&
-      body.includes('交易流水（嵌套表格）') &&
-      body.includes('资产类别') &&
-      body.includes('经办') &&
-      body.includes('申购') &&
-      body.includes('分红'),
-    '持仓与流水两个嵌套表格正常渲染',
-  );
-  await shot(page, 'demo-complex-detail-holdings.png');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(800);
-
-  // Overview tab
-  await page.getByRole('tab', { name: '组合概览' }).first().click();
-  await page.waitForTimeout(1200);
-  body = await bodyText();
-  check(
-    body.includes('台账总数') &&
-      body.includes('名义金额合计') &&
-      body.includes('策略类别') &&
-      body.includes('统计口径') &&
-      body.includes('稳健策略'),
-    '组合概览页正常渲染',
-  );
-  await shot(page, 'demo-complex-overview.png');
-
-  // Create modal: validation + success writes to in-memory store and refreshes list
-  await page.getByRole('tab', { name: '台账列表' }).first().click();
-  await page.waitForTimeout(1100);
-  await page.getByRole('button', { name: '新建台账' }).first().click();
-  await page.waitForTimeout(700);
-  const modal = page.locator('.ant-modal-content').filter({ hasText: '新建台账' }).first();
-  check((await modal.count()) === 1, '新建台账弹窗打开');
-  const ok = modal.getByRole('button', { name: /确\s*定|OK/ }).first();
-  await ok.click();
+  await page.waitForSelector('.ag-row', { timeout: 20000 });
   await page.waitForTimeout(500);
-  check((await modal.innerText()).includes('请选择产品'), '新建台账必填校验提示');
-  await shot(page, 'demo-complex-create-modal.png');
-  const selects = modal.locator('.ant-select');
-  await selects.nth(0).click();
-  await page.waitForTimeout(300);
-  await page.locator('.ant-select-item-option').filter({ hasText: '星河稳健 1 号' }).first().click();
-  await page.waitForTimeout(250);
-  await selects.nth(1).click();
-  await page.waitForTimeout(300);
-  await page.locator('.ant-select-item-option').filter({ hasText: '稳健策略' }).first().click();
-  await page.waitForTimeout(250);
-  await modal.locator('#notional').fill('1234567');
-  await ok.click();
-  await page.waitForTimeout(1500);
-  body = await bodyText();
-  check(body.includes('L027') && body.includes('已创建 L027'), '提交后创建 L027 并提示成功');
-  status = await storeStatus();
-  check(status.includes('共 27 条'), '创建后页面 Store 同步为 27 条');
-  await shot(page, 'demo-complex-created.png');
+  await shot(page, 'rebuild-demo-initial.png');
 
-  check(errs.length === 0, `无 console/page error${errs.length ? ': ' + JSON.stringify(errs.slice(0, 5)) : ''}`);
+  check((await page.title()).includes('PageRuntime'), '页面标题为 PageRuntime');
+  check((await rowCount()) === 6, '初始台账 6 行');
+  let status = await storeText();
+  check(
+    status.includes('就绪') && status.includes('共 6 条') && status.includes('字典项：4'),
+    'Store 状态显示就绪 / 共 6 条 / 字典项 4',
+  );
+
+  // search/reset through runtime commands
+  await page.getByPlaceholder('台账名称或编码').fill('远山');
+  await page.getByRole('button', { name: /查\s*询/ }).click();
+  await page.waitForFunction(
+    () => document.querySelectorAll('.ag-row').length === 2,
+    { timeout: 15000 },
+  );
+  check((await rowCount()) === 2, '搜索“远山”得到 2 行');
+  status = await storeText();
+  check(status.includes('当前筛选：远山') && status.includes('共 2 条'), 'Store 同步关键字和总数');
+
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await page.waitForFunction(
+    () => document.querySelectorAll('.ag-row').length === 6,
+    { timeout: 15000 },
+  );
+  check((await rowCount()) === 6, '重置搜索恢复 6 行');
+
+  // empty selection error path
+  await page.getByRole('button', { name: '核对选中行' }).click();
+  await page.waitForTimeout(500);
+  check(
+    (await page.locator('body').innerText()).includes('请先勾选数据'),
+    '未勾选时核对动作给出失败提示',
+  );
+
+  // select first row and verify in-cell action receives record
+  const firstRow = page.locator('.ag-row').first();
+  const selectionCell = page.locator('.ag-cell[col-id="ag-Grid-SelectionColumn"]').first();
+  const checkboxCount = await selectionCell.locator('input[type="checkbox"], .ag-checkbox-input').count();
+  if (checkboxCount > 0) {
+    await selectionCell.locator('input[type="checkbox"], .ag-checkbox-input').first().click();
+  } else {
+    await firstRow.locator('.ag-checkbox').first().click();
+  }
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: '核对选中行' }).click();
+  await page.waitForTimeout(500);
+  check(
+    (await page.locator('body').innerText()).includes('已核对 1 行'),
+    '勾选 1 行后核对动作读取 selectedRows 成功',
+  );
+  await shot(page, 'rebuild-demo-selected.png');
+
+  // in-cell EffectButton with Popconfirm
+  await firstRow.getByRole('button', { name: /核\s*对/ }).click();
+  await page.waitForTimeout(300);
+  const confirmButtons = page.getByRole('button', { name: /确\s*定/ });
+  if ((await confirmButtons.count()) > 0) {
+    await confirmButtons.last().click();
+  }
+  await page.waitForTimeout(700);
+  check(
+    (await page.locator('body').innerText()).includes('已核对 L001'),
+    '行内 EffectButton 通过 record 执行成功',
+  );
+
+  // create ledger via ModalForm + refresh
+  await page.getByRole('button', { name: '新建台账' }).click();
+  await page.getByLabel('台账名称').fill('远山三号');
+  const amountInput = page.getByLabel('金额');
+  if ((await amountInput.count()) > 0) {
+    await amountInput.fill('200000');
+  }
+  await page.getByRole('button', { name: /确\s*定/ }).last().click();
+  await page.waitForFunction(
+    () => document.querySelectorAll('.ag-row').length === 7,
+    { timeout: 20000 },
+  );
+  check((await rowCount()) === 7, '新建台账后刷新为 7 行');
+  status = await storeText();
+  check(status.includes('共 7 条'), '新建后 Store totalCount 同步为 7');
+  check((await page.locator('body').innerText()).includes('远山三号'), '新台账名称出现在表格中');
+
+  // drawer overview from toolbar ModalButton
+  await page.getByRole('button', { name: '组合概览' }).click();
+  await page.waitForTimeout(700);
+  let body = await page.locator('body').innerText();
+  check(
+    body.includes('组合概览') && body.includes('台账数量') && body.includes('资产合计'),
+    '工具条 ModalButton 打开嵌套页面并读取页面数据',
+  );
+  check(body.includes('拥有独立的页面级 store'), '嵌套页面提示可见');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+
+  // row detail drawer receives record as nested dataSource
+  await page.locator('.ag-row').first().getByRole('button', { name: /详\s*情/ }).click();
+  await page.waitForTimeout(700);
+  body = await page.locator('body').innerText();
+  check(
+    body.includes('台账详情') && body.includes('L001') && body.includes('远山一号'),
+    '行内 ModalButton 把 record 作为嵌套页面显式数据源',
+  );
+  await shot(page, 'rebuild-demo-detail.png');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+
+  // BatchHandling uses selectedRows and refreshes page
+  // Refresh after ModalForm cleared the selection; select again for the batch flow.
+  const batchSelectionCell = page.locator('.ag-cell[col-id="ag-Grid-SelectionColumn"]').first();
+  const batchCheckboxCount = await batchSelectionCell.locator('input[type="checkbox"], .ag-checkbox-input').count();
+  if (batchCheckboxCount > 0) {
+    await batchSelectionCell.locator('input[type="checkbox"], .ag-checkbox-input').first().click();
+  } else {
+    await page.locator('.ag-row').first().locator('.ag-checkbox').first().click();
+  }
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: '批量归档' }).click();
+  await page.waitForTimeout(400);
+  check(
+    (await page.locator('body').innerText()).includes('确认处理选中的'),
+    'BatchHandling 打开确认弹窗',
+  );
+  await page.getByRole('button', { name: /确\s*定/ }).last().click();
+  await page.waitForTimeout(900);
+  check(
+    (await page.locator('body').innerText()).includes('已归档'),
+    'BatchHandling 成功后触发页面刷新并提示',
+  );
+  await shot(page, 'rebuild-demo-final.png');
+} catch (error) {
+  console.error(error);
+  check(false, `未捕获异常: ${error.message}`);
 } finally {
-  await browser.close();
-  if (server) await server.close();
-}
-
-if (failures.length) {
-  console.error(`\n${failures.length} 项检查失败：`);
-  failures.forEach((label) => console.error(' - ' + label));
-  process.exitCode = 1;
-} else {
-  console.log('\nAll PageRuntime demo e2e checks passed.');
+  await finish('demo');
 }

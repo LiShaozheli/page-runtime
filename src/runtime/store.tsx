@@ -1,0 +1,406 @@
+import { createContext, useContext, useMemo } from 'react';
+import type { FC, ReactNode } from 'react';
+import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
+import { executeRequest } from './request';
+import type {
+  ActionRequestContext,
+  PageActions,
+  PageController,
+  PageRuntime,
+  PageState,
+  PageStateSelector,
+  RefreshOptions,
+  RequestResult,
+} from './types';
+
+const DEFAULT_PAGE_SIZE = 20;
+
+function createInitialState(initial?: Partial<PageState>): PageState {
+  const defaults: PageState = {
+    activeTabKey: '0',
+    loading: false,
+    dataSource: undefined,
+    listData: [],
+    totalCount: 0,
+    pagination: { page: 0, pageSize: DEFAULT_PAGE_SIZE },
+    formData: {},
+    selectedRows: [],
+    error: null,
+  };
+  const merged = { ...defaults, ...initial };
+  return {
+    ...merged,
+    pagination: {
+      page: initial?.pagination?.page ?? 0,
+      pageSize: initial?.pagination?.pageSize ?? DEFAULT_PAGE_SIZE,
+    },
+    formData: { ...(initial?.formData ?? {}) },
+    selectedRows: [...(initial?.selectedRows ?? [])],
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Extract table rows from page dataSource, optionally slicing by dataKey. */
+export function extractRows(
+  dataSource: unknown,
+  dataKey?: string,
+): Record<string, unknown>[] {
+  let candidate = dataSource;
+  if (dataKey) {
+    candidate = isRecord(dataSource) ? dataSource[dataKey] : undefined;
+  }
+  if (isRecord(candidate)) {
+    candidate =
+      candidate.rows ?? candidate.items ?? candidate.list ?? candidate.data;
+  }
+  if (!Array.isArray(candidate)) return [];
+  return candidate.filter(isRecord);
+}
+
+/** Canonical totalCount inference for page request payloads. */
+export function extractTotalCount(data: unknown, dataKey?: string): number {
+  if (Array.isArray(data)) return data.length;
+  if (isRecord(data)) {
+    for (const key of ['totalCount', 'total', 'totalElements']) {
+      if (typeof data[key] === 'number') return data[key] as number;
+    }
+    return extractRows(data, dataKey).length;
+  }
+  return 0;
+}
+
+/** Slice page dataSource by dataKey for explicit nested-page inputs. */
+export function sliceDataSource(dataSource: unknown, dataKey?: string): unknown {
+  if (!dataKey) return dataSource;
+  return isRecord(dataSource) ? dataSource[dataKey] : undefined;
+}
+
+const RuntimeContext = createContext<PageRuntime | null>(null);
+
+type ActionScope = {
+  record?: unknown;
+  tableKey?: string;
+  arg?: unknown;
+};
+
+const ActionScopeContext = createContext<ActionScope | null>(null);
+
+export const PageRuntimeProvider: FC<{
+  runtime: PageRuntime;
+  children: ReactNode;
+}> = ({ runtime, children }) => (
+  <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>
+);
+
+export const ActionScopeProvider: FC<{
+  record?: unknown;
+  tableKey?: string;
+  arg?: unknown;
+  children: ReactNode;
+}> = ({ record, tableKey, arg, children }) => (
+  <ActionScopeContext.Provider value={{ record, tableKey, arg }}>
+    {children}
+  </ActionScopeContext.Provider>
+);
+
+export function useOptionalPageRuntime(): PageRuntime | null {
+  return useContext(RuntimeContext);
+}
+
+export function usePageRuntime(): PageRuntime {
+  const runtime = useOptionalPageRuntime();
+  if (!runtime) {
+    throw new Error(
+      'usePageRuntime must be used inside <ReportPage> or <PageRuntimeProvider>',
+    );
+  }
+  return runtime;
+}
+
+export function usePageState<T>(selector: PageStateSelector<T>): T {
+  const runtime = usePageRuntime();
+  return useStore(runtime.store, selector);
+}
+
+export function usePageActions(): PageActions {
+  return usePageRuntime().actions;
+}
+
+/**
+ * Single data-access hook for action components. State slices are subscribed
+ * from the store; command handles are resolved lazily through getters so a
+ * click always sees the latest grid API / form instance.
+ */
+export function useActionContext(): ActionRequestContext {
+  const runtime = usePageRuntime();
+  const scope = useContext(ActionScopeContext);
+  const formData = usePageState((state) => state.formData);
+  const dataSource = usePageState((state) => state.dataSource);
+  const selectedRows = usePageState((state) => state.selectedRows);
+  const record = scope?.record;
+  const tableKey = scope?.tableKey;
+
+  return useMemo(
+    () => ({
+      arg: scope?.arg,
+      formData,
+      dataSource,
+      record,
+      selectedRows,
+      tableKey,
+      get gridApi() {
+        return runtime.handles.getGridApi(tableKey ?? 'default');
+      },
+      get formRef() {
+        return runtime.handles.searchFormRef.current;
+      },
+      get polling() {
+        return runtime.handles.polling;
+      },
+      refresh: runtime.refresh,
+      runtime,
+    }),
+    [runtime, scope?.arg, tableKey, record, formData, dataSource, selectedRows],
+  );
+}
+
+type ContextOverrides = {
+  arg?: unknown;
+  record?: unknown;
+  tableKey?: string;
+};
+
+export function createActionContext(
+  runtime: PageRuntime,
+  overrides: ContextOverrides = {},
+): ActionRequestContext {
+  const state = runtime.store.getState();
+  return {
+    arg: overrides.arg,
+    formData: state.formData,
+    dataSource: state.dataSource,
+    record: overrides.record,
+    selectedRows: state.selectedRows,
+    tableKey: overrides.tableKey,
+    get gridApi() {
+      return runtime.handles.getGridApi(overrides.tableKey ?? 'default');
+    },
+    get formRef() {
+      return runtime.handles.searchFormRef.current;
+    },
+    get polling() {
+      return runtime.handles.polling;
+    },
+    refresh: runtime.refresh,
+    runtime,
+  };
+}
+
+function errorText(result: Extract<RequestResult, { ok: false }>): string {
+  return result.message || '请求失败';
+}
+
+export function createPageRuntime(
+  initial?: Partial<PageState>,
+): PageRuntime {
+  const store = createStore<PageState>()(() => createInitialState(initial));
+  let controller: PageController | null = null;
+  let fetchSequence = 0;
+
+  const tableApis = new Map<string, NonNullable<ReturnType<PageRuntime['handles']['getGridApi']>>>();
+
+  const actions: PageActions = {
+    setState(patch) {
+      const next = typeof patch === 'function' ? patch(store.getState()) : patch;
+      store.setState(next);
+    },
+    setActiveTabKey(activeTabKey) {
+      store.setState({ activeTabKey });
+    },
+    setLoading(loading) {
+      store.setState({ loading });
+    },
+    setDataSource(dataSource) {
+      store.setState({ dataSource });
+    },
+    setListData(listData) {
+      store.setState({ listData });
+    },
+    setTotalCount(totalCount) {
+      store.setState({ totalCount });
+    },
+    setPagination(next) {
+      const current = store.getState().pagination;
+      store.setState({
+        pagination: typeof next === 'function' ? next(current) : next,
+      });
+    },
+    setFormData(formData) {
+      store.setState({ formData });
+    },
+    setSelectedRows(rows) {
+      store.setState({ selectedRows: rows });
+    },
+    setError(error) {
+      store.setState({ error });
+    },
+    resetPageData(patch) {
+      const current = store.getState();
+      store.setState({
+        activeTabKey: current.activeTabKey,
+        loading: false,
+        dataSource: undefined,
+        listData: [],
+        totalCount: 0,
+        pagination: { page: 0, pageSize: current.pagination.pageSize },
+        formData: {},
+        selectedRows: [],
+        error: null,
+        ...(patch || {}),
+      });
+    },
+  };
+
+  const fetchPage = async (): Promise<void> => {
+    const activeController = controller;
+    if (!activeController?.request) {
+      actions.setLoading(false);
+      return;
+    }
+
+    const sequence = ++fetchSequence;
+    actions.setLoading(true);
+    actions.setError(null);
+
+    const formValues = (runtime.handles.searchFormRef.current?.getFieldsValue?.() ??
+      store.getState().formData) as Record<string, unknown>;
+    actions.setFormData(formValues);
+
+    const state = store.getState();
+    const requestArg =
+      activeController.usePagination === false
+        ? { ...formValues }
+        : {
+            ...formValues,
+            page: state.pagination.page,
+            pageSize: state.pagination.pageSize,
+          };
+
+    const result = await executeRequest(
+      activeController.request,
+      createActionContext(runtime, { arg: requestArg }),
+    );
+    if (sequence !== fetchSequence) return;
+
+    if (!result.ok) {
+      actions.setLoading(false);
+      actions.setError(errorText(result));
+      return;
+    }
+
+    actions.setDataSource(result.data);
+    actions.setTotalCount(extractTotalCount(result.data));
+    actions.setError(null);
+    actions.setLoading(false);
+  };
+
+  const fetchList = async (): Promise<void> => {
+    const activeController = controller;
+    if (!activeController?.requestList?.length) {
+      actions.setListData([]);
+      return;
+    }
+
+    const resultList = await Promise.all(
+      activeController.requestList.map((request) =>
+        executeRequest(
+          request,
+          createActionContext(runtime, { arg: store.getState().formData }),
+        ),
+      ),
+    );
+    actions.setListData(
+      resultList.map((result) => (result.ok ? result.data : undefined)),
+    );
+    const firstError = resultList.find((result) => !result.ok);
+    if (firstError && !firstError.ok) actions.setError(errorText(firstError));
+  };
+
+  const refresh = async (options: RefreshOptions = {}): Promise<void> => {
+    if (options.resetPage) {
+      actions.setPagination((previous) => ({ ...previous, page: 0 }));
+    }
+    await fetchPage();
+    if (options.reloadList) await fetchList();
+  };
+
+  const search = async (
+    values?: Record<string, unknown>,
+  ): Promise<void> => {
+    const nextValues =
+      values ??
+      ((runtime.handles.searchFormRef.current?.getFieldsValue?.() ??
+        {}) as Record<string, unknown>);
+    actions.setFormData({ ...nextValues });
+    actions.setPagination((previous) => ({ ...previous, page: 0 }));
+    await fetchPage();
+  };
+
+  const resetSearch = async (): Promise<void> => {
+    runtime.handles.searchFormRef.current?.resetFields();
+    actions.setFormData({});
+    actions.setPagination((previous) => ({ ...previous, page: 0 }));
+    await fetchPage();
+  };
+
+  const changePage = async (
+    page: number,
+    pageSize: number,
+  ): Promise<void> => {
+    actions.setPagination({
+      page: Math.max(0, page),
+      pageSize: Math.max(1, pageSize),
+    });
+    await fetchPage();
+  };
+
+  const configure = (next: PageController | null): void => {
+    controller = next;
+    const defaultPageSize = next?.defaultPageSize;
+    if (defaultPageSize && defaultPageSize !== store.getState().pagination.pageSize) {
+      actions.setPagination(() => ({
+        page: 0,
+        pageSize: defaultPageSize,
+      }));
+    }
+  };
+
+  const runtime: PageRuntime = {
+    store,
+    actions,
+    handles: {
+      searchFormRef: { current: undefined },
+      registerTableApi(key, api) {
+        if (api) tableApis.set(key, api);
+        else tableApis.delete(key);
+      },
+      getGridApi(key = 'default') {
+        return tableApis.get(key);
+      },
+      setPollingHandle(handle) {
+        runtime.handles.polling = handle;
+      },
+    },
+    configure,
+    refresh,
+    search,
+    changePage,
+    resetSearch,
+  };
+
+  return runtime;
+}

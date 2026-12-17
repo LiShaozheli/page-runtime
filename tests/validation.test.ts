@@ -1,251 +1,117 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  PageConfigValidationError,
   assertValidPageConfig,
   isSerializablePageConfig,
+  PageConfigValidationError,
   validatePageConfig,
-} from '../src/components/PageComponent/validation';
+} from '../src/runtime/validation';
+import type { PageConfig } from '../src/runtime/pageConfig';
 
-const makeValidConfig = () => ({
-  title: ['PageRuntime', '测试页面'],
-  page: [
+const sample: PageConfig = {
+  name: 'ledger',
+  title: '台账列表',
+  request: {
+    url: '/api/ledger',
+    method: 'GET',
+    query: { page: 0 },
+  },
+  content: [
     {
-      title: '台账列表',
-      name: 'ledger-list',
-      request: { url: '/api/ledger', method: 'GET' },
-      content: [
+      type: 'form',
+      columns: [{ name: 'keyword', label: '关键字', valueType: 'text' }],
+    },
+    {
+      type: 'rowComponents',
+      left: [
         {
-          type: 'form',
-          columns: [{ title: '关键字', dataIndex: 'keyword', valueType: 'text' }],
+          type: 'EffectButton',
+          text: '核对',
+          request: { url: '/api/check', method: 'POST', body: { checked: true } },
+          refreshOnSuccess: true,
         },
+      ],
+      right: [
         {
-          type: 'rowComponents',
-          left: [
-            {
-              type: 'EffectButton',
-              text: '核对',
-              request: { url: '/api/ledger/check', method: 'POST' },
-            },
-            {
-              type: 'ModalButton',
-              text: '查看详情',
-              shellType: 'drawer',
-              page: {
-                content: [
-                  {
-                    type: 'gridLayout',
-                    columnCount: 2,
-                    colGroup: [
-                      {
-                        col: 12,
-                        page: {
-                          content: [
-                            {
-                              type: 'newCollapse',
-                              data: [
-                                {
-                                  title: '持仓',
-                                  defaultActive: true,
-                                  page: {
-                                    content: [
-                                      {
-                                        type: 'table',
-                                        dataIndex: 'positions',
-                                        columns: [{ title: '资产', dataIndex: 'name' }],
-                                      },
-                                    ],
-                                  },
-                                },
-                              ],
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          ],
+          type: 'ModalForm',
+          text: '新建',
+          columns: [{ name: 'name', label: '名称', required: true }],
+          request: { url: '/api/ledger', method: 'POST' },
         },
-        {
-          type: 'table',
-          dataIndex: 'records',
-          columns: [{ title: '编号', dataIndex: 'id' }],
-        },
-        { type: 'divider' },
       ],
     },
     {
-      title: '概览',
-      name: 'overview',
-      content: [{ type: 'descriptions', column: 4 }],
+      type: 'table',
+      tableKey: 'main',
+      dataKey: 'rows',
+      selectable: true,
+      columns: [
+        { dataIndex: 'name', title: '名称' },
+        {
+          dataIndex: '__actions',
+          title: '操作',
+          actions: [
+            {
+              type: 'ModalButton',
+              text: '详情',
+              page: { name: 'detail', content: [{ type: 'divider' }] },
+            },
+          ],
+        },
+      ],
     },
   ],
-});
+};
 
 describe('validatePageConfig', () => {
   it('accepts a complete serializable page config', () => {
-    const config = makeValidConfig();
-    const normal = validatePageConfig(config);
-    const serializable = validatePageConfig(config, { serializableOnly: true });
-    expect(normal.valid).toBe(true);
-    expect(normal.errors).toEqual([]);
-    expect(serializable.valid).toBe(true);
-    expect(serializable.errors).toEqual([]);
-    expect(isSerializablePageConfig(config)).toBe(true);
+    expect(validatePageConfig(sample, { serializableOnly: true })).toEqual({
+      valid: true,
+      issues: [],
+    });
+    expect(isSerializablePageConfig(sample)).toBe(true);
+    expect(() => assertValidPageConfig(sample, { serializableOnly: true })).not.toThrow();
   });
 
-  it('reports root and page structure errors with paths', () => {
-    expect(validatePageConfig(null).errors[0]).toMatchObject({
-      path: '$',
-      code: 'INVALID_PAGE_MODEL',
-    });
-    expect(validatePageConfig({}).errors[0]).toMatchObject({
-      path: '$.page',
-      code: 'MISSING_PAGE',
-    });
-    expect(validatePageConfig({ page: [] }).errors[0]).toMatchObject({
-      path: '$.page',
-      code: 'EMPTY_PAGE_ARRAY',
-    });
-    const missingContent = validatePageConfig({ page: { name: 'empty' } });
-    expect(missingContent.errors).toContainEqual(
-      expect.objectContaining({ path: '$.page.content', code: 'MISSING_CONTENT' }),
-    );
-  });
-
-  it('reports unknown content types and missing columns', () => {
-    const result = validatePageConfig({
-      page: {
-        content: [
-          { type: 'magic' },
-          { type: 'form' },
-          { type: 'table', columns: [] },
-        ],
-      },
-    });
-    expect(result.valid).toBe(false);
-    expect(result.errors.map((issue) => issue.code)).toEqual(
-      expect.arrayContaining([
-        'UNKNOWN_CONTENT_TYPE',
-        'MISSING_COLUMNS',
-        'EMPTY_COLUMNS',
-      ]),
-    );
-  });
-
-  it('validates nested gridLayout, collapse and ModalButton pages', () => {
-    const result = validatePageConfig({
-      page: {
-        content: [
-          { type: 'gridLayout', colGroup: [{ col: 12 }] },
-          { type: 'newCollapse', data: [{ title: '面板' }] },
-          {
-            type: 'rowComponents',
-            left: [
-              { type: 'ModalButton', text: '缺 page', shellType: 'modal' },
-              { type: 'ModalForm', text: '缺 columns' },
-              { type: 'EffectButton', text: '缺 url', request: { method: 'POST' } },
-            ],
-          },
-        ],
-      },
-    });
-    expect(result.valid).toBe(false);
-    expect(result.errors.map((issue) => issue.code)).toEqual(
-      expect.arrayContaining([
-        'MISSING_COL_PAGE',
-        'MISSING_COLLAPSE_PAGE',
-        'MISSING_ACTION_PAGE',
-        'MISSING_COLUMNS',
-        'MISSING_REQUEST_URL',
-      ]),
-    );
-  });
-
-  it('allows function requests and node in normal mode but rejects them in serializableOnly mode', () => {
-    const config = {
-      page: {
-        request: async () => ({ error: false, data: [] }),
-        content: [
-          { type: 'node', node: () => null },
-          {
-            type: 'rowComponents',
-            left: [
-              {
-                type: 'EffectButton',
-                text: 'runtime',
-                request: async () => ({ error: false }),
-              },
-            ],
-          },
-        ],
-      },
+  it('accepts runtime-only function requests and node renderers when not serializable-only', () => {
+    const runtimeConfig: PageConfig = {
+      request: async () => ({ ok: true, data: [] }),
+      content: [{ type: 'node', render: () => 'custom' }],
     };
-    const normal = validatePageConfig(config);
-    expect(normal.valid).toBe(true);
-    expect(normal.warnings.map((issue) => issue.code)).toContain('RUNTIME_NODE');
-
-    const serializable = validatePageConfig(config, { serializableOnly: true });
-    expect(serializable.valid).toBe(false);
-    expect(serializable.errors.map((issue) => issue.code)).toEqual(
-      expect.arrayContaining(['REQUEST_NOT_SERIALIZABLE', 'RUNTIME_NODE']),
-    );
-    expect(isSerializablePageConfig(config)).toBe(false);
+    expect(validatePageConfig(runtimeConfig).valid).toBe(true);
+    const result = validatePageConfig(runtimeConfig, { serializableOnly: true });
+    expect(result.valid).toBe(false);
+    expect(result.issues.some((issue) => issue.code === 'NON_SERIALIZABLE')).toBe(true);
   });
 
-  it('rejects runtime hooks, runtime-only fields, React nodes and cycles in serializable mode', () => {
-    const node = { $$typeof: Symbol.for('react.element'), type: 'div', props: {} };
-    const config: any = {
-      page: {
-        content: [
-          { type: 'node', node },
-          {
-            type: 'rowComponents',
-            left: [
-              {
-                type: 'EffectButton',
-                request: { url: '/api/x', requestPreProcess: (params: any) => params },
-              },
-            ],
-          },
-        ],
-      },
-    };
-    config.pageRef = {};
-    const result = validatePageConfig(config, { serializableOnly: true });
+  it('reports structural errors with paths and codes', () => {
+    const invalid = {
+      content: [
+        { type: 'table', columns: [] },
+        { type: 'rowComponents', left: [{ type: 'EffectButton', text: 'bad' }] },
+        { type: 'gridLayout', columns: [{ span: 12 } as never] },
+        { type: 'newCollapse', panels: [{ title: 'x' } as never] },
+      ],
+    } as unknown as PageConfig;
+    const result = validatePageConfig(invalid);
     expect(result.valid).toBe(false);
-    expect(result.errors.map((issue) => issue.code)).toEqual(
-      expect.arrayContaining(['NON_SERIALIZABLE', 'RUNTIME_ONLY_FIELD', 'REQUEST_HOOK_NOT_SERIALIZABLE']),
-    );
+    const codes = result.issues.map((issue) => issue.code);
+    expect(codes).toContain('MISSING_TABLE_COLUMNS');
+    expect(codes).toContain('MISSING_ACTION_REQUEST');
+    expect(codes).toContain('INVALID_GRID_COLUMN');
+    expect(codes).toContain('INVALID_COLLAPSE_PANEL');
+  });
 
-    const cyclic: any = { page: { content: [] } };
+  it('rejects cycles, non-plain objects and NaN in serializable mode', () => {
+    const cyclic: Record<string, unknown> = { content: [] };
     cyclic.self = cyclic;
-    const cycleResult = validatePageConfig(cyclic, { serializableOnly: true });
-    expect(cycleResult.errors.map((issue) => issue.code)).toContain('CYCLE');
+    expect(validatePageConfig(cyclic, { serializableOnly: true }).issues.some((i) => i.code === 'CYCLE')).toBe(true);
+    const withDate = { content: [], date: new Date() };
+    expect(validatePageConfig(withDate, { serializableOnly: true }).valid).toBe(false);
+    const withNaN = { content: [], n: Number.NaN };
+    expect(validatePageConfig(withNaN, { serializableOnly: true }).valid).toBe(false);
   });
 
-  it('assertValidPageConfig throws structured issues for invalid configs', () => {
-    expect(() => assertValidPageConfig({ page: { content: [{ type: 'bad' }] } })).toThrow(PageConfigValidationError);
-    try {
-      assertValidPageConfig({ page: { content: [{ type: 'bad' }] } });
-    } catch (error) {
-      expect(error).toBeInstanceOf(PageConfigValidationError);
-      expect((error as PageConfigValidationError).issues[0].code).toBe('UNKNOWN_CONTENT_TYPE');
-    }
-    expect(() => assertValidPageConfig(makeValidConfig(), { serializableOnly: true })).not.toThrow();
-  });
-
-  it('ships a matching JSON Schema document for editors and AI-generated configs', () => {
-    const schemaPath = path.resolve(__dirname, '../schema/page-runtime.schema.json');
-    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
-    expect(schema.$schema).toContain('json-schema.org/draft/2020-12/schema');
-    expect(schema.required).toContain('page');
-    expect(schema.$defs.page.required).toContain('content');
-    expect(schema.$defs.request.required).toContain('url');
-    expect(schema.$defs.content.oneOf.length).toBeGreaterThanOrEqual(6);
+  it('throws PageConfigValidationError from assertValidPageConfig', () => {
+    expect(() => assertValidPageConfig({ content: 'nope' })).toThrow(PageConfigValidationError);
   });
 });

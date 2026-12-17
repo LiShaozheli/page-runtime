@@ -1,0 +1,180 @@
+import type {
+  ActionRequest,
+  ActionRequestContext,
+  RequestDescriptor,
+  RequestOptions,
+  RequestResult,
+  RequestTransport,
+} from './types';
+
+const defaultTransport: RequestTransport = (url, options) => {
+  const { responseType: _responseType, ...init } = options;
+  return fetch(url, {
+    ...init,
+    method: init.method || 'GET',
+    body: init.body as BodyInit | undefined,
+  });
+};
+
+let transport: RequestTransport = defaultTransport;
+
+/** Replace the fetch transport (tests, editor preview, host-specific clients). */
+export const setRequestTransport = (next: RequestTransport): void => {
+  transport = next;
+};
+
+export const getRequestTransport = (): RequestTransport => transport;
+
+export function isRequestResult(value: unknown): value is RequestResult {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'ok' in value &&
+    typeof (value as { ok?: unknown }).ok === 'boolean'
+  );
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  return '请求失败';
+}
+
+function appendQuery(
+  url: string,
+  query: Record<string, unknown> | undefined,
+): string {
+  if (!query) return url;
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== undefined && item !== null) search.append(key, String(item));
+      }
+    } else {
+      search.append(key, String(value));
+    }
+  }
+  const qs = search.toString();
+  if (!qs) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}${qs}`;
+}
+
+async function parseResponse(
+  response: Response,
+  responseType: RequestDescriptor['responseType'],
+): Promise<unknown> {
+  if (responseType === 'blob') return response.blob();
+  if (responseType === 'text') return response.text();
+  const text = await response.text();
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+async function executeDescriptor<T>(
+  request: RequestDescriptor,
+  ctx: ActionRequestContext,
+): Promise<RequestResult<T>> {
+  const url = appendQuery(
+    typeof request.url === 'function' ? request.url(ctx) : request.url,
+    typeof request.query === 'function' ? request.query(ctx) : request.query,
+  );
+  const method = (request.method || 'GET').toUpperCase();
+  const headers =
+    typeof request.headers === 'function'
+      ? request.headers(ctx)
+      : request.headers || {};
+  let body =
+    typeof request.body === 'function' ? request.body(ctx) : request.body;
+
+  const init: RequestOptions = {
+    method,
+    headers: { ...headers },
+  };
+
+  if (method !== 'GET' && method !== 'HEAD' && body !== undefined) {
+    if (
+      typeof body === 'string' ||
+      body instanceof FormData ||
+      body instanceof Blob ||
+      body instanceof URLSearchParams ||
+      body instanceof ArrayBuffer
+    ) {
+      init.body = body;
+    } else {
+      init.body = JSON.stringify(body);
+      if (!init.headers || !Object.keys(init.headers).some((k) => k.toLowerCase() === 'content-type')) {
+        init.headers = { ...(init.headers || {}), 'Content-Type': 'application/json' };
+      }
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await transport(url, init);
+  } catch (error) {
+    return { ok: false, error, message: errorMessage(error) };
+  }
+
+  if (!response.ok) {
+    let payload: unknown;
+    try {
+      const text = await response.text();
+      payload = text ? JSON.parse(text) : undefined;
+    } catch {
+      payload = undefined;
+    }
+    const messageFromBody =
+      typeof payload === 'object' && payload !== null
+        ? (payload as { message?: unknown; error?: unknown }).message ??
+          (typeof (payload as { error?: unknown }).error === 'string'
+            ? (payload as { error?: string }).error
+            : undefined)
+        : undefined;
+    return {
+      ok: false,
+      error: payload,
+      message:
+        typeof messageFromBody === 'string'
+          ? messageFromBody
+          : response.statusText || `HTTP ${response.status}`,
+    };
+  }
+
+  try {
+    const raw = await parseResponse(
+      response,
+      request.responseType || 'json',
+    );
+    const data = request.transform ? request.transform(raw, ctx) : raw;
+    return { ok: true, data: data as T };
+  } catch (error) {
+    return { ok: false, error, message: errorMessage(error) };
+  }
+}
+
+/**
+ * The single request contract for both object descriptors and function requests.
+ * Function requests always receive the complete action context.
+ */
+export async function executeRequest<T = unknown>(
+  request: ActionRequest<T>,
+  ctx: ActionRequestContext,
+): Promise<RequestResult<T>> {
+  try {
+    if (typeof request === 'function') {
+      const raw = await request(ctx);
+      return isRequestResult(raw)
+        ? (raw as RequestResult<T>)
+        : { ok: true, data: raw as T };
+    }
+    return await executeDescriptor<T>(request, ctx);
+  } catch (error) {
+    return { ok: false, error, message: errorMessage(error) };
+  }
+}
