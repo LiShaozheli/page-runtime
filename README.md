@@ -19,6 +19,8 @@ npm run typecheck  # tsc --noEmit
 npm run build
 ```
 
+当前工具链：Vite 8.4、TypeScript 7.0、Vitest 5.1、@vitejs/plugin-react 6.3、jsdom 29（当前 Node 22.22.1 下最新兼容版本；jsdom 30/31 要求 Node ≥22.22.2）、@testing-library/dom 10.4.2、@testing-library/react 16.3.3、playwright-core 1.66。运行时仍保持 React 18 / Ant Design 5 / ProComponents 2.8 / ag-grid 27.3（锁定，未跨 major）/ Zustand 5。
+
 Demo 使用内存里的 mock 数据和请求函数，不需要后端。现在它展示的是一个更完整的交易台账页面：
 
 - **顶部 Tabs**：`台账列表` 与 `组合概览`，两个页签各有独立的 `request` 和内容配置；概览包含 `descriptions`、汇总 `table` 与 `newCollapse`。
@@ -135,7 +137,7 @@ PageRuntime 的核心出发点：**把页面及其变化都当作数据来处理
 
 - [x] 页面级共享 store：`ReportPage` 注入、selector/actions、`RowComponents` 读取 store、Tab 切换清理；移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 与 `parentProps` / `gridLayoutApi` 兼容层
 - [x] 可序列化配置与 JSON Schema：`schema/page-runtime.schema.json` + `validatePageConfig` / `assertValidPageConfig`（含 `serializableOnly`，适用于代码/AI 生成的 JSON 配置）；常用请求动作使用 `{ url, method }` 描述对象
-- [x] 自动化测试：Vitest 覆盖请求双通道、store、校验器；Playwright e2e 覆盖查询/重置、嵌套 Drawer/Modal、概览与新建台账提交（`npm run test:all`）
+- [x] 自动化测试：Vitest 覆盖请求双通道、store、校验器、编辑器辅助（4 文件 / 28 测试）；Playwright e2e 覆盖 Demo（查询/重置、嵌套 Drawer/Modal、概览、新建台账）与 Editor MVP（`npm run test:all`）
 - [x] 正式配置文档：[`docs/config.md`](docs/config.md)
 - [x] 配置式编辑器 MVP（`?mode=editor`）：递归结构树、属性表单、实时预览、可序列化校验、JSON 整页/单节点编辑、导入导出；不含画布拖拽、撤销重做、后端保存
 - [ ] 后端页面元数据/用户数据存储、画布拖拽/撤销重做与版本管理（后端存储由宿主按配置 JSON 接入）
@@ -153,6 +155,8 @@ npm run build
 ```
 
 e2e 可通过 `BROWSER_PATH` 指定浏览器、`QA_OUT` 指定截图目录；核心演示同时验证共享 Store 状态（总数 / 关键字 / 页码）随查询、重置与新建台账同步；编辑器 e2e 验证结构树选择、属性编辑、列/内容/动作新增、嵌套页面编辑、实时预览和非法 JSON 校验反馈。
+
+当前测试统计：4 个 Vitest 文件 / 28 个测试；`npm run test:e2e` 顺序跑 Demo 与 Editor 两套 Playwright e2e。
 
 ## License
 

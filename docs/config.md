@@ -184,7 +184,7 @@ isSerializablePageConfig(config); // boolean
 
 ## 7. 当前边界
 
-- 可视化编辑器尚未实现；页面配置目前由 TS/JS 或 JSON 手写、由宿主/AI 生成后交给运行时；
+- 已提供配置式编辑器 MVP（入口 `?mode=editor`，说明见 [`editor.md`](editor.md)），只编辑可序列化子集；完整画布拖拽、撤销重做、后端保存/版本管理尚未实现；页面配置目前也可由 TS/JS 或 JSON 手写、由宿主/AI 生成后交给运行时；
 - `node` / 函数请求 / `requestPreProcess` 等扩展点适合代码内联页面，不进入可序列化 JSON Schema；
 - 页面 store 的 `gridApi` / `formRef` / `polling` 是运行时句柄，不属于业务数据导出内容；
 - 嵌套页面各自持有独立 store；跨页面共享数据请显式传 `dataSource` / props、由子页面自行请求，或通过 `onFinish` 等回调通知父页面刷新。

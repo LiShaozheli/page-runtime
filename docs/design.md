@@ -89,7 +89,7 @@ PageModelType
 ## 接下来
 
 - [x] 页面级数据 store：Zustand 5 vanilla store + Provider + `useStore`/`useShallow` selector，`ReportPage` 注入、`RowComponents` 读取、Tab 切换重置
-- [x] Vitest 单测：请求双通道、PageStore 与 hooks、`validatePageConfig`；Playwright e2e：表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步
+- [x] Vitest 单测（4 文件 / 28 测试）：请求双通道、PageStore 与 hooks、`validatePageConfig`、编辑器路径/结构树/预览 transport；Playwright e2e：Demo 表单查询/重置、嵌套 Drawer/Modal、概览、新建台账校验与提交、Store 状态同步，以及 Editor MVP 全流程
 - [x] 配置协议正式文档 [`config.md`](config.md) 与 `schema/page-runtime.schema.json` JSON Schema（含可序列化校验）
 - [x] 移除 `parentProps` / `ParentPropsType` / `gridLayoutApi` 透传，移除旧 `StoreProvider` / `useStore` / `useStoreDispatch` 导出
 - [x] 配置式编辑器 MVP（`src/editor/`）：结构树、属性表单、实时预览、可序列化校验、JSON 导入导出；`npm run test:e2e:editor`
