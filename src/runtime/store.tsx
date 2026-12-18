@@ -3,7 +3,11 @@ import type { FC, ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand/vanilla';
 import { executeRequest } from './request';
-import { createPageDataPool } from './dataPool';
+import {
+  attachPageRuntime,
+  createPageDataPool,
+  registerPageNode,
+} from './dataPool';
 import type { PageDataNodeKind, PageDataPool } from './dataPool';
 import type {
   ActionRequestContext,
@@ -262,7 +266,7 @@ export function createPageRuntime(
   // 页面状态不再另存一份本地 store：注册进数据池节点，运行时 store 只是该节点的读写适配器。
   const autoRegister = options?.autoRegister !== false;
   if (autoRegister) {
-    dataPool.actions.registerNode({
+    registerPageNode(dataPool, {
       path,
       parentPath: options?.parentPath ?? null,
       kind: options?.kind ?? 'root',
@@ -273,25 +277,33 @@ export function createPageRuntime(
     });
   }
   const store = {
-    getState: () => dataPool.actions.getNodeState(path) ?? initialPageState,
+    getState: () =>
+      dataPool.getState().nodes[path]?.state ?? initialPageState,
     getInitialState: () => initialPageState,
     setState: (
       partial: PageStatePatch | ((state: PageState) => PageState | Partial<PageState>),
       replace?: boolean,
     ) => {
-      if (typeof partial === 'function') {
-        dataPool.actions.updateNodeState(path, (previous) => {
-          const result = partial(previous);
-          return replace ? (result as PageState) : { ...previous, ...result };
-        });
-      } else if (replace) {
-        dataPool.actions.setNodeState(path, partial as PageState);
-      } else {
-        dataPool.actions.patchNodeState(path, partial);
-      }
+      // 页面运行时写入也统一走 Immer draft，不再维护第二套 set/patch 逻辑。
+      dataPool.update((draft) => {
+        const node = draft.nodes[path];
+        if (!node) return;
+        if (typeof partial === 'function') {
+          const result = partial(node.state as PageState);
+          if (replace) {
+            node.state = result as typeof node.state;
+          } else {
+            Object.assign(node.state, result);
+          }
+        } else if (replace) {
+          node.state = partial as typeof node.state;
+        } else {
+          Object.assign(node.state, partial);
+        }
+      });
     },
     subscribe: (listener: (state: PageState, previous: PageState) => void) =>
-      dataPool.store.subscribe((state, previous) => {
+      dataPool.subscribe((state, previous) => {
         const nextNode = state.nodes[path];
         const previousNode = previous.nodes[path];
         if (nextNode && nextNode.state !== previousNode?.state) {
@@ -565,7 +577,7 @@ export function createPageRuntime(
     resetSearch,
   };
 
-  if (autoRegister) dataPool.actions.attachRuntime(path, runtime);
+  if (autoRegister) attachPageRuntime(dataPool, path, runtime);
   return runtime;
 }
 

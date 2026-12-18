@@ -106,7 +106,7 @@ export type ActionRequestContext = {
   runtime: PageRuntime;
   /** 整棵树共享的数据池：任意层级可按路径读写任意节点的 state / values。 */
   dataPool: PageDataPool;
-  /** 当前动作所属页面的数据池路径（ctx.dataPool.actions.getNode(ctx.path) 即本页节点）。 */
+  /** 当前动作所属页面的数据池路径（ctx.dataPool.getState().nodes[ctx.path] 即本页节点）。 */
   path: string;
 };
 

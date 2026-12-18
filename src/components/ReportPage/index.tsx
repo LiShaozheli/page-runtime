@@ -13,8 +13,11 @@ import {
 } from 'react';
 import { useStore } from 'zustand';
 import {
+  attachPageRuntime,
   createPageDataPool,
   PageDataPoolProvider,
+  registerPageNode,
+  unregisterPageNode,
   useOptionalDataLocation,
   useOptionalPageDataPool,
 } from '../../runtime/dataPool';
@@ -97,8 +100,8 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
     useLayoutEffect(() => {
       // 在 layout effect 注册节点：不在 render 期间 setState，避免 “Cannot update a component while rendering”；
       // 所有 layout effect 会在任何 passive 数据请求之前完成，子组件先注册时会由 registerNode 自动回挂到父节点。
-      if (!dataPool.actions.getNode(path)) {
-        dataPool.actions.registerNode({
+      if (!dataPool.getState().nodes[path]) {
+        registerPageNode(dataPool, {
           path,
           parentPath: parentRuntime?.path ?? null,
           kind: nodeKind,
@@ -108,16 +111,16 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
           values: initialValues,
         });
       }
-      dataPool.actions.attachRuntime(path, runtime);
+      attachPageRuntime(dataPool, path, runtime);
       const token = ++mountTokenRef.current;
       return () => {
         // 延后到微任务再注销：React StrictMode 的 setup → cleanup → setup 不会误删节点；真正卸载才从树里移除。
         queueMicrotask(() => {
           if (
             mountTokenRef.current === token &&
-            dataPool.actions.getRuntime(path) === runtime
+            dataPool.getRuntime(path) === runtime
           ) {
-            dataPool.actions.unregisterNode(path);
+            unregisterPageNode(dataPool, path);
           }
         });
       };
@@ -134,9 +137,11 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
     );
     const currentPage = pages[currentIndex] ?? pages[0];
     useEffect(() => {
-      dataPool.actions.updateNodeMeta(path, {
-        title: title ? title.join(' / ') : currentPage?.title,
-        pageName: currentPage?.name,
+      dataPool.update((draft) => {
+        const node = draft.nodes[path];
+        if (!node) return;
+        node.title = title ? title.join(' / ') : currentPage?.title;
+        node.pageName = currentPage?.name;
       });
     }, [dataPool, path, title, currentPage?.title, currentPage?.name]);
     const externalDataSource = useMemo(

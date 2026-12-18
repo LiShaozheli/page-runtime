@@ -50,7 +50,7 @@ type RequestDescriptor = {
 
 `PageDataNode`：`{ id, path, parentPath, children[], kind, title?, pageName?, state: PageState, values: Record<string, unknown> }`。`state` 保存该页面完整标准状态，`values` 为任意业务扩展数据；整棵树状态 `{ rootPaths, nodes }`。路径示例：`root`、`root/content[3]/columns[0]`、`root/content[3]/columns[0]/content[1]/panels[0]`、`root/content[2]/left[1]/page`；表行内动作路径包含 `rows[rowKey]/columns[col].actions[i]`。
 
-`PageDataPool.actions`：`getNode / getNodeState / getNodeValues / getNodeValue / setNodeValue / updateNodeValue / patchNodeValues / removeNodeValue / setNodeState / patchNodeState / updateNodeState / setNodeDataSource / patchNodeFormData / refreshNode / getRuntime / updateNodeMeta`（另含内部 register/unregister/attach）。任意层级可读写任意节点的 state/values 或调用任意节点运行时。组件 hooks：`useDataPoolState(selector)`（整棵树）、`useDataPoolActions()`、`useDataNode(path)`、`useDataNodeState(path, selector)`、`useDataNodeValue(path, key)`、`usePageNodePath()`、`usePageDataPool()`；动作上下文提供 `ctx.dataPool` 与 `ctx.path`；`runtime.dataPool` / `runtime.path` 暴露同一数据池与节点路径。数据池属于运行时数据，不进入 PageConfig 序列化校验。
+`PageDataPool` 公共 API 只有 4 个：`getState()`、`subscribe(listener)`、`update(recipe)`、`getRuntime(path)`。`update(recipe)` 用 Immer：recipe 拿到整棵树的 draft，直接写 `draft.nodes[path].values.customer = ...` / `draft.nodes[path].state.dataSource = ...` / `delete draft.nodes[path].values.x` 即可；state 被冻结，所有修改只能在 update 内进行。组件 hooks 公共只有 `usePageDataPool()`、`useDataPoolState(selector)`、`usePageNodePath()`；动作上下文提供 `ctx.dataPool` 与 `ctx.path`；`runtime.dataPool` / `runtime.path` 暴露同一数据池与节点路径。节点注册/注销/运行时绑定是内部实现（不导出到包入口），`getRuntime(path)` 可调任意页面运行时。数据池属于运行时数据，不进入 PageConfig 序列化校验。
 
 ## content 类型
 

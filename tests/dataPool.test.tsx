@@ -5,9 +5,8 @@ import {
   createActionContext,
   createPageDataPool,
   createPageRuntime,
-  useDataNodeValue,
-  useDataPoolActions,
   useDataPoolState,
+  usePageDataPool,
   usePageNodePath,
   usePageState,
 } from '../src/index';
@@ -34,60 +33,82 @@ function makeState(patch: Partial<PageState> = {}): PageState {
   };
 }
 
-describe('PageDataPool 层级数据池', () => {
-  it('树结构、节点 values、节点 state 的任意读写与订阅', () => {
+describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
+  it('只有 getState / subscribe / update / getRuntime；update 直接改 draft 生成不可变新树并保持结构共享', () => {
     const pool = createPageDataPool();
     const listener = vi.fn();
-    const unsubscribe = pool.store.subscribe(listener);
-    pool.actions.registerNode({
+    const unsubscribe = pool.subscribe(listener);
+    const root = createPageRuntime(undefined, {
+      dataPool: pool,
       path: 'root',
       kind: 'root',
-      title: '根页面',
-      state: makeState(),
-      values: { customer: '远山一号' },
+      values: { customer: '远山一号', riskLevel: 'R2' },
     });
-    pool.actions.registerNode({
+    createPageRuntime(undefined, {
+      dataPool: pool,
       path: 'root/columns[0]',
       parentPath: 'root',
       kind: 'grid-column',
-      state: makeState({ dataSource: { rows: [] } }),
     });
-    const root = pool.actions.getNode('root');
-    expect(root?.children).toEqual(['root/columns[0]']);
-    expect(pool.store.getState().rootPaths).toEqual(['root']);
-    expect(pool.actions.getNode('root/columns[0]')?.parentPath).toBe('root');
-    expect(pool.actions.getNodeValue('root', 'customer')).toBe('远山一号');
-    pool.actions.setNodeValue('root', 'customer', '稳健投资');
-    pool.actions.updateNodeValue('root', 'customer', (v) => `${String(v)}-更新`);
-    pool.actions.patchNodeValues('root', { risk: 'R1', note: '备注' });
-    expect(pool.actions.getNodeValues('root')).toEqual({
-      customer: '稳健投资-更新',
-      risk: 'R1',
+    createPageRuntime(undefined, {
+      dataPool: pool,
+      path: 'root/untouched',
+      parentPath: 'root',
+    });
+    const before = pool.getState();
+    const beforeRoot = before.nodes.root;
+    const beforeChild = before.nodes['root/columns[0]'];
+    expect(Object.keys(pool).sort()).toEqual([
+      'getRuntime',
+      'getState',
+      'subscribe',
+      'update',
+    ]);
+    expect(before.rootPaths).toEqual(['root']);
+    expect(beforeRoot.children).toEqual(['root/columns[0]', 'root/untouched']);
+    expect(before.nodes['root/columns[0]'].parentPath).toBe('root');
+    expect(root.dataPool).toBe(pool);
+    expect(root.path).toBe('root');
+
+    pool.update((draft) => {
+      draft.nodes.root.values.customer = '稳健投资';
+      draft.nodes.root.values.riskLevel = 'R1';
+      (draft.nodes.root.values as { note?: string }).note = '备注';
+      draft.nodes['root/columns[0]'].state.dataSource = { rows: [1, 2] };
+    });
+    const after = pool.getState();
+    expect(after).not.toBe(before);
+    expect(after.nodes.root).not.toBe(beforeRoot);
+    expect(after.nodes.root.values).toEqual({
+      customer: '稳健投资',
+      riskLevel: 'R1',
       note: '备注',
     });
-    pool.actions.removeNodeValue('root', 'note');
-    expect(pool.actions.getNodeValue('root', 'note')).toBeUndefined();
+    // Immer 不可变：旧快照不被污染，未修改的兄弟节点保持同一引用（结构共享）。
+    expect(beforeRoot.values.customer).toBe('远山一号');
+    expect(after.nodes['root/columns[0]']).not.toBe(beforeChild);
+    expect(after.nodes['root/untouched']).toBe(before.nodes['root/untouched']);
+    expect(after.nodes['root/columns[0]'].state.dataSource).toEqual({ rows: [1, 2] });
     expect(listener).toHaveBeenCalled();
     unsubscribe();
 
-    pool.actions.setNodeDataSource('root/columns[0]', { rows: [1, 2] });
-    expect(pool.actions.getNodeState('root/columns[0]')?.dataSource).toEqual({ rows: [1, 2] });
-    pool.actions.patchNodeState('root/columns[0]', { loading: true, formData: { q: 'a' } });
-    expect(pool.actions.getNodeState('root/columns[0]')?.loading).toBe(true);
-    pool.actions.patchNodeFormData('root/columns[0]', { page: 2 });
-    expect(pool.actions.getNodeState('root/columns[0]')?.formData).toEqual({ q: 'a', page: 2 });
-    pool.actions.patchNodeState('root', (state) => ({ totalCount: state.totalCount + 3 }));
-    expect(pool.actions.getNodeState('root')?.totalCount).toBe(3);
-    pool.actions.updateNodeState('root', (state) => ({ ...state, error: '错误' }));
-    expect(pool.actions.getNodeState('root')?.error).toBe('错误');
-
-    pool.actions.unregisterNode('root');
-    expect(pool.store.getState().nodes).toEqual({});
-    expect(pool.store.getState().rootPaths).toEqual([]);
+    pool.update((draft) => {
+      delete draft.nodes.root.values.riskLevel;
+      draft.nodes['root/columns[0]'].state = makeState({
+        dataSource: { rows: [3] },
+        loading: true,
+        formData: { q: 'a' },
+      });
+      draft.nodes['root/columns[0]'].state.formData.page = 2;
+    });
+    const next = pool.getState();
+    expect('riskLevel' in next.nodes.root.values).toBe(false);
+    expect(next.nodes.root.values.customer).toBe('稳健投资');
+    expect(next.nodes['root/columns[0]'].state.dataSource).toEqual({ rows: [3] });
+    expect(next.nodes['root/columns[0]'].state.formData).toEqual({ q: 'a', page: 2 });
   });
 
-  it('运行时 store 直接读写数据池节点，外部改节点 state 会触发运行时订阅，getRuntime/refreshNode 可用', async () => {
-    const pool = createPageDataPool();
+  it('运行时 store 是节点 state 的适配器；外部 pool.update 立即反映到页面；getRuntime 可调任意页面', async () => {
     const transport = vi.fn(async () =>
       new Response(JSON.stringify({ rows: [{ id: 1 }], total: 1 }), {
         status: 200,
@@ -96,17 +117,21 @@ describe('PageDataPool 层级数据池', () => {
     );
     const runtime = createPageRuntime(
       { pagination: { page: 0, pageSize: 20 } },
-      { dataPool: pool, path: 'root', kind: 'root', values: { seed: 1 } },
+      { path: 'root', kind: 'root', values: { seed: 1 } },
     );
-    expect(runtime.dataPool).toBe(pool);
-    expect(runtime.path).toBe('root');
-    expect(pool.actions.getNodeValue('root', 'seed')).toBe(1);
+    const pool = runtime.dataPool;
+    expect(pool.getState().nodes.root.values.seed).toBe(1);
     const listener = vi.fn();
     runtime.store.subscribe(listener);
     runtime.actions.setDataSource({ rows: [1] });
-    expect(pool.actions.getNodeState('root')?.dataSource).toEqual({ rows: [1] });
-    pool.actions.setNodeDataSource('root', { rows: [2, 3] });
+    expect(pool.getState().nodes.root.state.dataSource).toEqual({ rows: [1] });
+
+    pool.update((draft) => {
+      draft.nodes.root.state.dataSource = { rows: [2, 3] };
+      draft.nodes.root.state.loading = true;
+    });
     expect(runtime.store.getState().dataSource).toEqual({ rows: [2, 3] });
+    expect(runtime.store.getState().loading).toBe(true);
     expect(listener).toHaveBeenCalled();
     const ctx = createActionContext(runtime);
     expect(ctx.dataPool).toBe(pool);
@@ -114,40 +139,45 @@ describe('PageDataPool 层级数据池', () => {
 
     runtime.configure({ request: { url: '/rows' } });
     runtime.transport = transport;
-    expect(pool.actions.getRuntime('root')).toBe(runtime);
-    await pool.actions.refreshNode('root');
+    expect(pool.getRuntime('root')).toBe(runtime);
+    expect(pool.getRuntime('missing')).toBeUndefined();
+    await pool.getRuntime('root')?.refresh();
     expect(transport).toHaveBeenCalledTimes(1);
     expect(runtime.store.getState().dataSource).toEqual({ rows: [{ id: 1 }], total: 1 });
-    await expect(pool.actions.refreshNode('missing')).rejects.toThrow('数据池节点');
+    expect(runtime.store.getState().loading).toBe(false);
   });
 
-  it('ReportPage 按 UI 路径注册整棵树，任意层级可读写任意节点 values 与 state', async () => {
+  it('ReportPage 按 UI 路径注册整棵树，任意层级用 update 读写任意节点 values 与 state', async () => {
     const RootProbe = () => {
-      const actions = useDataPoolActions();
+      const pool = usePageDataPool();
       const ownPath = usePageNodePath();
-      const customer = useDataPoolState(
-        (state) => state.nodes.root?.values.customer as string | undefined,
+      const customer = useDataPoolState((state) =>
+        String(state.nodes.root?.values.customer ?? ''),
       );
-      const note = useDataPoolState(
-        (state) => state.nodes[GRANDCHILD]?.values.note as string | undefined,
+      const note = useDataPoolState((state) =>
+        String(state.nodes[GRANDCHILD]?.values.note ?? ''),
       );
       const paths = useDataPoolState((state) => state.nodes);
       return (
         <div>
           <span data-testid="root-path">{ownPath}</span>
-          <span data-testid="root-customer">{customer ?? ''}</span>
-          <span data-testid="root-grandnote">{note ?? ''}</span>
+          <span data-testid="root-customer">{customer}</span>
+          <span data-testid="root-grandnote">{note}</span>
           <span data-testid="tree-paths">{Object.keys(paths).join('|')}</span>
           <button
             onClick={() =>
-              actions.setNodeValue(GRANDCHILD, 'note', '父级直接写孙页')
+              pool.update((draft) => {
+                draft.nodes[GRANDCHILD].values.note = '父级直接写孙页';
+              })
             }
           >
             父写孙
           </button>
           <button
             onClick={() =>
-              actions.setNodeDataSource(CHILD_B, { message: '父级改的 B 数据源' })
+              pool.update((draft) => {
+                draft.nodes[CHILD_B].state.dataSource = { message: '父级改的 B 数据源' };
+              })
             }
           >
             父改子B
@@ -156,21 +186,27 @@ describe('PageDataPool 层级数据池', () => {
       );
     };
     const ChildA = () => {
-      const customer = useDataPoolState(
-        (state) => state.nodes.root?.values.customer as string | undefined,
+      const customer = useDataPoolState((state) =>
+        String(state.nodes.root?.values.customer ?? ''),
       );
-      return <span data-testid="child-a-customer">{customer ?? ''}</span>;
+      return <span data-testid="child-a-customer">{customer}</span>;
     };
     const Grandchild = () => {
-      const actions = useDataPoolActions();
+      const pool = usePageDataPool();
       const ownPath = usePageNodePath();
-      const note = useDataNodeValue<string>(ownPath, 'note') ?? '';
+      const note = useDataPoolState((state) =>
+        String(state.nodes[ownPath]?.values.note ?? ''),
+      );
       return (
         <div>
           <span data-testid="grand-path">{ownPath}</span>
           <span data-testid="grand-note">{note}</span>
           <button
-            onClick={() => actions.setNodeValue('root', 'customer', '孙级改根')}
+            onClick={() =>
+              pool.update((draft) => {
+                draft.nodes.root.values.customer = '孙级改根';
+              })
+            }
           >
             孙改根
           </button>
@@ -259,11 +295,11 @@ describe('PageDataPool 层级数据池', () => {
       </>,
     );
     await waitFor(() => {
-      expect(Object.keys(pool.store.getState().nodes).sort()).toEqual([
+      expect(Object.keys(pool.getState().nodes).sort()).toEqual([
         'left-root',
         'right-root',
       ]);
     });
-    expect(pool.store.getState().rootPaths.sort()).toEqual(['left-root', 'right-root']);
+    expect([...pool.getState().rootPaths].sort()).toEqual(['left-root', 'right-root']);
   });
 });

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.4 — 2026-12-19
+
+### Changed — 数据池 API 精简，引入 Immer 自然修改
+
+- 依赖新增 `immer`。`PageDataPool` 公共对象从 20 个 `actions` 方法收敛为 4 个：`getState()`、`subscribe(listener)`、`update(recipe)`、`getRuntime(path)`。
+- `update((draft) => { ... })` 基于 Immer `produce`：直接写 `draft.nodes[path].values.customer = ...`、`draft.nodes[path].state.dataSource = ...`、`delete draft.nodes[path].values.x`，Immer 生成不可变新树并保持未修改节点的引用（结构共享）；状态被冻结，所有修改必须放进 update。
+- 删除全部 `getNode / getNodeState / getNodeValues / getNodeValue / setNodeValue / updateNodeValue / patchNodeValues / removeNodeValue / setNodeState / patchNodeState / updateNodeState / setNodeDataSource / patchNodeFormData / refreshNode / updateNodeMeta / registerNode / unregisterNode / attachRuntime` 公共方法；页面运行时 `runtime.store` 适配器内部改走 `pool.update`，注册/注销/运行时绑定改为模块内部函数，不再从包入口导出。
+- 公共 hooks 收敛为 `usePageDataPool()`、`useDataPoolState(selector)`、`usePageNodePath()`；移除 `useDataPoolActions / useDataNode / useDataNodeState / useDataNodeValue / useOptionalPageDataPool` 的公共导出（Provider/路径上下文仅内部使用）。
+- 重写 `?demo=cross-level` 与 `tests/dataPool.test.tsx` 为 `pool.update(draft => ...)` 写法，并增加 Immer 不可变性/结构共享/冻结断言；e2e 跨层级行为不变。
+- 版本号升为 0.3.4（pre-commit 钩子校验）。
+
 ## 0.3.3 — 2026-12-18
 
 ### Changed — 层级数据池取代扁平共享 store

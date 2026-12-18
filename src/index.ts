@@ -7,21 +7,22 @@ import './styles.css';
 
 /** 当前构建注入的版本号；用于 UI 展示与外部宿主读取。 */
 export { APP_VERSION } from './version';
-/** 层级数据池：整棵 UI 树共享，任何层级可按路径读写任意节点。 */
+/**
+ * 层级数据池精简公共 API：读用 useDataPoolState / pool.getState，
+ * 写用 pool.update(draft => ...)，跨页运行时命令用 pool.getRuntime(path)。
+ */
 export {
-  DataPathProvider,
-  PageDataPoolProvider,
   createPageDataPool,
-  useDataNode,
-  useDataNodeState,
-  useDataNodeValue,
-  useDataPoolActions,
   useDataPoolState,
-  useOptionalDataLocation,
-  useOptionalPageDataPool,
   usePageDataPool,
 } from './runtime/dataPool';
-export type * from './runtime/dataPool';
+export type {
+  PageDataNode,
+  PageDataNodeKind,
+  PageDataPool,
+  PageDataPoolRecipe,
+  PageDataPoolState,
+} from './runtime/dataPool';
 export { default as ReportPage } from './components/ReportPage';
 export { Report } from './components/Report';
 export { AgTable } from './components/AgTable';

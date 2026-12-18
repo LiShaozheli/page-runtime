@@ -201,9 +201,10 @@ ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
 
 - **树节点**：每个 `ReportPage` 对应树上一个节点，节点 `state` 就是该页面的完整 `PageState`（`dataSource / formData / listData / pagination / selectedRowsByTable / pollingData / error / loading ...`），不再另存一份页面 store；节点 `values` 是该层可放任意业务数据的扩展区。
 - **路径即 UI 树路径**：`root`、`root/content[3]/columns[0]`、`root/content[3]/columns[0]/content[1]/panels[0]`、`root/content[2]/left[1]/page`。节点带 `parentPath / children / kind / title / pageName`，可遍历、可订阅。
-- **任意层读写任意节点**：任何层级的组件/动作拿 `pool.actions` 或 `ctx.dataPool` 就能按路径读写任意节点的 `state / values`；`setNodeDataSource(path, data)` 直接替换别的页面的数据源并立即重渲染；`getRuntime(path)` 可拿到任意页面的 `refresh / search / changePage / handles` 等完整运行时。
+- **任意层读写任意节点**：只有读和写两件事——读用 `useDataPoolState(selector)` / `pool.getState()`；写用 `pool.update((draft) => { ... })`，里面像改普通对象一样直接改任意节点的 `state / values`（Immer 负责输出不可变新树 + 结构共享）。例如 `draft.nodes[childBPath].state.dataSource = { rows: [] }` 直接替换别的页面的数据源并立即重渲染。
 - **根与嵌套**：根 `ReportPage` 自动创建数据池（`initialValues` 写入 root 节点 `values`）；`GridLayout / NewCollapse / ModalButton / 更深层 ReportPage` 自动继承同一数据池并按父级 UI 路径注册成子节点。多个根页面要共用一个池时显式传 `dataPool={createPageDataPool()}` 并为每个根传唯一 `nodeKey`。
-- **响应式 hooks**：`useDataPoolState((state) => ...)` 订阅整棵树任意切片；`useDataPoolActions()` 拿写方法；`useDataNode(path)` / `useDataNodeState(path, selector)` / `useDataNodeValue(path, key)` 按路径订阅；`usePageNodePath()` 拿当前页面节点路径。
+- **公共 API 只有 4 个**：`pool.getState()`、`pool.subscribe(listener)`、`pool.update(recipe)`、`pool.getRuntime(path)`；组件里用 `useDataPoolState((state) => ...)` 订阅整棵树任意切片、`usePageDataPool()` 拿 pool、`usePageNodePath()` 拿当前页面节点路径。`getRuntime(path)` 可调任意页面的 `refresh / search / changePage / handles` 等完整运行时。注册/注销/运行时绑定是内部实现，不在公共 API 里。
+- **为什么用 Immer**：Zustand 订阅仍是通知层，Immer 只负责把“直接改 draft”变成不可变快照；不需要 `setNodeValue / patchNodeState / setNodeDataSource` 等包装方法。旧快照不会被修改；未改动的节点保持原引用。注意 Immer 会冻结状态（不能直接改 `pool.getState()` 返回值，所有修改都必须放进 `pool.update` 的回调里）；异步逻辑先 `await`，再调用 `update`。
 - **数据链**：长链读写在业务函数里按路径组合即可，池不限制层级数、方向、键名或值类型；`values` 属于运行时数据，不参与可序列化 PageConfig 校验，持久化由业务层负责。
 
 ```tsx
@@ -211,12 +212,14 @@ ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
 
 function Summary() {
   const customer = useDataPoolState((s) => String(s.nodes.root?.values.customer ?? ''));
-  const actions = useDataPoolActions();
+  const pool = usePageDataPool();
   return (
     <button
       onClick={() => {
-        actions.setNodeValue('root', 'customer', '稳健投资');
-        actions.setNodeDataSource('root/content[3]/columns[1]', { rows: [] });
+        pool.update((draft) => {
+          draft.nodes.root.values.customer = '稳健投资';
+          draft.nodes['root/content[3]/columns[1]'].state.dataSource = { rows: [] };
+        });
       }}
     >
       {customer}
