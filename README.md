@@ -195,23 +195,33 @@ ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
 
 需要强类型 `arg` / 结果时可以用 `defineAction<EffectButtonConfig<Result>>({...})` 与 `defineRequest<Arg, Result>((ctx) => ...)`，减少业务侧 `as`（示例见 `tests/consumer-types.tsx`）。
 
-## 跨层级共享 store
+## 层级数据池 PageDataPool
 
-每个页面仍有独立的 `PageRuntime`（`dataSource` / `formData` / `selectedRows` 不互相串），跨层级实时联动使用独立的共享 Zustand store：
+整棵页面 UI 树只有一份 `PageDataPool`，不是挂在页面旁边的公共便签：
 
-- 根 `ReportPage` 创建一份共享 store（可用 `sharedState` 传初始值）；`GridLayout`、`NewCollapse`、`ModalButton`、`Tabs` 以及更深层的嵌套 `ReportPage` 自动继承同一实例。
-- 多个根 `ReportPage` 需要共用时，可显式传入 `sharedStore={createSharedStore(...)}`。
-- 组件内：`useSharedState(selector)` 订阅、`useSharedActions()` 获取 `get / set / update / patch / remove / reset / subscribe`。
-- 动作内：`ctx.shared.actions.get(key)` 读取最新值（request / onSuccess 均可用），`ctx.shared.actions.set(key, value)` 写入后所有层级的订阅组件实时更新；页面自身刷新仍由 `refreshOnSuccess` / `ctx.refresh()` 控制。
-- `runtime.shared` 也暴露在 `PageRuntime` 上，可通过 `ReportPage` ref 取得；共享数据属于运行时临时状态，不参与可序列化 PageConfig 校验，持久化由业务层负责。
+- **树节点**：每个 `ReportPage` 对应树上一个节点，节点 `state` 就是该页面的完整 `PageState`（`dataSource / formData / listData / pagination / selectedRowsByTable / pollingData / error / loading ...`），不再另存一份页面 store；节点 `values` 是该层可放任意业务数据的扩展区。
+- **路径即 UI 树路径**：`root`、`root/content[3]/columns[0]`、`root/content[3]/columns[0]/content[1]/panels[0]`、`root/content[2]/left[1]/page`。节点带 `parentPath / children / kind / title / pageName`，可遍历、可订阅。
+- **任意层读写任意节点**：任何层级的组件/动作拿 `pool.actions` 或 `ctx.dataPool` 就能按路径读写任意节点的 `state / values`；`setNodeDataSource(path, data)` 直接替换别的页面的数据源并立即重渲染；`getRuntime(path)` 可拿到任意页面的 `refresh / search / changePage / handles` 等完整运行时。
+- **根与嵌套**：根 `ReportPage` 自动创建数据池（`initialValues` 写入 root 节点 `values`）；`GridLayout / NewCollapse / ModalButton / 更深层 ReportPage` 自动继承同一数据池并按父级 UI 路径注册成子节点。多个根页面要共用一个池时显式传 `dataPool={createPageDataPool()}` 并为每个根传唯一 `nodeKey`。
+- **响应式 hooks**：`useDataPoolState((state) => ...)` 订阅整棵树任意切片；`useDataPoolActions()` 拿写方法；`useDataNode(path)` / `useDataNodeState(path, selector)` / `useDataNodeValue(path, key)` 按路径订阅；`usePageNodePath()` 拿当前页面节点路径。
+- **数据链**：长链读写在业务函数里按路径组合即可，池不限制层级数、方向、键名或值类型；`values` 属于运行时数据，不参与可序列化 PageConfig 校验，持久化由业务层负责。
 
 ```tsx
-<ReportPage sharedState={{ customer: '远山一号', status: '草稿' }} page={page} />
+<ReportPage initialValues={{ customer: '远山一号', status: '草稿' }} page={page} />
 
 function Summary() {
-  const customer = useSharedState((s) => String(s.customer ?? ''));
-  const shared = useSharedActions();
-  return <button onClick={() => shared.set('customer', '稳健投资')}>{customer}</button>;
+  const customer = useDataPoolState((s) => String(s.nodes.root?.values.customer ?? ''));
+  const actions = useDataPoolActions();
+  return (
+    <button
+      onClick={() => {
+        actions.setNodeValue('root', 'customer', '稳健投资');
+        actions.setNodeDataSource('root/content[3]/columns[1]', { rows: [] });
+      }}
+    >
+      {customer}
+    </button>
+  );
 }
 ```
 
@@ -235,7 +245,7 @@ npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css�
 - 钩子：`.githooks/pre-commit` 调用 `scripts/check-version-bump.mjs`，版本未变化会拦截提交；新环境执行一次 `npm run hooks:install` 启用。
 - 每次升版本时在 `CHANGELOG.md` 顶部补一条对应版本记录。
 
-Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、复杂联动（旧 yhdr 项目移植）、跨层级共享联动、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
+Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、复杂联动（旧 yhdr 项目移植）、层级数据池联动、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
 
 ## 目录
 

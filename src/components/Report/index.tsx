@@ -10,6 +10,7 @@ import type {
 } from '../../runtime/pageConfig';
 import type { PollingHandle, PageController } from '../../runtime/types';
 import { executeRequest } from '../../runtime/request';
+import { DataPathProvider } from '../../runtime/dataPool';
 import {
   createActionContext,
   extractTotalCount,
@@ -232,36 +233,54 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
   }, [runtime, page.polling, actions]);
 
   const renderContent = (item: ContentConfig, index: number): ReactNode => {
+    let rendered: ReactNode;
     switch (item.type) {
       case 'form': {
         const { type: _type, ...props } = item;
-        return <SearchForm key={index} {...props} />;
+        rendered = <SearchForm {...props} />;
+        break;
       }
       case 'table': {
         const { type: _type, ...props } = item;
-        return <AgTable key={index} {...props} />;
+        rendered = <AgTable {...props} />;
+        break;
       }
       case 'rowComponents': {
         const { type: _type, ...props } = item;
-        return <RowComponents key={index} {...props} />;
+        rendered = <RowComponents {...props} />;
+        break;
       }
       case 'gridLayout': {
         const { type: _type, ...props } = item;
-        return <GridLayout key={index} {...props} />;
+        rendered = <GridLayout {...props} />;
+        break;
       }
       case 'newCollapse': {
         const { type: _type, ...props } = item;
-        return <NewCollapse key={index} {...props} />;
+        rendered = <NewCollapse {...props} />;
+        break;
       }
       case 'descriptions': {
         const { type: _type, ...props } = item;
-        return <ContentDescriptions key={index} config={props} />;
+        rendered = <ContentDescriptions config={props} />;
+        break;
       }
       case 'divider':
-        return <Divider key={index} />;
+        rendered = <Divider />;
+        break;
       case 'node':
-        return <NodeContent key={index} render={item.render} />;
+        rendered = <NodeContent render={item.render} />;
+        break;
     }
+    // 每个内容项对应数据池里的一个 UI 位置：嵌套 ReportPage 会以这里为路径前缀继续拼出节点路径。
+    return (
+      <DataPathProvider
+        key={index}
+        value={{ path: `${runtime.path}/content[${index}]` }}
+      >
+        {rendered}
+      </DataPathProvider>
+    );
   };
 
   return (

@@ -14,7 +14,7 @@ import type {
   PollingConfig,
   RequestTransport,
 } from './types';
-import type { PageSharedStore } from './shared';
+import type { PageDataPool } from './dataPool';
 /**
  * 页面配置协议：所有页面内容都用可序列化 PageConfig 描述。
  * 表单列兼容 0.3 简写 FormFieldConfig 和完整 ProFormColumnsType；
@@ -231,8 +231,10 @@ export type ReportPageProps = {
   pageStyle?: CSSProperties;
   /** Optional per-page transport override; nested pages inherit it. */
   transport?: RequestTransport;
-  /** 根页面共享 store 的初始值（仅新建共享 store 时生效，嵌套页面自动继承父级）。 */
-  sharedState?: Record<string, unknown>;
-  /** 显式传入共享 store（多个根页面可共用同一份；嵌套页面默认继承父级）。 */
-  sharedStore?: PageSharedStore;
+  /** 根页面数据池节点的扩展业务数据初始值（写入 root 节点的 values；嵌套页面自动继承同一数据池）。 */
+  initialValues?: Record<string, unknown>;
+  /** 显式传入数据池（多个根页面可共用同一棵数据树；嵌套页面默认继承父级数据池）。 */
+  dataPool?: PageDataPool;
+  /** 显式指定根节点路径（多个根页面共用同一数据池时必须唯一；默认 root）。 */
+  nodeKey?: string;
 };

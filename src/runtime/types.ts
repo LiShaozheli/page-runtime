@@ -2,7 +2,7 @@ import type { FormInstance } from 'antd';
 import type { GridApi } from 'ag-grid-community';
 import type { RefObject } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
-import type { PageSharedStore } from './shared';
+import type { PageDataPool } from './dataPool';
 
 /**
  * PageRuntime 公共类型合同。
@@ -104,8 +104,10 @@ export type ActionRequestContext = {
   signal?: AbortSignal;
   refresh: (options?: RefreshOptions) => Promise<void>;
   runtime: PageRuntime;
-  /** 跨层级共享 store：request / onSuccess 可读写，所有嵌套层级实时同步。 */
-  shared: PageSharedStore;
+  /** 整棵树共享的数据池：任意层级可按路径读写任意节点的 state / values。 */
+  dataPool: PageDataPool;
+  /** 当前动作所属页面的数据池路径（ctx.dataPool.actions.getNode(ctx.path) 即本页节点）。 */
+  path: string;
 };
 
 export type PageState = {
@@ -173,8 +175,10 @@ export type PageRuntime = {
   handles: PageRuntimeHandles;
   /** Optional per-page transport; nested pages inherit it from the parent. */
   transport?: RequestTransport;
-  /** 跨层级共享 store；根 ReportPage 创建，嵌套 ReportPage 继承同一实例。 */
-  shared: PageSharedStore;
+  /** 整棵树共享的数据池；根 ReportPage 创建，嵌套 ReportPage 继承同一实例。 */
+  dataPool: PageDataPool;
+  /** 当前页面在数据池树里的节点路径（也作为节点 id）。 */
+  path: string;
   configure: (controller: PageController | null) => void;
   /** Release a controller only if it is still the active one (cleanup-safe). */
   releaseController: (controller: PageController) => void;

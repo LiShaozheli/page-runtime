@@ -17,6 +17,6 @@ export type DemoDefinition = {
   label: string;
   description: string;
   page: PageConfig | PageConfig[];
-  /** 传给根 ReportPage 的跨层级共享 store 初始值。 */
-  sharedState?: Record<string, unknown>;
+  /** 传给根 ReportPage 的数据池 root 节点 values 初始值。 */
+  initialValues?: Record<string, unknown>;
 };

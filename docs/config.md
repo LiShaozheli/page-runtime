@@ -44,11 +44,13 @@ type RequestDescriptor = {
 
 页面请求的 `ctx.arg` 是 `{ ...formData, page, pageSize }`（`usePagination: false` 时只有表单值）；动作请求的 `ctx.arg` 由动作决定，见 README 的合同表。
 
-### 跨层级共享 store
+### 层级数据池 PageDataPool
 
-`ReportPageProps`：`sharedState?: Record<string, unknown>`（根页面新建共享 store 时的初始值）、`sharedStore?: PageSharedStore`（显式共享同一实例，多个根页面也可共用）。不传时根页面自动创建，嵌套 `ReportPage` 自动继承父级共享 store；各页面自身的 `dataSource / formData / selectedRows` 仍由各自 `PageRuntime` 隔离。
+`ReportPageProps` 新增：`initialValues?: Record<string, unknown>`（根节点 values 初始值）、`dataPool?: PageDataPool`（显式共用同一棵树时传入）、`nodeKey?: string`（显式根节点路径，默认 `root`；多根共用数据池时必须唯一）。不传 `dataPool` 时根页面自动创建，嵌套 `ReportPage` 自动继承父级数据池并按 UI 路径注册为子节点。
 
-`PageSharedStore`：`{ store: Zustand StoreApi<SharedPageState>, actions: { get, set, update, patch, remove, reset, subscribe } }`。组件用 `useSharedState(selector)` / `useSharedActions()` / `useSharedStore()`；动作上下文提供 `ctx.shared`（`request`、`onSuccess`、`onFinish` 等回调都可用）；`runtime.shared` 提供同一实例。共享 store 不进入 PageConfig 序列化校验，属于运行时共享临时数据。
+`PageDataNode`：`{ id, path, parentPath, children[], kind, title?, pageName?, state: PageState, values: Record<string, unknown> }`。`state` 保存该页面完整标准状态，`values` 为任意业务扩展数据；整棵树状态 `{ rootPaths, nodes }`。路径示例：`root`、`root/content[3]/columns[0]`、`root/content[3]/columns[0]/content[1]/panels[0]`、`root/content[2]/left[1]/page`；表行内动作路径包含 `rows[rowKey]/columns[col].actions[i]`。
+
+`PageDataPool.actions`：`getNode / getNodeState / getNodeValues / getNodeValue / setNodeValue / updateNodeValue / patchNodeValues / removeNodeValue / setNodeState / patchNodeState / updateNodeState / setNodeDataSource / patchNodeFormData / refreshNode / getRuntime / updateNodeMeta`（另含内部 register/unregister/attach）。任意层级可读写任意节点的 state/values 或调用任意节点运行时。组件 hooks：`useDataPoolState(selector)`（整棵树）、`useDataPoolActions()`、`useDataNode(path)`、`useDataNodeState(path, selector)`、`useDataNodeValue(path, key)`、`usePageNodePath()`、`usePageDataPool()`；动作上下文提供 `ctx.dataPool` 与 `ctx.path`；`runtime.dataPool` / `runtime.path` 暴露同一数据池与节点路径。数据池属于运行时数据，不进入 PageConfig 序列化校验。
 
 ## content 类型
 

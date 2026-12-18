@@ -7,16 +7,21 @@ import './styles.css';
 
 /** 当前构建注入的版本号；用于 UI 展示与外部宿主读取。 */
 export { APP_VERSION } from './version';
-/** 跨层级共享 store：根 ReportPage 创建，嵌套页面自动继承。 */
+/** 层级数据池：整棵 UI 树共享，任何层级可按路径读写任意节点。 */
 export {
-  SharedStoreProvider,
-  createSharedStore,
-  useOptionalSharedStore,
-  useSharedActions,
-  useSharedState,
-  useSharedStore,
-} from './runtime/shared';
-export type * from './runtime/shared';
+  DataPathProvider,
+  PageDataPoolProvider,
+  createPageDataPool,
+  useDataNode,
+  useDataNodeState,
+  useDataNodeValue,
+  useDataPoolActions,
+  useDataPoolState,
+  useOptionalDataLocation,
+  useOptionalPageDataPool,
+  usePageDataPool,
+} from './runtime/dataPool';
+export type * from './runtime/dataPool';
 export { default as ReportPage } from './components/ReportPage';
 export { Report } from './components/Report';
 export { AgTable } from './components/AgTable';
@@ -51,6 +56,7 @@ export {
   useActionContext,
   useOptionalPageRuntime,
   usePageActions,
+  usePageNodePath,
   usePageRuntime,
   usePageState,
 } from './runtime/store';

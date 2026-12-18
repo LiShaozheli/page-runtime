@@ -1,126 +1,175 @@
 import { Button, Input, Space, Tag, Typography, message } from 'antd';
 import {
-  useSharedActions,
-  useSharedState,
+  useDataNodeValue,
+  useDataPoolActions,
+  useDataPoolState,
+  usePageNodePath,
+  usePageState,
 } from '../../index';
 import type { ActionRequestContext, PageConfig } from '../../index';
 import type { DemoDefinition } from '../types';
 
 /**
- * 跨层级共享联动 Demo（?demo=cross-level）。
+ * 层级数据池 Demo（?demo=cross-level）。
  *
- * 结构：父页面 → GridLayout 两个独立运行时子页（A/B）→ A 内 NewCollapse 孙页；另有一个 ModalButton 嵌套弹窗。
- * 所有层级共享同一个 PageSharedStore，但各自页面的 dataSource / formData 仍完全隔离：
- * - 父级输入 → 子 / 孙 / 兄弟 / 弹窗实时更新；
- * - 子页按钮 → 父级与兄弟实时更新；
- * - 孙页审批 / 弹窗写入 → 父级和其他分支实时更新；
- * - 父级动作通过 ctx.shared 读写共享 store。
+ * 整棵页面树只有一个 PageDataPool：
+ *   root
+ *   ├─ content[2]/left[1]/page        嵌套弹窗（ModalButton）
+ *   └─ content[3]/columns[0]           子页 A（GridLayout 列）
+ *        └─ content[1]/panels[0]       孙页（NewCollapse 面板）
+ *      content[3]/columns[1]           子页 B（兄弟列）
+ *
+ * 每个 ReportPage 的标准状态（dataSource / loading / formData ...）都在自己的节点 state 里；
+ * 业务扩展数据在节点 values 里。任何层级的组件和动作都可以按任意路径读写任意节点、甚至可以
+ * 直接替换别的页面的 dataSource / 调用别的页面的运行时。
  */
-const initialSharedState: Record<string, unknown> = {
+const ROOT = 'root';
+const CHILD_A = `${ROOT}/content[3]/columns[0]`;
+const GRANDCHILD = `${CHILD_A}/content[1]/panels[0]`;
+const CHILD_B = `${ROOT}/content[3]/columns[1]`;
+
+const initialRootValues: Record<string, unknown> = {
   customer: '远山一号',
   riskLevel: 'R2',
-  note: '',
-  approved: false,
+  approval: '待审批',
   status: '草稿',
   lastAction: '—',
   updatedBy: '初始化',
 };
 
-function useSharedText(key: string, fallback = ''): string {
-  return useSharedState((values) =>
-    typeof values[key] === 'string' ? (values[key] as string) : fallback,
+function text(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function DataPoolTreePanel() {
+  const nodes = useDataPoolState((state) => state.nodes);
+  const rootPaths = useDataPoolState((state) => state.rootPaths);
+  return (
+    <div
+      style={{
+        marginBottom: 12,
+        padding: '8px 12px',
+        borderRadius: 8,
+        background: '#f6f8fa',
+        fontSize: 12,
+      }}
+    >
+      <Typography.Text strong>当前数据池树（rootPaths: {rootPaths.join(', ')}）</Typography.Text>
+      <pre data-testid="data-pool-tree" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>
+        {Object.values(nodes)
+          .map(
+            (node) =>
+              `${node.path} [${node.kind}] ${node.title ?? node.pageName ?? ''}${node.parentPath ? ` ← ${node.parentPath}` : ''}`,
+          )
+          .join('\n')}
+      </pre>
+    </div>
   );
 }
 
 function SharedRootPanel() {
-  const actions = useSharedActions();
-  const customer = useSharedText('customer');
-  const riskLevel = useSharedText('riskLevel', 'R2');
-  const note = useSharedText('note');
-  const approved = useSharedState((values) => Boolean(values.approved));
-  const status = useSharedText('status', '草稿');
-  const lastAction = useSharedText('lastAction', '—');
-  const updatedBy = useSharedText('updatedBy', '—');
+  const actions = useDataPoolActions();
+  const rootPath = usePageNodePath();
+  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const grandValues = useDataPoolState(
+    (state) => state.nodes[GRANDCHILD]?.values,
+  );
+  const values = rootValues ?? {};
+  const grandValuesOrEmpty = grandValues ?? {};
+  const customer = text(values.customer);
+  const riskLevel = text(values.riskLevel, 'R2');
+  const approval = text(values.approval, '待审批');
+  const status = text(values.status, '草稿');
+  const lastAction = text(values.lastAction, '—');
+  const updatedBy = text(values.updatedBy, '—');
+  const note = text(grandValuesOrEmpty.note);
+  const approved = Boolean(grandValuesOrEmpty.approved);
   return (
     <Space orientation="vertical" size="small" style={{ marginBottom: 12, width: '100%' }}>
       <Space wrap>
         <Input
-          aria-label="共享客户名称"
+          aria-label="数据池客户名称"
           style={{ width: 180 }}
           value={customer}
           onChange={(event) => {
-            actions.set('customer', event.target.value);
-            actions.set('updatedBy', '父级输入');
+            actions.setNodeValue(ROOT, 'customer', event.target.value);
+            actions.setNodeValue(ROOT, 'updatedBy', '父级输入');
           }}
         />
         <Input
-          aria-label="共享风险等级"
+          aria-label="数据池风险等级"
           style={{ width: 110 }}
           value={riskLevel}
           onChange={(event) => {
-            actions.set('riskLevel', event.target.value);
-            actions.set('updatedBy', '父级输入');
+            actions.setNodeValue(ROOT, 'riskLevel', event.target.value);
+            actions.setNodeValue(ROOT, 'updatedBy', '父级输入');
           }}
         />
-        <Tag color={approved ? 'success' : 'processing'}>
-          {approved ? '已通过' : '待审批'}
-        </Tag>
+        <Tag color={approved ? 'success' : 'processing'}>{approved ? '孙页已通过' : '孙页待审批'}</Tag>
         <Tag>{status}</Tag>
+        <Tag color="blue">当前节点 {rootPath}</Tag>
       </Space>
-      <Typography.Text type="secondary" data-testid="shared-root-readout">
-        父页面读取共享 store：客户={customer} · 风险={riskLevel} · 备注={note || '—'} ·
-        审批={approved ? '已通过' : '待审批'} · 状态={status} · 最近动作={lastAction} · 最后修改=
-        {updatedBy}
-      </Typography.Text>
-    </Space>
-  );
-}
-
-function SharedChildA() {
-  const actions = useSharedActions();
-  const customer = useSharedText('customer');
-  const riskLevel = useSharedText('riskLevel');
-  const note = useSharedText('note');
-  const updatedBy = useSharedText('updatedBy');
-  return (
-    <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-      <Typography.Text type="secondary" data-testid="shared-child-a-readout">
-        子页 A 实时读取：客户={customer} · 风险={riskLevel} · 备注={note || '—'} · 修改方={updatedBy}
+      <Typography.Text type="secondary" data-testid="data-pool-root-readout">
+        父页面读整棵树：客户={customer} · 风险={riskLevel} · 审批={approval} · 孙页备注={note || '—'} ·
+        状态={status} · 最近动作={lastAction} · 最后修改={updatedBy}
       </Typography.Text>
       <Space wrap>
         <Button
           onClick={() => {
-            actions.set('customer', '稳健投资');
-            actions.set('updatedBy', '子页 A');
+            actions.setNodeValue(GRANDCHILD, 'note', '父级直接写入孙页备注');
+            actions.setNodeValue(ROOT, 'updatedBy', '父级跨层写孙页');
           }}
         >
-          子页 A 改为稳健投资
+          父级直接写孙页备注
+        </Button>
+        <Button
+          onClick={() => {
+            actions.setNodeDataSource(CHILD_B, {
+              message: '父级通过数据池替换子页 B 的 dataSource',
+            });
+            actions.setNodeValue(ROOT, 'updatedBy', '父级改子页 B');
+          }}
+        >
+          父级直接改子页 B 的数据源
         </Button>
       </Space>
     </Space>
   );
 }
 
-function SharedChildB() {
-  const actions = useSharedActions();
-  const customer = useSharedText('customer');
-  const riskLevel = useSharedText('riskLevel');
-  const approved = useSharedState((values) => Boolean(values.approved));
-  const updatedBy = useSharedText('updatedBy');
+function SharedChildA() {
+  const actions = useDataPoolActions();
+  const ownPath = usePageNodePath();
+  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const grandValues = useDataPoolState(
+    (state) => state.nodes[GRANDCHILD]?.values,
+  );
+  const customer = text(rootValues?.customer);
+  const riskLevel = text(rootValues?.riskLevel);
+  const note = text(grandValues?.note);
+  const updatedBy = text(rootValues?.updatedBy);
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-      <Typography.Text type="secondary" data-testid="shared-child-b-readout">
-        子页 B（独立页面运行时）实时读取：客户={customer} · 风险={riskLevel} · 审批=
-        {approved ? '已通过' : '待审批'} · 修改方={updatedBy}
+      <Typography.Text type="secondary" data-testid="data-pool-child-a-readout">
+        子页 A（{ownPath}）跨路径读取：root.客户={customer} · root.风险={riskLevel} ·
+        孙页备注={note || '—'} · 最后修改={updatedBy}
       </Typography.Text>
       <Space wrap>
         <Button
           onClick={() => {
-            actions.set('riskLevel', 'R1');
-            actions.set('updatedBy', '子页 B');
+            actions.setNodeValue(ROOT, 'customer', '稳健投资');
+            actions.setNodeValue(ROOT, 'updatedBy', '子页 A');
           }}
         >
-          子页 B 风险改为 R1
+          子页 A 改为稳健投资
+        </Button>
+        <Button
+          onClick={() => {
+            actions.setNodeValue(GRANDCHILD, 'note', '子页 A 跨层写入孙页备注');
+            actions.setNodeValue(ROOT, 'updatedBy', '子页 A 写孙页');
+          }}
+        >
+          子页 A 跨层写孙页备注
         </Button>
       </Space>
     </Space>
@@ -128,16 +177,21 @@ function SharedChildB() {
 }
 
 function SharedGrandchildPanel() {
-  const actions = useSharedActions();
-  const customer = useSharedText('customer');
-  const note = useSharedText('note');
-  const approved = useSharedState((values) => Boolean(values.approved));
-  const updatedBy = useSharedText('updatedBy');
+  const actions = useDataPoolActions();
+  const ownPath = usePageNodePath();
+  const note = useDataNodeValue<string>(ownPath, 'note') ?? '';
+  const approved = useDataNodeValue<boolean>(ownPath, 'approved') ?? false;
+  const customer = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.customer as string | undefined,
+  );
+  const updatedBy = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.updatedBy as string | undefined,
+  );
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-      <Typography.Text type="secondary" data-testid="shared-grandchild-readout">
-        孙页（A 内折叠面板）实时读取：客户={customer} · 备注={note || '—'} · 审批=
-        {approved ? '已通过' : '待审批'} · 修改方={updatedBy}
+      <Typography.Text type="secondary" data-testid="data-pool-grandchild-readout">
+        孙页（{ownPath}）读自身 values 与根节点：客户={customer ?? ''} · 本页备注={note || '—'} ·
+        本页审批={approved ? '已通过' : '待审批'} · 根最后修改={updatedBy ?? ''}
       </Typography.Text>
       <Space wrap>
         <Input
@@ -145,14 +199,15 @@ function SharedGrandchildPanel() {
           style={{ width: 200 }}
           value={note}
           onChange={(event) => {
-            actions.set('note', event.target.value);
-            actions.set('updatedBy', '孙页');
+            actions.setNodeValue(ownPath, 'note', event.target.value);
+            actions.setNodeValue(ROOT, 'updatedBy', '孙页');
           }}
         />
         <Button
           onClick={() => {
-            actions.set('approved', true);
-            actions.set('updatedBy', '孙页');
+            actions.setNodeValue(ownPath, 'approved', true);
+            actions.setNodeValue(ROOT, 'approval', '已通过');
+            actions.setNodeValue(ROOT, 'updatedBy', '孙页');
           }}
         >
           孙页确认通过
@@ -162,20 +217,63 @@ function SharedGrandchildPanel() {
   );
 }
 
-function SharedModalPanel() {
-  const actions = useSharedActions();
-  const customer = useSharedText('customer');
-  const riskLevel = useSharedText('riskLevel');
-  const updatedBy = useSharedText('updatedBy');
+function SharedChildB() {
+  const actions = useDataPoolActions();
+  const ownPath = usePageNodePath();
+  // 直接订阅自己的运行时会话状态：父级从数据池写入 dataSource 后这里会实时重渲染。
+  const dataSource = usePageState((state) => state.dataSource) as
+    | { message?: string }
+    | undefined;
+  const customer = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.customer as string | undefined,
+  );
+  const riskLevel = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.riskLevel as string | undefined,
+  );
+  const updatedBy = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.updatedBy as string | undefined,
+  );
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-      <Typography.Text type="secondary" data-testid="shared-modal-readout">
-        嵌套弹窗实时读取：客户={customer} · 风险={riskLevel} · 修改方={updatedBy}
+      <Typography.Text type="secondary" data-testid="data-pool-child-b-readout">
+        子页 B（{ownPath}）独立运行时：root.客户={customer ?? ''} · root.风险={riskLevel ?? ''} ·
+        最后修改={updatedBy ?? ''}
+      </Typography.Text>
+      <Typography.Text data-testid="data-pool-child-b-datasource">
+        子页 B 自己的 dataSource：{dataSource?.message ?? '（未设置）'}
+      </Typography.Text>
+      <Space wrap>
+        <Button
+          onClick={() => {
+            actions.setNodeValue(ROOT, 'riskLevel', 'R1');
+            actions.setNodeValue(ROOT, 'updatedBy', '子页 B');
+          }}
+        >
+          子页 B 风险改为 R1
+        </Button>
+      </Space>
+    </Space>
+  );
+}
+
+function SharedModalPanel() {
+  const actions = useDataPoolActions();
+  const ownPath = usePageNodePath();
+  const customer = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.customer as string | undefined,
+  );
+  const riskLevel = useDataPoolState(
+    (state) => state.nodes[ROOT]?.values.riskLevel as string | undefined,
+  );
+  return (
+    <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+      <Typography.Text type="secondary" data-testid="data-pool-modal-readout">
+        嵌套弹窗（{ownPath}）实时读取 root：客户={customer ?? ''} · 风险={riskLevel ?? ''}
       </Typography.Text>
       <Button
         onClick={() => {
-          actions.set('customer', '弹窗修改客户');
-          actions.set('updatedBy', '嵌套弹窗');
+          actions.setNodeValue(ROOT, 'customer', '弹窗修改客户');
+          actions.setNodeValue(ROOT, 'updatedBy', '嵌套弹窗');
         }}
       >
         弹窗内改为弹窗客户
@@ -186,15 +284,19 @@ function SharedModalPanel() {
 
 const page: PageConfig = {
   name: 'cross-level-demo',
-  title: '跨层级共享联动',
+  title: '层级数据池联动',
   content: [
     {
       type: 'node',
       render: () => (
-        <Typography.Paragraph type="secondary">
-          根 ReportPage 创建一份 PageSharedStore，所有嵌套 ReportPage 自动继承同一实例；各自页面运行时仍然独立。
-          父级输入、子页 A/B、孙页与嵌套弹窗共享实时数据，动作可通过 ctx.shared 读写。
-        </Typography.Paragraph>
+        <>
+          <Typography.Paragraph type="secondary">
+            只有一个 PageDataPool：每个 ReportPage 都是树上节点，节点 state 保存完整页面状态、values 保存任意业务数据。
+            任意层级可按 UI 路径读写任意节点；下面能看到完整节点路径、父级直写孙页 values、父级直换子页 B 的 dataSource、
+            子页跨层写孙页与根节点、孙页回写根节点、弹窗写根节点，以及父级动作通过 ctx.dataPool 读取长链数据。
+          </Typography.Paragraph>
+          <DataPoolTreePanel />
+        </>
       ),
     },
     { type: 'node', render: () => <SharedRootPanel /> },
@@ -203,32 +305,39 @@ const page: PageConfig = {
       left: [
         {
           type: 'EffectButton',
-          text: '提交共享草稿',
-          request: async (ctx: ActionRequestContext) => ({
-            ok: true as const,
-            data: {
-              customer: ctx.shared.actions.get<string>('customer'),
-              riskLevel: ctx.shared.actions.get<string>('riskLevel'),
-            },
-          }),
+          text: '提交数据池草稿',
+          request: async (ctx: ActionRequestContext) => {
+            const pool = ctx.dataPool.actions;
+            return {
+              ok: true as const,
+              data: {
+                customer: pool.getNodeValue<string>(ROOT, 'customer'),
+                riskLevel: pool.getNodeValue<string>(ROOT, 'riskLevel'),
+                grandchildNote: pool.getNodeValue<string>(GRANDCHILD, 'note') ?? '',
+              },
+            };
+          },
           onSuccess: (result, ctx) => {
-            const data = result.data as { customer?: string; riskLevel?: string };
-            ctx.shared.actions.set('status', '已提交');
-            ctx.shared.actions.set(
-              'lastAction',
-              `已提交 ${data.customer ?? ''}（${data.riskLevel ?? ''}）`,
-            );
-            ctx.shared.actions.set('updatedBy', '父级动作');
-            message.success(`父级动作已提交共享草稿：${data.customer ?? ''}`);
+            const data = result.data as {
+              customer?: string;
+              riskLevel?: string;
+              grandchildNote?: string;
+            };
+            ctx.dataPool.actions.patchNodeValues(ROOT, {
+              status: '已提交',
+              lastAction: `已提交 ${data.customer ?? ''}（${data.riskLevel ?? ''}）· 孙页备注：${data.grandchildNote || '—'}`,
+              updatedBy: '父级动作',
+            });
+            message.success(`父级动作已提交数据池草稿：${data.customer ?? ''}`);
           },
         },
         {
           type: 'ModalButton',
-          text: '打开共享联动弹窗',
-          title: '嵌套弹窗 · 共享 store',
+          text: '打开数据池弹窗',
+          title: '嵌套弹窗 · 数据池节点',
           page: {
-            name: 'shared-modal',
-            title: '共享弹窗',
+            name: 'data-pool-modal',
+            title: '数据池弹窗',
             content: [{ type: 'node', render: () => <SharedModalPanel /> }],
           },
         },
@@ -241,8 +350,8 @@ const page: PageConfig = {
         {
           span: 12,
           page: {
-            name: 'shared-child-a',
-            title: '子页 A（独立运行时 + 共享 store）',
+            name: 'data-pool-child-a',
+            title: `子页 A（${CHILD_A}）`,
             content: [
               { type: 'node', render: () => <SharedChildA /> },
               {
@@ -250,11 +359,11 @@ const page: PageConfig = {
                 panels: [
                   {
                     key: 'grandchild',
-                    title: '孙页 · 审批（再嵌套一层）',
+                    title: `孙页（${GRANDCHILD}）`,
                     defaultOpen: true,
                     page: {
-                      name: 'shared-grandchild',
-                      title: '孙页',
+                      name: 'data-pool-grandchild',
+                      title: '数据池孙页',
                       content: [{ type: 'node', render: () => <SharedGrandchildPanel /> }],
                     },
                   },
@@ -266,9 +375,14 @@ const page: PageConfig = {
         {
           span: 12,
           page: {
-            name: 'shared-child-b',
-            title: '子页 B（兄弟页面）',
-            content: [{ type: 'node', render: () => <SharedChildB /> }],
+            name: 'data-pool-child-b',
+            title: `子页 B（${CHILD_B}）`,
+            content: [
+              {
+                type: 'node',
+                render: () => <SharedChildB />,
+              },
+            ],
           },
         },
       ],
@@ -279,9 +393,9 @@ const page: PageConfig = {
 export const crossLevelDemo: DemoDefinition = {
   key: 'cross-level',
   group: '综合',
-  label: '跨层级共享联动',
+  label: '层级数据池联动',
   description:
-    '根 ReportPage 创建共享 store，父页面 / 子页 A/B / 孙页 / 嵌套弹窗自动继承同一份 Zustand 共享状态，实时双向联动。',
-  sharedState: initialSharedState,
+    '唯一 PageDataPool：整棵 UI 树的节点都在池里，任意层级按路径读写任意 state / values、直接改别的页面 dataSource、调别的页面运行时；数据链可任意长。',
+  initialValues: initialRootValues,
   page,
 };

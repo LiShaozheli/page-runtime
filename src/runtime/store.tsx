@@ -1,16 +1,17 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { FC, ReactNode } from 'react';
 import { useStore } from 'zustand';
-import { createStore } from 'zustand/vanilla';
+import type { StoreApi } from 'zustand/vanilla';
 import { executeRequest } from './request';
-import { createSharedStore } from './shared';
-import type { PageSharedStore } from './shared';
+import { createPageDataPool } from './dataPool';
+import type { PageDataNodeKind, PageDataPool } from './dataPool';
 import type {
   ActionRequestContext,
   PageActions,
   PageController,
   PageRuntime,
   PageState,
+  PageStatePatch,
   PageStateSelector,
   RefreshOptions,
   RequestResult,
@@ -189,7 +190,8 @@ export function useActionContext(): ActionRequestContext {
       },
       refresh: runtime.refresh,
       runtime,
-      shared: runtime.shared,
+      dataPool: runtime.dataPool,
+      path: runtime.path,
     }),
     [runtime, scope?.arg, tableKey, record, formData, dataSource, listData, selectedRows],
   );
@@ -226,7 +228,8 @@ export function createActionContext(
     },
     refresh: runtime.refresh,
     runtime,
-    shared: runtime.shared,
+    dataPool: runtime.dataPool,
+    path: runtime.path,
   };
 }
 
@@ -236,18 +239,72 @@ function errorText(result: Extract<RequestResult, { ok: false }>): string {
 
 export function createPageRuntime(
   initial?: Partial<PageState>,
-  options?: { transport?: RequestTransport; shared?: PageSharedStore },
+  options?: {
+    transport?: RequestTransport;
+    dataPool?: PageDataPool;
+    /** 数据池节点路径（也是节点 id）；不传默认 root。 */
+    path?: string;
+    /** 父级页面路径；根页面为 null。 */
+    parentPath?: string | null;
+    kind?: PageDataNodeKind;
+    title?: string;
+    pageName?: string;
+    /** 节点业务扩展区 values 的初始值。 */
+    values?: Record<string, unknown>;
+    /** 是否在创建运行时立即注册节点；ReportPage 会关闭它并改在 layout effect 注册，避免渲染期间更新数据池。 */
+    autoRegister?: boolean;
+  },
 ): PageRuntime {
   // 闭包内保存 controller、请求序列号、abort 句柄与表格 API 注册表。
-  const store = createStore<PageState>()(() => createInitialState(initial));
+  const initialPageState = createInitialState(initial);
+  const dataPool = options?.dataPool ?? createPageDataPool();
+  const path = options?.path ?? 'root';
+  // 页面状态不再另存一份本地 store：注册进数据池节点，运行时 store 只是该节点的读写适配器。
+  const autoRegister = options?.autoRegister !== false;
+  if (autoRegister) {
+    dataPool.actions.registerNode({
+      path,
+      parentPath: options?.parentPath ?? null,
+      kind: options?.kind ?? 'root',
+      title: options?.title,
+      pageName: options?.pageName,
+      state: initialPageState,
+      values: options?.values,
+    });
+  }
+  const store = {
+    getState: () => dataPool.actions.getNodeState(path) ?? initialPageState,
+    getInitialState: () => initialPageState,
+    setState: (
+      partial: PageStatePatch | ((state: PageState) => PageState | Partial<PageState>),
+      replace?: boolean,
+    ) => {
+      if (typeof partial === 'function') {
+        dataPool.actions.updateNodeState(path, (previous) => {
+          const result = partial(previous);
+          return replace ? (result as PageState) : { ...previous, ...result };
+        });
+      } else if (replace) {
+        dataPool.actions.setNodeState(path, partial as PageState);
+      } else {
+        dataPool.actions.patchNodeState(path, partial);
+      }
+    },
+    subscribe: (listener: (state: PageState, previous: PageState) => void) =>
+      dataPool.store.subscribe((state, previous) => {
+        const nextNode = state.nodes[path];
+        const previousNode = previous.nodes[path];
+        if (nextNode && nextNode.state !== previousNode?.state) {
+          listener(nextNode.state, previousNode?.state as PageState);
+        }
+      }),
+  } as unknown as StoreApi<PageState>;
   let controller: PageController | null = null;
   let fetchSequence = 0;
   let listSequence = 0;
   let pageAbort: AbortController | null = null;
   let listAbort: AbortController | null = null;
   let primaryTableKey: string | undefined;
-  // 共享 store：外部可显式传入（跨根页面共用）；否则本次运行时创建一份，供嵌套 ReportPage 继承。
-  const shared = options?.shared ?? createSharedStore();
 
   const tableApis = new Map<string, NonNullable<ReturnType<PageRuntime['handles']['getGridApi']>>>();
 
@@ -464,7 +521,8 @@ export function createPageRuntime(
     store,
     actions,
     transport: options?.transport,
-    shared,
+    dataPool,
+    path,
     handles: {
       searchFormRef: { current: undefined },
     registerTableApi(key, api) {
@@ -507,5 +565,11 @@ export function createPageRuntime(
     resetSearch,
   };
 
+  if (autoRegister) dataPool.actions.attachRuntime(path, runtime);
   return runtime;
+}
+
+/** 当前自定义节点所在页面的数据池路径。 */
+export function usePageNodePath(): string {
+  return usePageRuntime().path;
 }

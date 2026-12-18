@@ -551,75 +551,117 @@ try {
   );
   await shot(page, 'gallery-linkage.png');
 
-  // ---------- cross-level shared store ----------
+  // ---------- cross-level PageDataPool ----------
   await openDemo('cross-level');
   await waitText('客户=远山一号');
   await waitText('审批=待审批');
   await waitText('最后修改=初始化');
   check(
-    (await main.getByTestId('shared-child-a-readout').innerText()).includes('客户=远山一号') &&
-      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=远山一号') &&
-      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('客户=远山一号'),
-    '根 ReportPage 的 sharedState 初始值传递到子页 A/B 与孙页',
+    (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.客户=远山一号') &&
+      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=远山一号') &&
+      (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('客户=远山一号'),
+    '根 ReportPage 的初始 values 进入 root 节点，子页 A/B 与孙页都能读到',
   );
-  await main.getByLabel('共享客户名称').fill('星河资本');
-  await waitText('客户=星河资本');
+  const treeAtStart = await main.getByTestId('data-pool-tree').innerText();
+  check(
+    treeAtStart.includes('root [root]') &&
+      treeAtStart.includes('root/content[3]/columns[0] [grid-column]') &&
+      treeAtStart.includes('root/content[3]/columns[0]/content[1]/panels[0] [collapse-panel]') &&
+      treeAtStart.includes('root/content[3]/columns[1] [grid-column]'),
+    '数据池树按 UI 嵌套结构生成节点路径（root → GridLayout 列 → NewCollapse 面板）',
+  );
+
+  await main.getByLabel('数据池客户名称').fill('星河资本');
   await waitText('最后修改=父级输入');
   check(
-    (await main.getByTestId('shared-child-a-readout').innerText()).includes('客户=星河资本') &&
-      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=星河资本') &&
-      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('客户=星河资本'),
-    '父页面写入共享 store 后子页 A/B 与孙页实时更新（父 → 子孙）',
+    (await main.getByTestId('data-pool-root-readout').innerText()).includes('客户=星河资本') &&
+      (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.客户=星河资本') &&
+      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=星河资本') &&
+      (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('客户=星河资本'),
+    '父页面写 root 节点 values，子页 A/B/孙页从同一棵树实时读取',
   );
+
+  await main.getByRole('button', { name: '父级直接写孙页备注' }).click();
+  await waitText('孙页备注=父级直接写入孙页备注');
+  await waitText('最后修改=父级跨层写孙页');
+  check(
+    (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('本页备注=父级直接写入孙页备注'),
+    '父级按路径直接写入孙页节点的 values.note',
+  );
+
+  await main.getByRole('button', { name: '父级直接改子页 B 的数据源' }).click();
+  await waitText('父级通过数据池替换子页 B 的 dataSource');
+  await waitText('最后修改=父级改子页 B');
+  check(
+    (await main.getByTestId('data-pool-child-b-datasource').innerText()).includes('父级通过数据池替换子页 B 的 dataSource'),
+    '父级按路径直接替换子页 B 节点 state.dataSource，子页 B 运行时实时重渲染',
+  );
+
   await main.getByRole('button', { name: '子页 A 改为稳健投资' }).click();
-  await waitText('客户=稳健投资');
   await waitText('最后修改=子页 A');
   check(
-    (await main.getByTestId('shared-root-readout').innerText()).includes('客户=稳健投资') &&
-      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=稳健投资'),
-    '子页 A 写入后父页面与兄弟子页 B 实时更新（子 → 父 / 兄弟）',
+    (await main.getByTestId('data-pool-root-readout').innerText()).includes('客户=稳健投资') &&
+      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=稳健投资'),
+    '子页 A 按路径写根节点，父页面与兄弟子页 B 实时更新',
   );
+
+  await main.getByRole('button', { name: '子页 A 跨层写孙页备注' }).click();
+  await waitText('孙页备注=子页 A 跨层写入孙页备注');
+  await waitText('最后修改=子页 A 写孙页');
+  check(
+    (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('本页备注=子页 A 跨层写入孙页备注'),
+    '子页 A 跨层直写孙页节点 values.note，孙页实时更新',
+  );
+
   await main.getByRole('button', { name: '子页 B 风险改为 R1' }).click();
   await waitText('风险=R1');
+  await waitText('最后修改=子页 B');
   check(
-    (await main.getByTestId('shared-root-readout').innerText()).includes('风险=R1') &&
-      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('修改方=子页 B'),
-    '子页 B 写入后孙页与父页面同步（兄弟 → 孙页）',
+    (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.风险=R1'),
+    '子页 B 写根节点 values.riskLevel，父页面与子页 A 实时更新',
   );
+
   await main.getByLabel('孙页审批备注').fill('同意准入');
+  await waitText('本页备注=同意准入');
   await main.getByRole('button', { name: '孙页确认通过' }).click();
-  await waitText('备注=同意准入');
   await waitText('审批=已通过');
   await waitText('最后修改=孙页');
   check(
-    (await main.getByTestId('shared-child-b-readout').innerText()).includes('审批=已通过'),
-    '孙页写入后父页面 / 子页 B 实时更新（孙 → 父 / 祖先兄弟）',
+    (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('本页审批=已通过') &&
+      (await main.getByTestId('data-pool-root-readout').innerText()).includes('孙页备注=同意准入'),
+    '孙页写自身 values 并回写 root.values.approval，父页面实时读到',
   );
-  await main.getByRole('button', { name: '打开共享联动弹窗' }).click();
-  await waitText('嵌套弹窗实时读取');
-  let sharedModal = visibleModal();
+
+  await main.getByRole('button', { name: '打开数据池弹窗' }).click();
+  await waitText('嵌套弹窗（root/content[2]/left[1]/page）实时读取');
+  const dataPoolModal = visibleModal();
   check(
-    (await sharedModal.innerText()).includes('客户=稳健投资') &&
-      (await sharedModal.innerText()).includes('风险=R1'),
-    'ModalButton 嵌套弹窗继承同一共享 store 并读取最新值',
+    (await dataPoolModal.innerText()).includes('客户=稳健投资') &&
+      (await dataPoolModal.innerText()).includes('风险=R1') &&
+      (await main.getByTestId('data-pool-tree').innerText()).includes('root/content[2]/left[1]/page [modal]'),
+    'ModalButton 打开后在数据池树注册 modal 节点，嵌套页按 UI 路径读取 root 节点',
   );
-  await sharedModal.getByRole('button', { name: '弹窗内改为弹窗客户' }).click();
-  await waitText('客户=弹窗修改客户');
+  await dataPoolModal.getByRole('button', { name: '弹窗内改为弹窗客户' }).click();
   await waitText('最后修改=嵌套弹窗');
   check(
-    (await main.getByTestId('shared-root-readout').innerText()).includes('客户=弹窗修改客户'),
-    '弹窗内写入后父页面实时更新（嵌套弹窗 → 父级）',
+    (await main.getByTestId('data-pool-root-readout').innerText()).includes('客户=弹窗修改客户'),
+    '嵌套弹窗写 root 节点 values，父页面实时更新',
   );
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(350);
-  await main.getByRole('button', { name: '提交共享草稿' }).click();
-  await waitText('父级动作已提交共享草稿：弹窗修改客户');
+  await page.waitForTimeout(450);
+  check(
+    !(await main.getByTestId('data-pool-tree').innerText()).includes('root/content[2]/left[1]/page [modal]'),
+    '关闭弹窗后 modal 节点从数据池树注销',
+  );
+
+  await main.getByRole('button', { name: '提交数据池草稿' }).click();
+  await waitText('父级动作已提交数据池草稿：弹窗修改客户');
   await waitText('状态=已提交');
-  await waitText('最近动作=已提交 弹窗修改客户（R1）');
+  await waitText('最近动作=已提交 弹窗修改客户（R1）· 孙页备注：同意准入');
   await waitText('最后修改=父级动作');
   check(
-    (await main.getByTestId('shared-child-a-readout').innerText()).includes('修改方=父级动作'),
-    '父级动作通过 ctx.shared 读取草稿并把提交状态同步到所有层级',
+    (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('最后修改=父级动作'),
+    '父级动作 ctx.dataPool 按长链读取 root + 孙页 values，并写回 root 同步所有层级',
   );
   await shot(page, 'gallery-cross-level.png');
 

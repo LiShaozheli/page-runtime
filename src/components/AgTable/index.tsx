@@ -9,6 +9,7 @@ import { ActionRenderer } from '../actions/ActionRenderer';
 import type { ActionConfig } from '../actions/types';
 import { useFeedback } from '../feedback';
 import { executeRequest } from '../../runtime/request';
+import { DataPathProvider, useOptionalDataLocation } from '../../runtime/dataPool';
 import type { AgTableConfig, ColumnConfig } from '../../runtime/pageConfig';
 import {
   ActionScopeProvider,
@@ -197,14 +198,37 @@ type ActionCellProps = {
   data?: Row;
   actions: ActionConfig[];
   tableKey?: string;
+  rowIndex?: number;
+  columnIndex?: number;
+  rowKeyField?: string;
 };
 
-function ActionCell({ data, actions, tableKey }: ActionCellProps) {
+function ActionCell({
+  data,
+  actions,
+  tableKey,
+  rowIndex,
+  columnIndex = 0,
+  rowKeyField = 'id',
+}: ActionCellProps) {
+  const runtime = usePageRuntime();
+  const location = useOptionalDataLocation();
+  const basePath = location?.path ?? runtime.path;
+  // 行内动作路径带行主键与列/动作下标，保证不同行的 ModalButton 嵌套页在数据树里是不同节点。
+  const rowValue = data && rowKeyField ? data[rowKeyField] : undefined;
+  const rowSegment = rowValue ?? rowIndex ?? 0;
   return (
     <ActionScopeProvider record={data ?? {}} tableKey={tableKey}>
       <Space size={4} wrap>
         {actions.map((action, index) => (
-          <ActionRenderer key={`${action.type}-${index}`} action={action} />
+          <DataPathProvider
+            key={`${action.type}-${index}`}
+            value={{
+              path: `${basePath}/rows[${String(rowSegment)}]/columns[${columnIndex}].actions[${index}]`,
+            }}
+          >
+            <ActionRenderer action={action} />
+          </DataPathProvider>
         ))}
       </Space>
     </ActionScopeProvider>
@@ -345,6 +369,8 @@ export const AgTable: FC<AgTableProps> = ({
             cellRendererParams: {
               actions: column.actions,
               tableKey,
+              columnIndex: index,
+              rowKeyField: rowKey,
             } as unknown as ICellRendererParams<Row>,
           };
         }

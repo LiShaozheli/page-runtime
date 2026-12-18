@@ -2,6 +2,7 @@ import { Button, Drawer, Modal } from 'antd';
 import type { FC } from 'react';
 import { useRef, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
+import { DataPathProvider, useOptionalDataLocation } from '../../runtime/dataPool';
 import type { PageRuntime } from '../../runtime/types';
 import ReportPage from '../ReportPage';
 import { useFeedback } from '../feedback';
@@ -34,6 +35,8 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const location = useOptionalDataLocation();
+  const nestedPath = `${location?.path ?? ctx.path}/page`;
   const message = useFeedback();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -103,13 +106,21 @@ export const ModalButton: FC<ModalButtonConfig> = ({
           onClose={close}
           destroyOnHidden
         >
-          <ReportPage
-            ref={nestedRuntimeRef}
-            page={page}
-            dataSource={nestedDataSource}
-            pageStyle={pageStyle}
-            tabProps={tabProps}
-          />
+          <DataPathProvider
+            value={{
+              path: nestedPath,
+              kind: 'modal',
+              title: typeof displayTitle === 'string' ? displayTitle : undefined,
+            }}
+          >
+            <ReportPage
+              ref={nestedRuntimeRef}
+              page={page}
+              dataSource={nestedDataSource}
+              pageStyle={pageStyle}
+              tabProps={tabProps}
+            />
+          </DataPathProvider>
         </Drawer>
       ) : (
         <Modal
@@ -125,13 +136,21 @@ export const ModalButton: FC<ModalButtonConfig> = ({
           footer={request ? undefined : <Button onClick={close}>关闭</Button>}
           destroyOnHidden
         >
-          <ReportPage
-            ref={nestedRuntimeRef}
-            page={page}
-            dataSource={nestedDataSource}
-            pageStyle={pageStyle}
-            tabProps={tabProps}
-          />
+          <DataPathProvider
+            value={{
+              path: nestedPath,
+              kind: 'modal',
+              title: typeof displayTitle === 'string' ? displayTitle : undefined,
+            }}
+          >
+            <ReportPage
+              ref={nestedRuntimeRef}
+              page={page}
+              dataSource={nestedDataSource}
+              pageStyle={pageStyle}
+              tabProps={tabProps}
+            />
+          </DataPathProvider>
         </Modal>
       )}
     </>

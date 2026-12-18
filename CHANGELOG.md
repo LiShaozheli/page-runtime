@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.3 — 2026-12-18
+
+### Changed — 层级数据池取代扁平共享 store
+
+- 移除 0.3.2 的 `PageSharedStore` / `createSharedStore` / `useSharedState` 等旁路公共便签 API，改为整棵 UI 树唯一的 `PageDataPool`（`src/runtime/dataPool.tsx`）：状态 `{ rootPaths, nodes }`，每个 `ReportPage` 是树上节点，包含 `path / parentPath / children / kind / title / pageName / state`（完整 `PageState`）与任意 `values` 业务扩展区。
+- 页面运行时 `runtime.store` 改为数据池节点 `state` 的 StoreApi 适配器：`runtime.actions.setState/setDataSource/...` 直接写入节点；外部 `dataPool.actions.setNodeDataSource(path, ...)` / `patchNodeState` / `updateNodeState` 修改任意节点会立即触发对应页面订阅者重渲染，不再有页面本地 store 与共享 store 两份数据。
+- 任意层级可读写任意节点：`PageDataPool.actions` 提供 `getNode / getNodeState / getNodeValues / getNodeValue / setNodeValue / updateNodeValue / patchNodeValues / removeNodeValue / setNodeState / patchNodeState / updateNodeState / setNodeDataSource / patchNodeFormData / refreshNode / getRuntime / updateNodeMeta`；动作上下文 `ctx.dataPool` / `ctx.path`，运行时 `runtime.dataPool` / `runtime.path`。
+- 树路径按 UI 嵌套生成：Report 内容项 `content[i]`、GridLayout `columns[i]`、NewCollapse `panels[i]`、RowComponents `left[i]/right[i]`、ModalButton `page`、AgTable 行内动作 `rows[rowKey]/columns[c].actions[a]`；根为 `nodeKey ?? 'root'`；节点注册/注销与弹窗打开关闭同步（layout effect 注册，避免 render 阶段 setState；子先注册自动回挂父 children）。
+- `ReportPage` props：`initialValues`（root 节点 values 初始值）、`dataPool`（显式共用树）、`nodeKey`（多根唯一路径）；移除 `sharedState/sharedStore`。新增 hooks：`useDataPoolState / useDataPoolActions / useDataNode / useDataNodeState / useDataNodeValue / usePageNodePath / usePageDataPool / useOptionalPageDataPool / DataPathProvider`。
+- 重写 Gallery `?demo=cross-level`（层级数据池联动）：可视化整棵节点树；父级直接写孙页 `values.note`、直接替换子页 B 节点 `state.dataSource`（子页 B 实时重渲染）、子页 A 跨层写孙页与根、孙页写自身 values 并回写 root、弹窗写 root、父级 `EffectButton` 通过 `ctx.dataPool` 按长链读 root+孙页并写回状态；关闭弹窗节点从树注销。
+- 测试：`tests/shared.test.tsx` 替换为 `tests/dataPool.test.tsx`（4 tests：树/节点 API、runtime store 适配器+外部改 state+getRuntime/refreshNode、ReportPage 整树路径与任意层读写 values/state、显式 dataPool 多根）；Gallery e2e 的 cross-level 段按数据池重写。
+- 版本号升为 0.3.3（pre-commit 钩子校验）。
+
 ## 0.3.2 — 2026-12-18
 
 ### Added

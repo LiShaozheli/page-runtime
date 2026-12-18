@@ -7,7 +7,7 @@
 | `ledger` | 综合台账 | 查询表单、分页表格、工具栏 / 行内动作、ModalForm 新建、ModalButton 嵌套页、组合概览、下载、BatchHandling 批量归档 |
 | `forms` | 查询表单 | `SearchForm` 可折叠字段、静态 / 运行时动态 `options`、查询与重置、`requestList` / `listData`、结果回显 |
 | `linkage` | 复杂联动（旧项目移植） | 旧 yhdr 联动模式：ModalForm `onValuesChange` + `setFieldsValue` 客户号/名称双向填充、`valueEnum(datas)`；`fieldProps(form)` / `formItemProps(form)` 条件禁用/必填/清空；`setInitialValues` 行内编辑回填；DownloadExcel 下载前 ProForm 表单；AgTable `cellRenderer: 'BetaSchemaForm'` 单元格 |
-| `cross-level` | 跨层级共享联动 | 根 ReportPage 创建共享 store，父页面 / GridLayout 子页 A、B / 子页 A 内 NewCollapse 孙页 / ModalButton 嵌套弹窗实时双向同步；父级动作通过 `ctx.shared` 读写草稿并同步提交状态 |
+| `cross-level` | 层级数据池联动 | 唯一 PageDataPool 的整棵树可视化（root / GridLayout 列 / NewCollapse 面板 / ModalButton 弹窗节点）；父级按路径直写孙页 values.note、直换子页 B 的 dataSource、子页 A 跨层写孙页与根、孙页回写根、弹窗写根、父级动作 `ctx.dataPool` 读取 root+孙页长链并写回状态 |
 | `table` | 分页表格 | `AgTable` 分页（每页 5 条）、搜索后回第 1 页、工具栏读取主表 `gridApi`、行内按钮读取 `record` |
 | `multi-table` | 多表隔离 | 两张可选表 `leftTable` / `rightTable`，`selectedRowsByTable` 分桶互不覆盖；工具栏取主表，行内动作取各自 `gridApi` |
 | `layout` | 布局与嵌套 | `Descriptions` 切片、`GridLayout` 两栏、`NewCollapse` 面板、`Divider`、`node` 与独立嵌套 store |
