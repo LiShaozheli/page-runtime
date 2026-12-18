@@ -3,6 +3,8 @@ import type { FC, ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { executeRequest } from './request';
+import { createSharedStore } from './shared';
+import type { PageSharedStore } from './shared';
 import type {
   ActionRequestContext,
   PageActions,
@@ -187,6 +189,7 @@ export function useActionContext(): ActionRequestContext {
       },
       refresh: runtime.refresh,
       runtime,
+      shared: runtime.shared,
     }),
     [runtime, scope?.arg, tableKey, record, formData, dataSource, listData, selectedRows],
   );
@@ -223,6 +226,7 @@ export function createActionContext(
     },
     refresh: runtime.refresh,
     runtime,
+    shared: runtime.shared,
   };
 }
 
@@ -232,7 +236,7 @@ function errorText(result: Extract<RequestResult, { ok: false }>): string {
 
 export function createPageRuntime(
   initial?: Partial<PageState>,
-  options?: { transport?: RequestTransport },
+  options?: { transport?: RequestTransport; shared?: PageSharedStore },
 ): PageRuntime {
   // 闭包内保存 controller、请求序列号、abort 句柄与表格 API 注册表。
   const store = createStore<PageState>()(() => createInitialState(initial));
@@ -242,6 +246,8 @@ export function createPageRuntime(
   let pageAbort: AbortController | null = null;
   let listAbort: AbortController | null = null;
   let primaryTableKey: string | undefined;
+  // 共享 store：外部可显式传入（跨根页面共用）；否则本次运行时创建一份，供嵌套 ReportPage 继承。
+  const shared = options?.shared ?? createSharedStore();
 
   const tableApis = new Map<string, NonNullable<ReturnType<PageRuntime['handles']['getGridApi']>>>();
 
@@ -458,6 +464,7 @@ export function createPageRuntime(
     store,
     actions,
     transport: options?.transport,
+    shared,
     handles: {
       searchFormRef: { current: undefined },
     registerTableApi(key, api) {

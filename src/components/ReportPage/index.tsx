@@ -9,6 +9,8 @@ import {
   useState,
 } from 'react';
 import { useStore } from 'zustand';
+import { createSharedStore, SharedStoreProvider, useOptionalSharedStore } from '../../runtime/shared';
+import type { PageSharedStore } from '../../runtime/shared';
 import type { AgTableConfig, PageConfig, ReportPageProps } from '../../runtime/pageConfig';
 import {
   createPageRuntime,
@@ -36,16 +38,37 @@ function firstPageSize(page: PageConfig): number {
  * 通过 ref 暴露 PageRuntime，供嵌套弹窗读取其最新 store.dataSource。
  */
 export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
-  function ReportPage({ title, page, dataSource, dataKey, tabProps, pageStyle, transport }, ref) {
+  function ReportPage(
+    {
+      title,
+      page,
+      dataSource,
+      dataKey,
+      tabProps,
+      pageStyle,
+      transport,
+      sharedState,
+      sharedStore,
+    },
+    ref,
+  ) {
     const parentRuntime = useOptionalPageRuntime();
+    const parentShared = useOptionalSharedStore();
     const pages = useMemo(
       () => (Array.isArray(page) ? page.filter(Boolean) : [page]),
       [page],
     );
+    // 根 ReportPage 创建共享 store；嵌套 ReportPage 自动继承父级共享 store，显式 sharedStore 优先。
+    const [shared] = useState<PageSharedStore>(
+      () => sharedStore ?? parentShared ?? createSharedStore(sharedState),
+    );
     const [runtime] = useState(() =>
-      createPageRuntime({
-        pagination: { page: 0, pageSize: firstPageSize(pages[0]) },
-      }, { transport: transport ?? parentRuntime?.transport }),
+      createPageRuntime(
+        {
+          pagination: { page: 0, pageSize: firstPageSize(pages[0]) },
+        },
+        { transport: transport ?? parentRuntime?.transport, shared },
+      ),
     );
     useEffect(() => {
       runtime.transport = transport ?? parentRuntime?.transport;
@@ -68,8 +91,9 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
         : undefined;
 
     return (
-      <PageRuntimeProvider runtime={runtime}>
-        <ConfigProvider>
+      <SharedStoreProvider value={shared}>
+        <PageRuntimeProvider runtime={runtime}>
+          <ConfigProvider>
           <PageContainer
             className="page-runtime-container customized-app"
             style={{ background: '#fff', borderRadius: 12, ...pageStyle }}
@@ -98,8 +122,9 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
               />
             ) : null}
           </PageContainer>
-        </ConfigProvider>
-      </PageRuntimeProvider>
+          </ConfigProvider>
+        </PageRuntimeProvider>
+      </SharedStoreProvider>
     );
   },
 );

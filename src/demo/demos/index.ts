@@ -11,6 +11,7 @@ import { uploadDemo } from './actions/upload';
 import { batchDemo } from './actions/batch';
 import { pollingDemo } from './actions/polling';
 import { linkageDemo } from './linkage';
+import { crossLevelDemo } from './crossLevel';
 
 /** Demo Gallery 模块注册表：按左侧导航分组顺序排列，新增模块演示时在这里登记。 */
 export const demos: DemoDefinition[] = [
@@ -24,6 +25,7 @@ export const demos: DemoDefinition[] = [
   },
   formsDemo,
   linkageDemo,
+  crossLevelDemo,
   ...tableDemos,
   ...layoutDemos,
   effectButtonDemo,

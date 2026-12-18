@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2 — 2026-12-18
+
+### Added
+
+- 新增跨层级共享 store（`src/runtime/shared.tsx`）：`createSharedStore` 提供 `get / set / update / patch / remove / reset / subscribe`；根 `ReportPage` 自动创建，`GridLayout / NewCollapse / ModalButton / Tabs / 更深层 ReportPage` 自动继承同一个 `PageSharedStore`；`ReportPage` 新增 `sharedState`（初始值）与 `sharedStore`（显式跨根页面共用）props；`PageRuntime.shared` 与 `ActionRequestContext.shared` 暴露同一实例；新增 `useSharedState` / `useSharedActions` / `useSharedStore` / `useOptionalSharedStore` / `SharedStoreProvider` hooks；页面级 `dataSource / formData / selectedRows` 继续隔离。
+- 新增 Gallery 页面 `?demo=cross-level`（跨层级共享联动）：父页面输入、GridLayout 子页 A/B、子页 A 内 NewCollapse 孙页、ModalButton 嵌套弹窗实时读写同一 shared store；父级动作通过 `ctx.shared` 读取草稿并写入提交状态。新增 `tests/shared.test.tsx` 与 Gallery e2e 跨层级检查（父→子孙、子→父/兄弟、孙→父/兄弟、弹窗→父、动作读写）。
+
+### Fixed
+
+- `PageSharedStore.actions.remove` 使用 Zustand replace 更新，删除键后不会因默认合并残留旧值。
+- 版本号升级为 0.3.2（按“每次提交必须升版本”的约定，pre-commit 钩子校验通过）。
+
 ## 0.3.1 — 2026-12-18
 
 ### Changed

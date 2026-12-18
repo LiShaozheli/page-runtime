@@ -551,6 +551,78 @@ try {
   );
   await shot(page, 'gallery-linkage.png');
 
+  // ---------- cross-level shared store ----------
+  await openDemo('cross-level');
+  await waitText('客户=远山一号');
+  await waitText('审批=待审批');
+  await waitText('最后修改=初始化');
+  check(
+    (await main.getByTestId('shared-child-a-readout').innerText()).includes('客户=远山一号') &&
+      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=远山一号') &&
+      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('客户=远山一号'),
+    '根 ReportPage 的 sharedState 初始值传递到子页 A/B 与孙页',
+  );
+  await main.getByLabel('共享客户名称').fill('星河资本');
+  await waitText('客户=星河资本');
+  await waitText('最后修改=父级输入');
+  check(
+    (await main.getByTestId('shared-child-a-readout').innerText()).includes('客户=星河资本') &&
+      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=星河资本') &&
+      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('客户=星河资本'),
+    '父页面写入共享 store 后子页 A/B 与孙页实时更新（父 → 子孙）',
+  );
+  await main.getByRole('button', { name: '子页 A 改为稳健投资' }).click();
+  await waitText('客户=稳健投资');
+  await waitText('最后修改=子页 A');
+  check(
+    (await main.getByTestId('shared-root-readout').innerText()).includes('客户=稳健投资') &&
+      (await main.getByTestId('shared-child-b-readout').innerText()).includes('客户=稳健投资'),
+    '子页 A 写入后父页面与兄弟子页 B 实时更新（子 → 父 / 兄弟）',
+  );
+  await main.getByRole('button', { name: '子页 B 风险改为 R1' }).click();
+  await waitText('风险=R1');
+  check(
+    (await main.getByTestId('shared-root-readout').innerText()).includes('风险=R1') &&
+      (await main.getByTestId('shared-grandchild-readout').innerText()).includes('修改方=子页 B'),
+    '子页 B 写入后孙页与父页面同步（兄弟 → 孙页）',
+  );
+  await main.getByLabel('孙页审批备注').fill('同意准入');
+  await main.getByRole('button', { name: '孙页确认通过' }).click();
+  await waitText('备注=同意准入');
+  await waitText('审批=已通过');
+  await waitText('最后修改=孙页');
+  check(
+    (await main.getByTestId('shared-child-b-readout').innerText()).includes('审批=已通过'),
+    '孙页写入后父页面 / 子页 B 实时更新（孙 → 父 / 祖先兄弟）',
+  );
+  await main.getByRole('button', { name: '打开共享联动弹窗' }).click();
+  await waitText('嵌套弹窗实时读取');
+  let sharedModal = visibleModal();
+  check(
+    (await sharedModal.innerText()).includes('客户=稳健投资') &&
+      (await sharedModal.innerText()).includes('风险=R1'),
+    'ModalButton 嵌套弹窗继承同一共享 store 并读取最新值',
+  );
+  await sharedModal.getByRole('button', { name: '弹窗内改为弹窗客户' }).click();
+  await waitText('客户=弹窗修改客户');
+  await waitText('最后修改=嵌套弹窗');
+  check(
+    (await main.getByTestId('shared-root-readout').innerText()).includes('客户=弹窗修改客户'),
+    '弹窗内写入后父页面实时更新（嵌套弹窗 → 父级）',
+  );
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(350);
+  await main.getByRole('button', { name: '提交共享草稿' }).click();
+  await waitText('父级动作已提交共享草稿：弹窗修改客户');
+  await waitText('状态=已提交');
+  await waitText('最近动作=已提交 弹窗修改客户（R1）');
+  await waitText('最后修改=父级动作');
+  check(
+    (await main.getByTestId('shared-child-a-readout').innerText()).includes('修改方=父级动作'),
+    '父级动作通过 ctx.shared 读取草稿并把提交状态同步到所有层级',
+  );
+  await shot(page, 'gallery-cross-level.png');
+
   // ---------- polling ----------
   await openDemo('polling');
   await waitText('轮询数据：tick=1');

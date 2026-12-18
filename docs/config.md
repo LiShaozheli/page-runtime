@@ -44,6 +44,12 @@ type RequestDescriptor = {
 
 页面请求的 `ctx.arg` 是 `{ ...formData, page, pageSize }`（`usePagination: false` 时只有表单值）；动作请求的 `ctx.arg` 由动作决定，见 README 的合同表。
 
+### 跨层级共享 store
+
+`ReportPageProps`：`sharedState?: Record<string, unknown>`（根页面新建共享 store 时的初始值）、`sharedStore?: PageSharedStore`（显式共享同一实例，多个根页面也可共用）。不传时根页面自动创建，嵌套 `ReportPage` 自动继承父级共享 store；各页面自身的 `dataSource / formData / selectedRows` 仍由各自 `PageRuntime` 隔离。
+
+`PageSharedStore`：`{ store: Zustand StoreApi<SharedPageState>, actions: { get, set, update, patch, remove, reset, subscribe } }`。组件用 `useSharedState(selector)` / `useSharedActions()` / `useSharedStore()`；动作上下文提供 `ctx.shared`（`request`、`onSuccess`、`onFinish` 等回调都可用）；`runtime.shared` 提供同一实例。共享 store 不进入 PageConfig 序列化校验，属于运行时共享临时数据。
+
 ## content 类型
 
 | type | 配置 |

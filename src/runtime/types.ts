@@ -2,6 +2,7 @@ import type { FormInstance } from 'antd';
 import type { GridApi } from 'ag-grid-community';
 import type { RefObject } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
+import type { PageSharedStore } from './shared';
 
 /**
  * PageRuntime 公共类型合同。
@@ -103,6 +104,8 @@ export type ActionRequestContext = {
   signal?: AbortSignal;
   refresh: (options?: RefreshOptions) => Promise<void>;
   runtime: PageRuntime;
+  /** 跨层级共享 store：request / onSuccess 可读写，所有嵌套层级实时同步。 */
+  shared: PageSharedStore;
 };
 
 export type PageState = {
@@ -170,6 +173,8 @@ export type PageRuntime = {
   handles: PageRuntimeHandles;
   /** Optional per-page transport; nested pages inherit it from the parent. */
   transport?: RequestTransport;
+  /** 跨层级共享 store；根 ReportPage 创建，嵌套 ReportPage 继承同一实例。 */
+  shared: PageSharedStore;
   configure: (controller: PageController | null) => void;
   /** Release a controller only if it is still the active one (cleanup-safe). */
   releaseController: (controller: PageController) => void;

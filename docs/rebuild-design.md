@@ -65,6 +65,7 @@ type ActionRequestContext = {
 - Controller 生命周期：`Report` 卸载时调用 `runtime.releaseController(controller)`，只有仍是当前 controller 才清理 / abort；避免切换 Tabs 或替换页面时旧 `Report` 的延迟 passive cleanup 清掉新页面 controller（表现为新页签“就绪但 0 条数据”）。多个 `ModalForm` 用 `useId()` 生成唯一表单 `name`，避免重复字段 id。
 - 演示工程：默认入口为配置式 Demo Gallery（`src/demo/demos/`，`?demo=<key>` 直达模块；`docs/demo.md` 列全模块；含旧 yhdr 项目移植的复杂联动页），编辑器入口为 `?mode=editor`；Gallery / 综合台账 / 编辑器各有独立 Playwright e2e。
 - ProForm 恢复（2026-12-18）：`FormColumnConfig = FormFieldConfig | ProFormColumnsType`；`SearchForm` / `ModalForm` 使用 `BetaSchemaForm`；恢复 `onValuesChange` + `formRef.setFieldsValue` 字段联动、`valueEnum(datas)`、`fieldProps(form)`、`formItemProps(form)`、`setInitialValues`、`onFinish` 等；`PageContainer` / `ProDescriptions` 替换手写 antd 页面壳和描述列表。`ctx.listData` 也补进了 `ActionRequestContext`，动态 options 在 `ctx.formData` / `ctx.listData` 变化时重新解析。
+- 跨层级共享 store（0.3.2）：新增 `src/runtime/shared.tsx` 的 `PageSharedStore`（独立 Zustand store + `get/set/update/patch/remove/reset/subscribe`）；根 ReportPage 创建，`GridLayout` / `NewCollapse` / `ModalButton` / 更深层 ReportPage 通过 `SharedStoreProvider` 自动继承；`useSharedState` / `useSharedActions` 供自定义节点订阅写入，`ctx.shared` 供动作读取/回写，`runtime.shared` 暴露同一实例，`ReportPage sharedStore` 可跨根页面共用。页面级 `dataSource / formData / selectedRows` 仍隔离不变。
 - `loading` / `disabled` 只接受由运行时算好的布尔值（或统一接收 `ActionContext` 的谓词），不再出现不同组件收到不同参数的情况。
 
 ## 命名合同

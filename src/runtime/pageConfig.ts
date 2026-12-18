@@ -14,6 +14,7 @@ import type {
   PollingConfig,
   RequestTransport,
 } from './types';
+import type { PageSharedStore } from './shared';
 /**
  * 页面配置协议：所有页面内容都用可序列化 PageConfig 描述。
  * 表单列兼容 0.3 简写 FormFieldConfig 和完整 ProFormColumnsType；
@@ -230,4 +231,8 @@ export type ReportPageProps = {
   pageStyle?: CSSProperties;
   /** Optional per-page transport override; nested pages inherit it. */
   transport?: RequestTransport;
+  /** 根页面共享 store 的初始值（仅新建共享 store 时生效，嵌套页面自动继承父级）。 */
+  sharedState?: Record<string, unknown>;
+  /** 显式传入共享 store（多个根页面可共用同一份；嵌套页面默认继承父级）。 */
+  sharedStore?: PageSharedStore;
 };

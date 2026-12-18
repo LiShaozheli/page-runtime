@@ -73,6 +73,7 @@ export default function App() {
             key={active.key}
             title={['PageRuntime Demo', active.label]}
             page={active.page}
+            sharedState={active.sharedState}
           />
         </main>
       </div>
