@@ -207,6 +207,8 @@ ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
 - **为什么用 Immer**：Zustand 订阅仍是通知层，Immer 只负责把“直接改 draft”变成不可变快照；不需要 `setNodeValue / patchNodeState / setNodeDataSource` 等包装方法。旧快照不会被修改；未改动的节点保持原引用。注意 Immer 会冻结状态（不能直接改 `pool.getState()` 返回值，所有修改都必须放进 `pool.update` 的回调里）；异步逻辑先 `await`，再调用 `update`。
 - **数据链**：长链读写在业务函数里按路径组合即可，池不限制层级数、方向、键名或值类型；`values` 属于运行时数据，不参与可序列化 PageConfig 校验，持久化由业务层负责。
 
+完整设计、适用前提（依赖 UI 按树形页面节点组合）、生命周期、Immer 约束与边界见 **[docs/data-pool.md](docs/data-pool.md)**。
+
 ```tsx
 <ReportPage initialValues={{ customer: '远山一号', status: '草稿' }} page={page} />
 
@@ -259,7 +261,7 @@ src/
   editor/         配置式编辑器
   demo/           离线 Demo 与 mock transport
 schema/           Draft 2020-12 JSON Schema（可序列化子集）
-docs/             rebuild-design.md / config.md / editor.md
+docs/             rebuild-design.md / config.md / data-pool.md / editor.md / demo.md
 tests/            单元测试、动作合同测试、Playwright e2e
 ```
 

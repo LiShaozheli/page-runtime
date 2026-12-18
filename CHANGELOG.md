@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.5 — 2026-12-19
+
+### Docs
+
+- 新增 `docs/data-pool.md`《PageDataPool 层级数据池设计》：完整说明树形数据模型（`PageDataNode.state / values`、`rootPaths / nodes`、路径约定）、精简公共 API（`getState / subscribe / update / getRuntime` 与三个 hooks）、Immer 写入语义与冻结/结构共享/异步约束、运行时 StoreApi 适配器、节点注册注销与 StrictMode 安全、跨层级长链示例、设计原则（为什么只有这几个 API）、适用前提与边界（依赖 UI 按树形页面节点组合；任意 React 组件树需要额外适配，不自动生效）、实现与测试索引。
+- README 数据池章节与 `docs/config.md` 增加指向该设计文档的链接；README 目录补充 `data-pool.md`、`demo.md`。
+- 版本号升为 0.3.5（仅文档与版本号，pre-commit 钩子校验）。
+
 ## 0.3.4 — 2026-12-19
 
 ### Changed — 数据池 API 精简，引入 Immer 自然修改

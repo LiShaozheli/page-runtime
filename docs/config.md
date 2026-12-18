@@ -52,6 +52,8 @@ type RequestDescriptor = {
 
 `PageDataPool` 公共 API 只有 4 个：`getState()`、`subscribe(listener)`、`update(recipe)`、`getRuntime(path)`。`update(recipe)` 用 Immer：recipe 拿到整棵树的 draft，直接写 `draft.nodes[path].values.customer = ...` / `draft.nodes[path].state.dataSource = ...` / `delete draft.nodes[path].values.x` 即可；state 被冻结，所有修改只能在 update 内进行。组件 hooks 公共只有 `usePageDataPool()`、`useDataPoolState(selector)`、`usePageNodePath()`；动作上下文提供 `ctx.dataPool` 与 `ctx.path`；`runtime.dataPool` / `runtime.path` 暴露同一数据池与节点路径。节点注册/注销/运行时绑定是内部实现（不导出到包入口），`getRuntime(path)` 可调任意页面运行时。数据池属于运行时数据，不进入 PageConfig 序列化校验。
 
+设计说明、路径约定、适用前提与边界见 [data-pool.md](data-pool.md)。
+
 ## content 类型
 
 | type | 配置 |
