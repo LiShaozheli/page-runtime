@@ -18,6 +18,8 @@ export type RequestOptions = {
 
 export type ExecuteRequestOptions = {
   signal?: AbortSignal;
+  /** Per-runtime transport override (falls back to the global transport). */
+  transport?: RequestTransport;
 };
 
 export type RequestTransport = (
@@ -156,6 +158,8 @@ export type PageRuntime = {
   store: StoreApi<PageState>;
   actions: PageActions;
   handles: PageRuntimeHandles;
+  /** Optional per-page transport; nested pages inherit it from the parent. */
+  transport?: RequestTransport;
   configure: (controller: PageController | null) => void;
   refresh: (options?: RefreshOptions) => Promise<void>;
   search: (values?: Record<string, unknown>) => Promise<void>;

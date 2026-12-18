@@ -77,6 +77,18 @@ async function parseResponse(
   }
 }
 
+function filenameFromDisposition(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const utf8 = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(value)?.[1];
+  const raw = utf8 ?? /filename\s*=\s*"?([^";]+)"?/i.exec(value)?.[1];
+  if (!raw) return undefined;
+  try {
+    return decodeURIComponent(raw.trim());
+  } catch {
+    return raw.trim();
+  }
+}
+
 async function executeDescriptor<T>(
   request: RequestDescriptor,
   ctx: ActionRequestContext,
@@ -122,7 +134,8 @@ async function executeDescriptor<T>(
     if (executeOptions?.signal?.aborted) {
       return { ok: false, error: executeOptions.signal.reason ?? new Error('aborted'), message: '已取消' };
     }
-    response = await transport(url, init);
+    const activeTransport = executeOptions?.transport ?? transport;
+    response = await activeTransport(url, init);
   } catch (error) {
     if (executeOptions?.signal?.aborted) {
       return { ok: false, error, message: '已取消' };
@@ -156,10 +169,26 @@ async function executeDescriptor<T>(
   }
 
   try {
-    const raw = await parseResponse(
+    let raw = await parseResponse(
       response,
       request.responseType || 'json',
     );
+    if (request.responseType === 'blob' && raw instanceof Blob) {
+      const filename = filenameFromDisposition(
+        response.headers?.get?.('content-disposition'),
+      );
+      if (filename) {
+        try {
+          Object.defineProperty(raw, 'filename', {
+            value: filename,
+            enumerable: true,
+            configurable: true,
+          });
+        } catch {
+          // Some Blob implementations are not extensible; callers can still pass fileName.
+        }
+      }
+    }
     const data = request.transform ? request.transform(raw, ctx) : raw;
     return { ok: true, data: data as T };
   } catch (error) {

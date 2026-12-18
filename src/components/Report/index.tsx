@@ -179,7 +179,7 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
       const result = await executeRequest(
         activePolling.request,
         createActionContext(runtime, { arg: runtime.store.getState().formData }),
-        { signal: abort.signal },
+        { signal: abort.signal, transport: runtime.transport },
       );
       running = false;
       handle.running = false;

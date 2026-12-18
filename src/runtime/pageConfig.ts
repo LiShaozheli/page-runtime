@@ -6,6 +6,7 @@ import type {
   ActionRequest,
   ActionRequestContext,
   PollingConfig,
+  RequestTransport,
 } from './types';
 
 export type FormFieldOption = {
@@ -142,4 +143,6 @@ export type ReportPageProps = {
   dataKey?: string;
   tabProps?: Record<string, unknown>;
   pageStyle?: CSSProperties;
+  /** Optional per-page transport override; nested pages inherit it. */
+  transport?: RequestTransport;
 };

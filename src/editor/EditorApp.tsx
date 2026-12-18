@@ -12,11 +12,9 @@ import {
   message,
 } from 'antd';
 import type { FC, ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ReportPage,
-  getRequestTransport,
-  setRequestTransport,
   validatePageConfig,
 } from '../index';
 import type { ActionConfig, PageConfig } from '../index';
@@ -153,13 +151,6 @@ export const EditorApp: FC = () => {
       setWholeError(null);
     }
   }, [config, viewMode]);
-
-  // Install the preview transport before the child ReportPage effects run.
-  useLayoutEffect(() => {
-    const previous = getRequestTransport();
-    setRequestTransport(editorPreviewTransport);
-    return () => setRequestTransport(previous);
-  }, []);
 
   const commitConfig = (nextConfig: PageConfig) => {
     setPast((items) => [...items, config]);
@@ -646,7 +637,11 @@ export const EditorApp: FC = () => {
         >
           {viewMode === 'visual' ? (
             <div className="editor-preview" data-testid="editor-preview">
-              <ReportPage key={revision} page={config} />
+              <ReportPage
+                key={revision}
+                page={config}
+                transport={editorPreviewTransport}
+              />
             </div>
           ) : (
             <Space direction="vertical" style={{ width: '100%' }} size="middle">

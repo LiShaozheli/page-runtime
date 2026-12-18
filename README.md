@@ -158,7 +158,7 @@ export function LedgerPage() {
 
 动作的 `onSuccess(result, ctx)` **只在成功后调用**；`refreshOnSuccess` 默认 `false`，需要刷新的动作显式设为 `true`。
 
-页面请求失败会显示在 `Report` 顶部的错误条（可关闭）；连续刷新 / 切页 / 搜索会 abort 上一个页面请求，列表与轮询也有序列保护，旧结果不会覆盖新结果。
+页面请求失败会显示在 `Report` 顶部的错误条（可关闭）；连续刷新 / 切页 / 搜索会 abort 上一个页面请求，列表与轮询也有序列保护，旧结果不会覆盖新结果。`ReportPage` 支持 `transport` prop：为当前页面指定独立传输层，嵌套页面自动继承，不修改全局 transport（编辑器预览即用此方式隔离）。
 
 ### 命名约定
 
@@ -180,7 +180,7 @@ export function LedgerPage() {
 
 新增一个动作只需要：在 `src/components/actions/types.ts` 的 `ActionConfig` 注册类型、实现组件、在 `src/components/actions/ActionRenderer.tsx` 的 `actionRegistry` 加一行。工具条和表格行内共用同一个 `ActionRenderer`。
 
-当前动作能力边界：`UploadButton` 是基础文件选择 + 一次 `uploadRequest`（暂无上传进度 / 模板下载 / 轮询）；`BatchHandling` 是确认条数 + 一次请求（暂无分片进度弹窗）；`ModalForm` 支持 `text` / `select` / `number`，`select.options` 可传运行时函数 `(ctx) => options` 做动态选项；`DownloadExcel` 需要 `fileName` 或函数请求返回 `{ blob, filename }`；`DropdownButton` 的 item 可以用 `arg?: unknown | (ctx) => unknown` 覆盖主参数。
+当前动作能力边界：`UploadButton` 支持基础文件选择、`maxSizeMB` 大小校验、`templates` 模板下载链接、`accept` / `multiple` 与一次 `uploadRequest`（暂无上传进度条 / 上传前轮询）；`BatchHandling` 是确认条数 + 一次请求（暂无分片进度弹窗）；`ModalForm` 支持 `text` / `select` / `number`，`select.options` 可传运行时函数 `(ctx) => options` 做动态选项；`DownloadExcel` 优先用 `fileName` / 返回的 `{ blob, filename }`，未提供时会读取 `Content-Disposition`；`DropdownButton` 的 item 可以用 `arg?: unknown | (ctx) => unknown` 覆盖主参数。动作通知优先使用 antd `<App>` 的 `message` 实例，脱离 App 时回退静态 API。
 
 需要强类型 `arg` / 结果时可以用 `defineAction<EffectButtonConfig<Result>>({...})` 与 `defineRequest<Arg, Result>((ctx) => ...)`，减少业务侧 `as`（示例见 `tests/consumer-types.tsx`）。
 
@@ -195,7 +195,7 @@ npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
 ```
 
-Demo 使用本地 mock transport（`src/demo/mock.ts`）。编辑器是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。
+Demo 使用本地 mock transport（`src/demo/mock.ts`）。编辑器是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
 
 ## 目录
 

@@ -1,9 +1,10 @@
-import { Button, Drawer, Modal, message } from 'antd';
+import { Button, Drawer, Modal } from 'antd';
 import type { FC } from 'react';
 import { useRef, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import type { PageRuntime } from '../../runtime/types';
 import ReportPage from '../ReportPage';
+import { useFeedback } from '../feedback';
 import { actionErrorText, runAction } from './shared';
 import type { ModalButtonConfig } from './types';
 
@@ -20,6 +21,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const nestedRuntimeRef = useRef<PageRuntime>(null);

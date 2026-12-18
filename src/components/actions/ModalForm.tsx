@@ -1,8 +1,9 @@
-import { Button, Form, Modal, message } from 'antd';
+import { Button, Form, Modal } from 'antd';
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { FormFields } from '../forms/FormFields';
+import { useFeedback } from '../feedback';
 import { actionErrorText, runAction } from './shared';
 import type { ModalFormConfig } from './types';
 
@@ -18,6 +19,7 @@ export const ModalForm: FC<ModalFormConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
   const [form] = Form.useForm();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);

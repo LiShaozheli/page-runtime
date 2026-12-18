@@ -1,8 +1,9 @@
-import { Button, Modal, message } from 'antd';
+import { Button, Modal } from 'antd';
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { actionErrorText, runAction } from './shared';
+import { useFeedback } from '../feedback';
 import type { BatchHandlingConfig } from './types';
 
 export const BatchHandling: FC<BatchHandlingConfig> = ({
@@ -14,6 +15,7 @@ export const BatchHandling: FC<BatchHandlingConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const count = ctx.selectedRows.length;

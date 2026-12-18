@@ -1,9 +1,10 @@
 import { DownOutlined } from '@ant-design/icons';
-import { Button, Dropdown, message } from 'antd';
+import { Button, Dropdown } from 'antd';
 import type { FC } from 'react';
 import { useActionContext } from '../../runtime/store';
 import type { ActionRequestContext } from '../../runtime/types';
 import { actionErrorText, downloadBlob, runAction } from './shared';
+import { useFeedback } from '../feedback';
 import type { DropdownButtonConfig } from './types';
 
 export const DropdownButton: FC<DropdownButtonConfig> = ({
@@ -12,6 +13,7 @@ export const DropdownButton: FC<DropdownButtonConfig> = ({
   items,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
 
   const onClick = async (key: string) => {
     const item = items.find((candidate) => candidate.key === key);

@@ -128,4 +128,32 @@ describe('executeRequest unified contract', () => {
     const httpError = await executeRequest({ url: '/api/secret' }, ctx);
     expect(httpError).toMatchObject({ ok: false, message: '没有权限' });
   });
+
+  it('attaches Content-Disposition filename to blob responses', async () => {
+    const blob = new Blob(['code,name\nL001,远山一号'], { type: 'text/csv' });
+    setRequestTransport(async () =>
+      ({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: {
+          get: (name: string) =>
+            name.toLowerCase() === 'content-disposition'
+              ? "attachment; filename*=UTF-8''%E5%8F%B0%E8%B4%A6%E5%90%8D%E5%8D%95.csv"
+              : null,
+        },
+        blob: async () => blob,
+      }) as unknown as Response,
+    );
+    const runtime = createPageRuntime();
+    const result = await executeRequest(
+      { url: '/api/export', method: 'GET', responseType: 'blob' },
+      createActionContext(runtime),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data).toBeInstanceOf(Blob);
+      expect((result.data as Blob & { filename?: string }).filename).toBe('台账名单.csv');
+    }
+  });
 });

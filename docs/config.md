@@ -24,6 +24,7 @@ type PageConfig = {
 | `dataSource` | 显式外部数据入口，用于嵌套 / 纯展示页面 |
 | `dataKey` | 从外部数据里切片的键 |
 | `pageStyle` / `tabProps` | 页面样式与 Tabs 透传 |
+| `transport` | 当前页面独立传输层；嵌套页面自动继承，不修改全局 transport |
 
 ## 请求
 
@@ -69,7 +70,7 @@ type RequestDescriptor = {
 | `ModalButton` | `text`、`page`（必填）、`shellType?: 'modal' \| 'drawer'`、`title?`、`request?`（确认时读取嵌套运行时最新 `dataSource` 作为 `arg`）、`width?`、`drawerWidth?`、`buttonType?` |
 | `DownloadExcel` | `request`（`responseType: 'blob'` 或函数返回 Blob）、`text?`、`fileName?`、`buttonType?` |
 | `DropdownButton` | `text`、`items: { key, label, request, arg?: unknown \| ((ctx) => unknown), action?: 'command' \| 'download', fileName?, refreshOnSuccess?, onSuccess? }[]`、`buttonType?` |
-| `UploadButton` | `uploadRequest`、`text?`、`title?`、`accept?`、`multiple?`、`buttonType?` |
+| `UploadButton` | `uploadRequest`、`text?`、`title?`、`accept?`、`multiple?`、`maxSizeMB?`、`templates?: { text, request, fileName? }[]`、`buttonType?` |
 | `BatchHandling` | `request`、`text?`、`title?`、`buttonType?`；使用 `ctx.selectedRows` 作为 `arg` |
 
 `buttonType` 取 antd Button 的 `type`；默认统一为 `link`。`onSuccess(result, ctx)` 只在成功后调用，其中 `ctx.arg` 是本次动作实际使用的值；`refreshOnSuccess` 默认 `false`。
@@ -84,6 +85,8 @@ const result = validatePageConfig(config, { serializableOnly: true });
 ```
 
 `serializableOnly` 拒绝函数、`undefined`、`symbol`、`bigint`、`NaN`、非普通对象与循环引用；`node.render`、`render`、`descriptions.value` 与函数式 `request` 属于运行时扩展，不能进入纯 JSON 配置。
+
+下载类请求：`responseType: 'blob'` 时，若响应带 `Content-Disposition`，`executeRequest` 会把解析出的文件名附加到返回 Blob 的 `filename` 属性上（作为 `DownloadExcel` / `DropdownButton` 未显式给 `fileName` 时的回退）。
 
 ## 轮询
 

@@ -1,6 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ReportPage, usePageState } from '../src/index';
+import {
+  ReportPage,
+  getRequestTransport,
+  setRequestTransport,
+  usePageState,
+} from '../src/index';
 
 function PollingProbe() {
   const data = usePageState((state) => state.pollingData);
@@ -61,5 +66,41 @@ describe('ReportPage error surface', () => {
       { timeout: 3000 },
     );
     expect(screen.getByTestId('polling-probe').textContent).toContain('"running":false');
+  });
+
+  it('uses a per-page transport without touching the global transport', async () => {
+    const previous = getRequestTransport();
+    const globalTransport = vi.fn(async () => {
+      throw new Error('global transport should not be used');
+    });
+    setRequestTransport(globalTransport);
+    const localTransport = vi.fn(
+      async (_url: string, _options?: unknown) =>
+        ({
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          headers: { get: () => 'application/json' },
+          text: async () => JSON.stringify({ rows: [{ id: 'local-row' }], totalCount: 1 }),
+        }) as unknown as Response,
+    );
+    try {
+      render(
+        <ReportPage
+          transport={localTransport}
+          page={{
+            name: 'isolated',
+            title: '独立传输层',
+            request: { url: '/api/local', method: 'GET' },
+            content: [{ type: 'divider' }],
+          }}
+        />,
+      );
+      await waitFor(() => expect(localTransport).toHaveBeenCalledTimes(1));
+      expect(globalTransport).not.toHaveBeenCalled();
+      expect(localTransport.mock.calls[0][0]).toBe('/api/local');
+    } finally {
+      setRequestTransport(previous);
+    }
   });
 });

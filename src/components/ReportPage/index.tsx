@@ -2,6 +2,7 @@ import { Breadcrumb, Tabs, Typography } from 'antd';
 import type { TabsProps } from 'antd';
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useState,
@@ -12,6 +13,7 @@ import {
   createPageRuntime,
   PageRuntimeProvider,
   sliceDataSource,
+  useOptionalPageRuntime,
 } from '../../runtime/store';
 import type { PageRuntime } from '../../runtime/types';
 import Report from '../Report';
@@ -28,7 +30,8 @@ function firstPageSize(page: PageConfig): number {
  * never read the parent store; the explicit dataSource prop is the only entry.
  */
 export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
-  function ReportPage({ title, page, dataSource, dataKey, tabProps, pageStyle }, ref) {
+  function ReportPage({ title, page, dataSource, dataKey, tabProps, pageStyle, transport }, ref) {
+    const parentRuntime = useOptionalPageRuntime();
     const pages = useMemo(
       () => (Array.isArray(page) ? page.filter(Boolean) : [page]),
       [page],
@@ -36,8 +39,11 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
     const [runtime] = useState(() =>
       createPageRuntime({
         pagination: { page: 0, pageSize: firstPageSize(pages[0]) },
-      }),
+      }, { transport: transport ?? parentRuntime?.transport }),
     );
+    useEffect(() => {
+      runtime.transport = transport ?? parentRuntime?.transport;
+    }, [runtime, transport, parentRuntime]);
     useImperativeHandle(ref, () => runtime, [runtime]);
 
     const activeTabKey = useStore(runtime.store, (state) => state.activeTabKey);

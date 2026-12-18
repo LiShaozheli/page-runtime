@@ -116,6 +116,14 @@ export type UploadButtonConfig = ActionBehavior & {
   buttonType?: ButtonProps['type'];
   accept?: string[];
   multiple?: boolean;
+  /** Reject files larger than this size (MB). */
+  maxSizeMB?: number;
+  /** Optional template download links shown inside the upload modal. */
+  templates?: {
+    text: string;
+    request: ActionRequest;
+    fileName?: string;
+  }[];
   uploadRequest: ActionRequest;
 };
 

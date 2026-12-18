@@ -24,6 +24,7 @@
 - 轮询结果 / 运行状态进入可订阅的 `PageState.pollingData` / `pollingRunning`；页面隐藏时暂停，恢复可见时补一次。
 - 编辑器增加常见属性结构化表单、撤销/重做、上移/下移/删除节点、添加分隔线 / 列 / 动作、动作后插入；`ModalForm` 的 `options` 支持运行时动态解析；`DropdownButton` item 支持 `arg` 覆盖；新增 `defineAction` / `defineRequest` 类型辅助；新增 Ajv Draft 2020-12 Schema 验证测试。
 - 修复 antd 6 `Alert` 的 `message` → `title` 弃用提示。
+- 补充加固：`ReportPage.transport` 页面级传输层（嵌套继承，编辑器预览多实例隔离，不再改全局 transport）；`executeRequest` blob 响应附带 `Content-Disposition` 解析出的 `filename`，`DownloadExcel` / `DropdownButton` 作为文件名回退；`UploadButton` 增加 `maxSizeMB` 与 `templates` 模板下载；动作通知优先使用 antd `<App>` 的 `message` 实例（脱离 App 回退静态 API）。
 
 ### Changed / Removed
 

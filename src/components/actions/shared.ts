@@ -13,7 +13,9 @@ export async function runAction<T = unknown>(
   behavior: Pick<ActionBehavior<T>, 'refreshOnSuccess' | 'onSuccess'> = {},
 ): Promise<RequestResult<T>> {
   const effectiveCtx: ActionRequestContext = { ...ctx, arg };
-  const result = await executeRequest<T>(request, effectiveCtx);
+  const result = await executeRequest<T>(request, effectiveCtx, {
+    transport: ctx.runtime.transport,
+  });
   if (!result.ok) return result;
   await behavior.onSuccess?.(result, effectiveCtx);
   if (behavior.refreshOnSuccess) await effectiveCtx.refresh();
@@ -33,6 +35,8 @@ export function downloadBlob(
   let inferredName = 'download';
   if (data instanceof Blob) {
     blob = data;
+    const attached = (data as { filename?: unknown }).filename;
+    if (typeof attached === 'string' && attached) inferredName = attached;
   } else if (
     typeof data === 'object' &&
     data !== null &&

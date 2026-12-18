@@ -12,6 +12,7 @@ import type {
   PageStateSelector,
   RefreshOptions,
   RequestResult,
+  RequestTransport,
 } from './types';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -217,6 +218,7 @@ function errorText(result: Extract<RequestResult, { ok: false }>): string {
 
 export function createPageRuntime(
   initial?: Partial<PageState>,
+  options?: { transport?: RequestTransport },
 ): PageRuntime {
   const store = createStore<PageState>()(() => createInitialState(initial));
   let controller: PageController | null = null;
@@ -322,7 +324,7 @@ export function createPageRuntime(
     const result = await executeRequest(
       activeController.request,
       createActionContext(runtime, { arg: requestArg }),
-      { signal: abort.signal },
+      { signal: abort.signal, transport: runtime.transport },
     );
     if (sequence !== fetchSequence || abort.signal.aborted) return;
     if (pageAbort === abort) pageAbort = null;
@@ -357,7 +359,7 @@ export function createPageRuntime(
         executeRequest(
           request,
           createActionContext(runtime, { arg: store.getState().formData }),
-          { signal: abort.signal },
+          { signal: abort.signal, transport: runtime.transport },
         ),
       ),
     );
@@ -432,6 +434,7 @@ export function createPageRuntime(
   const runtime: PageRuntime = {
     store,
     actions,
+    transport: options?.transport,
     handles: {
       searchFormRef: { current: undefined },
       registerTableApi(key, api) {

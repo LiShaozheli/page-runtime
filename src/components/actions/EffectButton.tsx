@@ -1,8 +1,9 @@
-import { Button, Popconfirm, message } from 'antd';
+import { Button, Popconfirm } from 'antd';
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { actionErrorText, runAction } from './shared';
+import { useFeedback } from '../feedback';
 import type { EffectButtonConfig } from './types';
 
 export const EffectButton: FC<EffectButtonConfig> = ({
@@ -15,6 +16,7 @@ export const EffectButton: FC<EffectButtonConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
   const [loading, setLoading] = useState(false);
 
   const run = async () => {

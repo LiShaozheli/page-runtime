@@ -1,8 +1,9 @@
-import { Button, message } from 'antd';
+import { Button } from 'antd';
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { actionErrorText, downloadBlob, runAction } from './shared';
+import { useFeedback } from '../feedback';
 import type { DownloadExcelConfig } from './types';
 
 export const DownloadExcel: FC<DownloadExcelConfig> = ({
@@ -14,6 +15,7 @@ export const DownloadExcel: FC<DownloadExcelConfig> = ({
   onSuccess,
 }) => {
   const ctx = useActionContext();
+  const message = useFeedback();
   const [loading, setLoading] = useState(false);
 
   const run = async () => {
