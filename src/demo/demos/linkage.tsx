@@ -251,16 +251,21 @@ const page: PageConfig = {
       tableKey: 'linkage-table',
       dataKey: 'rows',
       pagination: false,
+      onCellChangeRequest: {
+        url: '/api/linkage/cell-change',
+        method: 'POST',
+        body: (ctx: ActionRequestContext) => ctx.arg,
+      },
       columns: [
         { dataIndex: 'clientNum', title: '客户号', width: 100 },
         { dataIndex: 'clientName', title: '客户名称' },
         {
           dataIndex: 'riskLevel',
           title: '风险等级',
-          width: 100,
-          render: (value) => <Tag color="blue">{String(value ?? '')}</Tag>,
+          width: 120,
+          valueEnum: { R1: 'R1 低风险', R2: 'R2 中风险', R3: 'R3 高风险' },
         },
-        { dataIndex: 'remark', title: '备注' },
+        { dataIndex: 'remark', title: '备注', editable: true, valueType: 'text', required: true },
         {
           dataIndex: '__actions',
           title: '操作',

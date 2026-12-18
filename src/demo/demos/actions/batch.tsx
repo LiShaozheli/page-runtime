@@ -45,6 +45,26 @@ const page: PageConfig = {
           },
         },
         {
+          type: 'BatchHandling',
+          text: '批量归档（进度轮询）',
+          modalTitle: '批量归档 · 进度轮询',
+          questionsTitle: (rows) => `确认处理选中的 ${rows.length} 条数据？`,
+          request: {
+            url: '/api/demo/batch-start',
+            method: 'POST',
+            body: (ctx: ActionRequestContext) => ctx.selectedRows,
+          },
+          polling: {
+            request: { url: '/api/demo/batch-progress', method: 'GET' },
+            intervalMs: 350,
+          },
+          refreshOnSuccess: true,
+          onSuccess: (result) => {
+            const data = result.data as { success?: number; total?: number };
+            message.success(`进度任务完成：${data.success ?? 0}/${data.total ?? 0} 条`);
+          },
+        },
+        {
           type: 'EffectButton',
           text: '查看勾选数量',
           request: async (ctx) => ({

@@ -13,10 +13,18 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   page,
   shellType = 'modal',
   title,
+  modalTitle,
   buttonType = 'link',
   request,
   width = 720,
   drawerWidth = 720,
+  buttonProps,
+  modalProps,
+  pageStyle,
+  tabProps,
+  dataSource: explicitDataSource,
+  beforeOpen,
+  onFinish,
   refreshOnSuccess = false,
   onSuccess,
 }) => {
@@ -24,14 +32,33 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   const message = useFeedback();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [nestedSource, setNestedSource] = useState<unknown>(
+    explicitDataSource ?? ctx.record ?? ctx.dataSource,
+  );
   const nestedRuntimeRef = useRef<PageRuntime>(null);
 
   const close = () => setOpen(false);
-  const nestedDataSource = ctx.record ?? ctx.dataSource;
+  const nestedDataSource = nestedSource;
+  const displayTitle = modalTitle ?? title ?? text;
+
+  const show = async () => {
+    let nextSource = explicitDataSource ?? ctx.record ?? ctx.dataSource;
+    if (beforeOpen) {
+      const decision = await beforeOpen(ctx);
+      if (decision === false) return;
+      if (typeof decision === 'object' && decision !== null) {
+        if (!decision.open) return;
+        if ('data' in decision) nextSource = decision.data;
+      }
+    }
+    setNestedSource(nextSource);
+    setOpen(true);
+  };
 
   const confirm = async () => {
     if (!request) {
       close();
+      await onFinish?.();
       return;
     }
     setLoading(true);
@@ -47,30 +74,41 @@ export const ModalButton: FC<ModalButtonConfig> = ({
       return;
     }
     close();
+    await onFinish?.();
   };
-
-  const content = (
-    <ReportPage ref={nestedRuntimeRef} page={page} dataSource={nestedDataSource} />
-  );
 
   return (
     <>
-      <Button type={buttonType} onClick={() => setOpen(true)}>
+      <Button
+        {...buttonProps}
+        type={buttonType}
+        onClick={() => {
+          void show();
+        }}
+      >
         {text}
       </Button>
       {shellType === 'drawer' ? (
         <Drawer
-          title={title ?? text}
+          {...(modalProps as Record<string, unknown> | undefined)}
+          title={displayTitle}
           open={open}
           width={drawerWidth}
           onClose={close}
           destroyOnHidden
         >
-          {content}
+          <ReportPage
+            ref={nestedRuntimeRef}
+            page={page}
+            dataSource={nestedDataSource}
+            pageStyle={pageStyle}
+            tabProps={tabProps}
+          />
         </Drawer>
       ) : (
         <Modal
-          title={title ?? text}
+          {...(modalProps as Record<string, unknown> | undefined)}
+          title={displayTitle}
           open={open}
           width={width}
           confirmLoading={loading}
@@ -81,7 +119,13 @@ export const ModalButton: FC<ModalButtonConfig> = ({
           footer={request ? undefined : <Button onClick={close}>关闭</Button>}
           destroyOnHidden
         >
-          {content}
+          <ReportPage
+            ref={nestedRuntimeRef}
+            page={page}
+            dataSource={nestedDataSource}
+            pageStyle={pageStyle}
+            tabProps={tabProps}
+          />
         </Modal>
       )}
     </>

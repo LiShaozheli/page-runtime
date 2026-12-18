@@ -1,13 +1,14 @@
 import { UploadOutlined } from '@ant-design/icons';
 import { BetaSchemaForm } from '@ant-design/pro-components/form';
 import type { ProFormInstance } from '@ant-design/pro-components/form';
-import { Button, Modal, Upload } from 'antd';
+import { Button, Modal, Progress, Upload } from 'antd';
 import type { UploadFile } from 'antd';
 import type { FC } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { useFeedback } from '../feedback';
 import { useProFormColumns } from '../forms/formSchema';
+import { executeRequest } from '../../runtime/request';
 import { actionErrorText, downloadBlob, runAction } from './shared';
 import type { UploadButtonConfig } from './types';
 
@@ -16,6 +17,22 @@ type TemplateEntry = {
   fileName?: string;
   request: UploadButtonConfig['uploadRequest'];
 };
+
+type UploadProgressInfo = {
+  total?: number;
+  success?: number;
+  fail?: number;
+  status?: string;
+  errors?: unknown[];
+};
+
+function unwrapUploadProgress(data: unknown): UploadProgressInfo {
+  if (data && typeof data === 'object' && 'data' in data) {
+    const nested = (data as { data?: unknown }).data;
+    if (nested && typeof nested === 'object') return nested as UploadProgressInfo;
+  }
+  return (data && typeof data === 'object' ? data : {}) as UploadProgressInfo;
+}
 
 export const UploadButton: FC<UploadButtonConfig> = ({
   text = '导入文件',
@@ -34,6 +51,10 @@ export const UploadButton: FC<UploadButtonConfig> = ({
   schemaForm,
   confirmBeforeUpload = false,
   confirmTitle,
+  confirmRequest,
+  confirmRequestTitle,
+  confirmWidth,
+  polling,
   showInfoBox = false,
   trigger = false,
   buttonProps,
@@ -49,6 +70,10 @@ export const UploadButton: FC<UploadButtonConfig> = ({
   const [loading, setLoading] = useState(false);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [infoResult, setInfoResult] = useState<unknown>();
+  const [phase, setPhase] = useState<'confirm' | 'polling' | 'done'>('confirm');
+  const [progress, setProgress] = useState<UploadProgressInfo | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stoppedRef = useRef(false);
   const formRef = useRef<ProFormInstance>(undefined);
   const allowed = accept ?? mimeTypes ?? [];
   const isMultiple = multiple || (maxCount !== undefined && maxCount > 1);
@@ -61,6 +86,33 @@ export const UploadButton: FC<UploadButtonConfig> = ({
       formRef.current?.setFieldsValue(schemaForm.value);
     }
   }, [open, schemaForm?.value]);
+
+  useEffect(
+    () => () => {
+      stoppedRef.current = true;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    },
+    [],
+  );
+
+  const stopPolling = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const closeModal = () => {
+    stopPolling();
+    stoppedRef.current = true;
+    setOpen(false);
+    setLoading(false);
+    setPhase('confirm');
+    setProgress(null);
+  };
 
   const allTemplates: TemplateEntry[] = [
     ...templates.map((item) => ({
@@ -146,23 +198,129 @@ export const UploadButton: FC<UploadButtonConfig> = ({
       : isMultiple
         ? files
         : file;
-    setLoading(true);
-    const result = await runAction(uploadRequest, ctx, arg, {
-      refreshOnSuccess,
-      onSuccess,
-    });
-    setLoading(false);
-    if (!result.ok) {
-      setInfoResult(result.error ?? result.message);
-      message.error(actionErrorText(result));
+    if (confirmRequest) {
+      const confirmResult = await runAction(confirmRequest, ctx, {
+        file,
+        files,
+        fieldsValue,
+        ...(fieldsValue ?? {}),
+      });
+      if (!confirmResult.ok) {
+        message.error(actionErrorText(confirmResult));
+        return;
+      }
+      const payload = confirmResult.data as
+        | { data?: React.ReactNode; disabled?: boolean }
+        | React.ReactNode;
+      let content: React.ReactNode;
+      let disabled = false;
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        !Array.isArray(payload) &&
+        ('data' in payload || 'disabled' in payload)
+      ) {
+        const wrapped = payload as { data?: React.ReactNode; disabled?: boolean };
+        content = wrapped.data;
+        disabled = Boolean(wrapped.disabled);
+      } else {
+        content = payload as React.ReactNode;
+      }
+      const confirmed = await new Promise<boolean>((resolve) => {
+        confirmModal.confirm({
+          title: confirmRequestTitle ?? '请确认上传文件',
+          content,
+          width: confirmWidth,
+          okText: '确认',
+          cancelText: '取消',
+          okButtonProps: { disabled },
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        });
+      });
+      if (!confirmed) return;
+    }
+
+    const effectiveCtx = { ...ctx, arg };
+    if (!polling) {
+      setLoading(true);
+      const result = await runAction(uploadRequest, ctx, arg, {
+        refreshOnSuccess,
+        onSuccess,
+      });
+      setLoading(false);
+      if (!result.ok) {
+        setInfoResult(result.error ?? result.message);
+        message.error(actionErrorText(result));
+        return;
+      }
+      setOpen(false);
+      setFileList([]);
+      setInfoResult(undefined);
       return;
     }
-    setOpen(false);
-    setFileList([]);
-    setInfoResult(undefined);
+
+    setLoading(true);
+    const uploadResult = await runAction(uploadRequest, ctx, arg, {});
+    setLoading(false);
+    if (!uploadResult.ok) {
+      setInfoResult(uploadResult.error ?? uploadResult.message);
+      message.error(actionErrorText(uploadResult));
+      return;
+    }
+    stoppedRef.current = false;
+    setPhase('polling');
+    setProgress({ total: 0, success: 0, fail: 0, status: 'SENDING' });
+    let finished = false;
+    let consecutiveErrors = 0;
+    const pollOnce = async (): Promise<void> => {
+      if (stoppedRef.current) return;
+      const result = await executeRequest(polling.request, effectiveCtx, {
+        transport: ctx.runtime.transport,
+      });
+      if (stoppedRef.current) return;
+      if (!result.ok) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 3) {
+          stopPolling();
+          setPhase('confirm');
+          message.error(actionErrorText(result));
+        }
+        return;
+      }
+      consecutiveErrors = 0;
+      const info = unwrapUploadProgress(result.data);
+      const total = Number(info.total ?? 0);
+      const success = Number(info.success ?? 0);
+      const fail = Number(info.fail ?? 0);
+      setProgress({ ...info, total, success, fail });
+      polling.onData?.(result.data, effectiveCtx);
+      const done =
+        info.status === 'SUCCESS' ||
+        info.status === 'FAILED' ||
+        (total > 0 && success + fail >= total);
+      if (!done) return;
+      finished = true;
+      stopPolling();
+      setPhase('done');
+      await onSuccess?.(
+        { ok: true, data: result.data } as never,
+        effectiveCtx,
+      );
+      if (refreshOnSuccess) await effectiveCtx.refresh();
+    };
+    await pollOnce();
+    if (!stoppedRef.current && !finished) {
+      timerRef.current = setInterval(() => {
+        void pollOnce();
+      }, polling.intervalMs ?? 800);
+    }
   };
 
   const openModal = () => {
+    stoppedRef.current = false;
+    setPhase('confirm');
+    setProgress(null);
     setFileList([]);
     setInfoResult(undefined);
     setOpen(true);
@@ -218,9 +376,20 @@ export const UploadButton: FC<UploadButtonConfig> = ({
         title={title ?? modalTitle ?? '导入文件'}
         open={open}
         confirmLoading={loading}
-        onOk={submit}
-        onCancel={() => setOpen(false)}
-        okText="上传"
+        okButtonProps={{ disabled: phase === 'polling' }}
+        onOk={() => {
+          if (phase === 'done') {
+            setOpen(false);
+            setFileList([]);
+            setInfoResult(undefined);
+            setPhase('confirm');
+            setProgress(null);
+          } else {
+            void submit();
+          }
+        }}
+        onCancel={closeModal}
+        okText={phase === 'done' ? '完成' : '上传'}
         cancelText="取消"
         width={modalWidth}
         destroyOnHidden
@@ -275,6 +444,39 @@ export const UploadButton: FC<UploadButtonConfig> = ({
         >
           <Button icon={<UploadOutlined />}>{uploadTitle}</Button>
         </Upload>
+        {phase !== 'confirm' ? (
+          <div data-testid="upload-progress" style={{ marginTop: 12 }}>
+            <Progress
+              percent={
+                progress && progress.total
+                  ? Math.min(
+                      100,
+                      Math.round(
+                        (((progress.success ?? 0) + (progress.fail ?? 0)) /
+                          progress.total) *
+                          100,
+                      ),
+                    )
+                  : 0
+              }
+              status={progress?.status === 'FAILED' ? 'exception' : undefined}
+            />
+            <p style={{ margin: '6px 0' }}>
+              上传任务：成功 {progress?.success ?? 0} / 失败 {progress?.fail ?? 0} / 共{' '}
+              {progress?.total ?? 0} 条
+            </p>
+            {progress?.errors?.length ? (
+              <div style={{ maxHeight: 100, overflowY: 'auto', background: '#F0F2F5', padding: '4px 11px' }}>
+                {progress.errors.map((error, index) => (
+                  <p key={index} style={{ margin: 0 }}>
+                    {index + 1}. {typeof error === 'string' ? error : JSON.stringify(error)}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            {phase === 'done' ? <p data-testid="upload-done">上传任务完成</p> : null}
+          </div>
+        ) : null}
         {resultPreview}
       </Modal>
     </>

@@ -65,7 +65,7 @@ const tablePage: PageConfig = {
           render: (value) =>
             value === 'open' ? <Tag color="processing">运作中</Tag> : <Tag>已结束</Tag>,
         },
-        { dataIndex: 'score', title: '评分', width: 80, align: 'right' },
+        { dataIndex: 'score', title: '评分', width: 80, align: 'right', format: 'N2' },
         {
           dataIndex: '__actions',
           title: '操作',

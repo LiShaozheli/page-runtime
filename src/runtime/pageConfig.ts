@@ -69,10 +69,32 @@ export type ColumnConfig<Row = Record<string, unknown>> = {
   title: ReactNode;
   width?: number;
   align?: 'left' | 'center' | 'right';
+  /** Old AgTable: enum labels for display/filter/select editor (object, Map or options array). */
+  valueEnum?: unknown;
+  /** Old AgTable format: date / time / dateTime / N / N2 / N4 / N6 / N2% / N%100 / NK2CNY ... */
+  format?: string;
+  /** Async enum/options loader for display and select editing. */
+  request?: ActionRequest;
+  optionRequest?: ActionRequest;
+  /** Editable cell (old AgTable feature). */
+  editable?:
+    | boolean
+    | ((ctx: { data: Row; value: unknown }) => boolean);
+  valueType?: 'text' | 'select' | 'number' | 'date';
+  required?: boolean;
+  fieldProps?: Record<string, unknown>;
   /** Code escape hatch for custom cell rendering. */
   render?: (
     value: unknown,
-    ctx: { record: Row; rowIndex: number },
+    ctx: {
+      record: Row;
+      rowIndex: number;
+      /** Old AgTable compat fields. */
+      data: Row;
+      formatValue: string;
+      datas: unknown[];
+      onFinish: () => void;
+    },
   ) => ReactNode;
   /** In-cell actions rendered through the single ActionRenderer. */
   actions?: ActionConfig[];
@@ -113,6 +135,8 @@ export type AgTableConfig = {
   selectable?: boolean;
   height?: number;
   className?: string;
+  /** Old AgTable: called when an editable cell commits a new value. */
+  onCellChangeRequest?: ActionRequest;
 };
 
 export type RowComponentsConfig = {

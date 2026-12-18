@@ -35,6 +35,20 @@ async function uploadFileWithForm(ctx: ActionRequestContext) {
   );
 }
 
+async function uploadFileWithPolling(ctx: ActionRequestContext) {
+  const arg = ctx.arg as File | File[] | undefined;
+  const file = Array.isArray(arg) ? arg[0] : arg;
+  if (!file) {
+    return { ok: false as const, error: null, message: '请先选择文件' };
+  }
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  return executeRequest<{ uploaded: boolean; name: string; size: number; taskId: string }>(
+    { url: '/api/demo/upload-start', method: 'POST', body: formData },
+    ctx,
+  );
+}
+
 const page: PageConfig = {
   name: 'upload-demo',
   title: '文件上传 UploadButton',
@@ -87,10 +101,31 @@ const page: PageConfig = {
               },
             ],
           },
+          confirmRequest: {
+            url: '/api/demo/upload-confirm',
+            method: 'POST',
+            body: (ctx: ActionRequestContext) => ctx.arg,
+          },
+          confirmRequestTitle: '上传前二次确认',
           uploadRequest: uploadFileWithForm,
           onSuccess: (result) => {
             const data = result.data as { name?: string; batchName?: string };
             message.success(`上传成功（带表单）：${data.name ?? ''} / ${data.batchName ?? ''}`);
+          },
+        },
+        {
+          type: 'UploadButton',
+          text: '上传并轮询进度',
+          title: '上传文件（进度轮询）',
+          accept: ['csv', 'txt'],
+          uploadRequest: uploadFileWithPolling,
+          polling: {
+            request: { url: '/api/demo/upload-progress', method: 'GET' },
+            intervalMs: 300,
+          },
+          onSuccess: (result) => {
+            const data = result.data as { success?: number; total?: number };
+            message.success(`上传任务完成：${data.success ?? 0}/${data.total ?? 0}`);
           },
         },
       ],

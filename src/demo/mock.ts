@@ -57,6 +57,21 @@ let batchRows: DemoTableRow[] = demoTableSeed
   .slice(0, 5)
   .map((row) => ({ ...row, status: 'open' as const }));
 let pollTick = 0;
+let pendingBatchIds: string[] = [];
+let batchProgress = {
+  total: 0,
+  success: 0,
+  fail: 0,
+  status: 'SUCCESS',
+  errors: [] as string[],
+};
+let uploadProgress = {
+  total: 0,
+  success: 0,
+  fail: 0,
+  status: 'SUCCESS',
+  errors: [] as string[],
+};
 
 type LinkageParty = { partyCode: string; partyName: string };
 const linkageParties: LinkageParty[] = [
@@ -302,6 +317,50 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
     return json({ uploaded: true, name: 'unknown', size: 0 });
   }
 
+  if (path === '/api/demo/upload-start' && method === 'POST') {
+    const file = body instanceof FormData ? body.get('file') : null;
+    const upload = file && typeof file === 'object' && 'name' in file
+      ? (file as File)
+      : null;
+    uploadProgress = {
+      total: 3,
+      success: 0,
+      fail: 0,
+      status: 'SENDING',
+      errors: [],
+    };
+    return json({
+      uploaded: true,
+      name: upload?.name ?? 'unknown',
+      size: upload?.size ?? 0,
+      taskId: 'upload-task-1',
+    });
+  }
+
+  if (path === '/api/demo/upload-progress' && method === 'GET') {
+    if (uploadProgress.status === 'SENDING') {
+      uploadProgress = {
+        ...uploadProgress,
+        success: Math.min(uploadProgress.total, uploadProgress.success + 1),
+      };
+      if (uploadProgress.success >= uploadProgress.total) {
+        uploadProgress.status = 'SUCCESS';
+      }
+    }
+    return json({ ...uploadProgress });
+  }
+
+  if (path === '/api/demo/upload-confirm' && method === 'POST') {
+    const batchName =
+      body && typeof body === 'object'
+        ? (body as { batchName?: unknown }).batchName
+        : undefined;
+    return json({
+      data: `确认导入批次 ${String(batchName ?? '（未命名）')}？`,
+      disabled: false,
+    });
+  }
+
   if (path === '/api/demo/batch-rows' && method === 'GET') {
     const keyword = (parsed.searchParams.get('keyword') || '').trim().toLowerCase();
     const filtered = batchRows.filter(
@@ -320,6 +379,39 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
       ids.includes(row.id) ? { ...row, status: 'closed' as const } : row,
     );
     return json({ archived: ids.length, ids });
+  }
+
+  if (path === '/api/demo/batch-start' && method === 'POST') {
+    const ids = Array.isArray(body)
+      ? body.map((row) => String((row as DemoTableRow)?.id))
+      : [];
+    pendingBatchIds = ids;
+    batchProgress = {
+      total: ids.length,
+      success: 0,
+      fail: 0,
+      status: ids.length ? 'SENDING' : 'SUCCESS',
+      errors: [],
+    };
+    return json({ taskId: 'demo-batch-task', total: ids.length });
+  }
+
+  if (path === '/api/demo/batch-progress' && method === 'GET') {
+    if (batchProgress.status === 'SENDING') {
+      batchProgress = {
+        ...batchProgress,
+        success: Math.min(batchProgress.total, batchProgress.success + 1),
+      };
+      if (batchProgress.success >= batchProgress.total) {
+        batchProgress.status = 'SUCCESS';
+        batchRows = batchRows.map((row) =>
+          pendingBatchIds.includes(row.id)
+            ? { ...row, status: 'closed' as const }
+            : row,
+        );
+      }
+    }
+    return json({ ...batchProgress });
   }
 
   if (path === '/api/demo/poll' && method === 'GET') {
@@ -366,6 +458,24 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
 
   if (path === '/api/linkage/risk' && method === 'POST') {
     return json({ received: body, saved: true });
+  }
+
+  if (path === '/api/linkage/cell-change' && method === 'POST') {
+    const payload = (body ?? {}) as {
+      data?: { clientNum?: string };
+      field?: string;
+      newValue?: unknown;
+    };
+    const clientNum = payload.data?.clientNum;
+    const field = payload.field;
+    if (clientNum && field) {
+      linkageRows = linkageRows.map((row) =>
+        row.clientNum === clientNum
+          ? { ...row, [field]: String(payload.newValue ?? '') }
+          : row,
+      );
+    }
+    return json({ updated: true, received: payload });
   }
 
   if (path === '/api/linkage/export' && method === 'GET') {

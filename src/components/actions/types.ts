@@ -1,5 +1,5 @@
 import type { ButtonProps, ModalProps } from 'antd';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type {
   FormColumnConfig,
   ModalValuesChangeHandler,
@@ -105,10 +105,28 @@ export type ModalButtonConfig = ActionBehavior & {
   page: PageConfig | PageConfig[];
   shellType?: 'modal' | 'drawer';
   title?: ReactNode;
+  /** Old prop alias for title. */
+  modalTitle?: ReactNode;
   buttonType?: ButtonProps['type'];
   request?: ActionRequest;
   width?: number;
   drawerWidth?: number;
+  buttonProps?: Omit<ButtonProps, 'onClick' | 'type' | 'loading'>;
+  modalProps?: Record<string, unknown>;
+  pageStyle?: CSSProperties;
+  tabProps?: Record<string, unknown>;
+  /** Explicit nested data source; defaults to ctx.record ?? ctx.dataSource. */
+  dataSource?: unknown;
+  /** Before opening: return false / { open:false } to cancel, or { open:true, data } to override data. */
+  beforeOpen?: (
+    ctx: ActionRequestContext,
+  ) =>
+    | boolean
+    | { open: boolean; data?: unknown }
+    | void
+    | Promise<boolean | { open: boolean; data?: unknown } | void>;
+  /** Legacy success/close hook. */
+  onFinish?: () => void | Promise<void>;
 };
 
 export type DownloadExcelConfig = ActionBehavior & {
@@ -194,6 +212,16 @@ export type UploadButtonConfig = ActionBehavior & {
   /** Confirm before upload (old feature). */
   confirmBeforeUpload?: boolean;
   confirmTitle?: ReactNode;
+  /** Old feature: async secondary confirmation request; data may be { data: ReactNode, disabled?: boolean }. */
+  confirmRequest?: ActionRequest;
+  confirmRequestTitle?: ReactNode;
+  confirmWidth?: number;
+  /** Old feature: poll a task after uploadRequest succeeds and show progress in the modal. */
+  polling?: {
+    request: ActionRequest;
+    intervalMs?: number;
+    onData?: (data: unknown, ctx: ActionRequestContext) => void;
+  };
   /** Old aliases for accept/limit. */
   mimeTypes?: string[];
   maxCount?: number;
@@ -211,8 +239,20 @@ export type BatchHandlingConfig = ActionBehavior & {
   type: 'BatchHandling';
   text?: ReactNode;
   title?: string;
+  modalTitle?: string;
   request: ActionRequest;
   buttonType?: ButtonProps['type'];
+  /** Question shown in the initial confirm modal (string or render function). */
+  questionsTitle?: ReactNode | ((rows: unknown[]) => ReactNode);
+  /** Optional pre-check request; when its data is a non-empty array, show warnings before proceeding. */
+  validate?: ActionRequest;
+  /** Optional progress polling after the start request succeeds. */
+  polling?: {
+    request: ActionRequest;
+    intervalMs?: number;
+    onData?: (data: unknown, ctx: ActionRequestContext) => void;
+  };
+  onFinish?: () => void | Promise<void>;
 };
 
 export type ActionConfig =

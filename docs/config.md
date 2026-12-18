@@ -49,7 +49,7 @@ type RequestDescriptor = {
 | type | 配置 |
 |---|---|
 | `form` | `{ columns: FormColumnConfig[], submitText?, resetText?, collapsible?, defaultCollapsed?, defaultExtend?, onValuesChange?, formProps?, style? }` |
-| `table` | `{ columns: ColumnConfig[], tableKey?, dataKey?, rowKey?, title?, pagination?, defaultPageSize?, selectable?, height?, className? }` |
+| `table` | `{ columns: ColumnConfig[], tableKey?, dataKey?, rowKey?, title?, pagination?, defaultPageSize?, selectable?, height?, className?, onCellChangeRequest? }` |
 | `rowComponents` | `{ left?: ActionConfig[], right?: ActionConfig[], style? }` |
 | `gridLayout` | `{ gutter?, columns: { span?, dataKey?, page: PageConfig }[] }` |
 | `newCollapse` | `{ dataKey?, panels: { key?, title, defaultOpen?, dataKey?, page: PageConfig \| PageConfig[] }[] }` |
@@ -62,7 +62,7 @@ type RequestDescriptor = {
 - 0.3 简写 `FormFieldConfig`：`name`、`label`、`valueType?: 'text' | 'select' | 'number'`、`options?: FormFieldOption[] | ((ctx) => FormFieldOption[] | Promise<FormFieldOption[]>)`（函数会在挂载及 `ctx.formData` / `ctx.listData` 变化时重新解析）、`placeholder?`、`required?`、`initialValue?`。
 - 完整 ProForm schema 直接写 `ProFormColumnsType`（`dataIndex`、`title`、`valueType`、`valueEnum: (datas) => Map/对象`、`fieldProps: (form) => props`、`formItemProps: (form) => props`、字段 `request`、`dependencies` 等）；`datas` 默认传 `ctx.listData`，字段 `request` 支持原生函数、新 `ActionRequest` descriptor 或旧 `{ url, requestPreProcess, requestPostProcess }` 对象。`SearchForm.onValuesChange(changed, values, formRef, ctx)`、`ModalForm.onValuesChange(changed, values, formRef, datas, ctx)`、`ModalForm.setInitialValues(values, ctx)` 可驱动 `formRef.current.setFieldsValue(...)` 做字段联动。
 
-`ColumnConfig`：`dataIndex`、`title`、`width?`、`align?`、`render?(value, { record, rowIndex })`、`actions?: ActionConfig[]`；兼容旧表格编辑列 `cellRenderer: 'BetaSchemaForm'` + `cellRendererParams(ctx) => BetaSchemaForm props`，其中 `ctx` 提供 `data / record / onFinish / refresh / datas / ctx / context.onFinish / gridApi`（回调成功后调用 `onFinish` 刷新页面）。
+`ColumnConfig`：`dataIndex`、`title`、`width?`、`align?`、`render?(value, ctx)`、`actions?: ActionConfig[]`；兼容旧表格能力：`valueEnum`（对象 / Map / options 数组）、`format`（`date` / `time` / `dateTime` / `N` / `N2` / `N4` / `N6` / `N2%` / `N%100` / `N2%100` / `N4%100` / `N6%100` / `N2￥` / `N4￥` / `N6￥` / `NK2CNY` / `NK4CNY` / `NK6CNY` / `NK2` / `NK4` / `NK6`）、`request` / `optionRequest` 异步枚举、`editable?: boolean | (({ data, value }) => boolean)` + `valueType?: 'text' | 'select' | 'number' | 'date'` + `required?` / `fieldProps?` 行内编辑；`onCellChangeRequest` 收到 `ctx.arg = { data, field, newValue, oldValue }`，成功后刷新页面。`render` 的第二个参数含 `record, rowIndex, data, formatValue, datas, onFinish`。旧表格列 `cellRenderer: 'BetaSchemaForm'` + `cellRendererParams(ctx) => BetaSchemaForm props` 仍支持，`ctx` 提供 `data / record / onFinish / refresh / datas / ctx / context.onFinish / gridApi`。
 
 ## 动作
 
@@ -70,11 +70,11 @@ type RequestDescriptor = {
 |---|---|
 | `EffectButton` | `request`、`text?`、`buttonType?`（默认 `link`）、`confirm?`、`confirmText?`、`danger?`、`buttonProps?`、`disabled?: boolean \| ((ctx) => boolean)` |
 | `ModalForm` | `columns: FormColumnConfig[]`、`request`、`text?`、`title?` / `modalTitle?`、`initialValues?`、`setInitialValues?`、`onValuesChange?`、`datas?`、`disabled?`、`modalProps?`、`buttonProps?`、`formProps?`、`onFinish?`、`width?`、`buttonType?` |
-| `ModalButton` | `text`、`page`（必填）、`shellType?: 'modal' \| 'drawer'`、`title?`、`request?`（确认时读取嵌套运行时最新 `dataSource` 作为 `arg`）、`width?`、`drawerWidth?`、`buttonType?` |
+| `ModalButton` | `text`、`page`（必填）、`shellType?: 'modal' \| 'drawer'`、`title?` / `modalTitle?`、`request?`（确认时读取嵌套运行时最新 `dataSource` 作为 `arg`）、`beforeOpen?: (ctx) => boolean \| { open, data? }`、`dataSource?`、`pageStyle?`、`tabProps?`、`modalProps?` / `buttonProps?`、`onFinish?`、`width?`、`drawerWidth?`、`buttonType?` |
 | `DownloadExcel` | `request`（`responseType: 'blob'` 或函数返回 Blob）、`text?`、`fileName?`（函数收到含 `arg` 的 ctx）、`columns?` / `formProps?`（下载前 ProForm 表单）、`mode?: 'button' \| 'ModalForm'`、`beforeDownload?`、`getFilename?`、`preview?`、`disabled?`、`modalTitle?`、`modalProps?`、`buttonProps?`、`buttonType?` |
 | `DropdownButton` | `text`、`items: { key, label, request, arg?: unknown \| ((ctx) => unknown), action?: 'command' \| 'download', fileName?, refreshOnSuccess?, onSuccess? }[]`、`buttonType?` |
-| `UploadButton` | `uploadRequest`、`text?`、`title?` / `modalTitle?`、`accept?` / `mimeTypes?`、`multiple?` / `maxCount?`、`maxSizeMB?`、`templates?` / `templateList?`、`schemaForm?`（ProForm 附加表单：`columns` 等）、`confirmBeforeUpload?`、`confirmTitle?`、`showInfoBox?`、`uploadTitle?`、`trigger?`、`modalWidth?`、`buttonProps?` / `modalProps?`、`buttonType?` |
-| `BatchHandling` | `request`、`text?`、`title?`、`buttonType?`；使用 `ctx.selectedRows` 作为 `arg` |
+| `UploadButton` | `uploadRequest`、`text?`、`title?` / `modalTitle?`、`accept?` / `mimeTypes?`、`multiple?` / `maxCount?`、`maxSizeMB?`、`templates?` / `templateList?`、`schemaForm?`（ProForm 附加表单：`columns` 等）、`confirmBeforeUpload?`、`confirmTitle?`、`confirmRequest?` / `confirmRequestTitle?` / `confirmWidth?`（异步二次确认，返回 `{ data: ReactNode, disabled? }`）、`polling?: { request, intervalMs?, onData? }`（上传任务进度轮询）、`showInfoBox?`、`uploadTitle?`、`trigger?`、`modalWidth?`、`buttonProps?` / `modalProps?`、`buttonType?` |
+| `BatchHandling` | `request`、`text?`、`title?` / `modalTitle?`、`buttonType?`、`questionsTitle?: ReactNode \| ((rows) => ReactNode)`、`validate?`（校验返回非空数组时显示警告确认）、`polling?: { request, intervalMs?, onData? }`（进度轮询：发送/成功/失败/错误列表/完成态）、`onFinish?`；使用 `ctx.selectedRows` 作为 `arg` |
 
 `buttonType` 取 antd Button 的 `type`；默认统一为 `link`。`onSuccess(result, ctx)` 只在成功后调用，其中 `ctx.arg` 是本次动作实际使用的值；`refreshOnSuccess` 默认 `false`。
 

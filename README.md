@@ -173,7 +173,7 @@ export function LedgerPage() {
 |---|---|
 | `ReportPage` | 创建页面级运行时，使用 ProComponents `PageContainer` 渲染面包屑 / 标题、Tabs / 当前页面；`ref` 可获得 `PageRuntime` |
 | `SearchForm` | ProComponents `BetaSchemaForm` 查询表单，支持完整 `ProFormColumnsType`（`fieldProps(form)`、`formItemProps(form)`、`valueEnum(datas)`、字段 `request`、`onValuesChange`、`formRef`）以及 0.3 简写字段；提交 / 重置走 `runtime.search` / `resetSearch` |
-| `AgTable` | ag-grid 37 表格，读取 `dataSource` / `loading` / `pagination` / `selectedRows`，注册 `tableKey` 对应 grid API；支持 `actions` 与 ProForm 单元格 `cellRenderer: 'BetaSchemaForm'` |
+| `AgTable` | ag-grid 37 表格，读取 `dataSource` / `loading` / `pagination` / `selectedRows`，注册 `tableKey` 对应 grid API；支持 `actions`、`cellRenderer: 'BetaSchemaForm'` 单元格，以及旧版表格的 `valueEnum`、`format`（date/time/dateTime/N2/N2%100/NK2CNY 等）、`request` / `optionRequest` 异步枚举、`editable` + `valueType`（text/select/number/date）行内编辑和 `onCellChangeRequest` 更新请求 |
 | `RowComponents` | 工具条动作布局，只渲染 `ActionRenderer` |
 | `GridLayout` / `NewCollapse` | 嵌套页面布局，给子页面显式传 `dataSource` / `dataKey` |
 | `EffectButton` / `ModalButton` / `ModalForm` / `DownloadExcel` / `DropdownButton` / `UploadButton` / `BatchHandling` | 动作组件，全部通过 `useActionContext` + `executeRequest` 工作 |
@@ -188,6 +188,9 @@ ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
 - `DownloadExcel`：支持 `columns` / `formProps` / `mode: 'ModalForm'` 下载前 ProForm 表单、`beforeDownload`、`getFilename`、`preview`、`disabled(ctx)`；`fileName` 函数收到 `ctx`（`ctx.arg` 是本次提交的表单值或传入 arg）。
 - `UploadButton`：在 0.3 的上传流程上恢复 `schemaForm`（ProForm 附加表单，提交时 `ctx.arg` 为 `{ file, files, fieldsValue, ...fieldsValue }`）、`templateList`、`mimeTypes`、`maxCount`、`confirmBeforeUpload`、`showInfoBox`、`uploadTitle` / `modalTitle` / `trigger` / `buttonProps` / `modalProps`。
 - `EffectButton` 恢复 `confirm` 布尔开关、`danger`、`buttonProps`、`disabled(ctx)`。动作通知优先使用 antd `<App>` 的 `message` 实例，脱离 App 时回退静态 API。
+- `BatchHandling`：恢复 `questionsTitle`、`validate` 前置校验/警告确认、`polling` 轮询进度（发送/成功/失败条数、错误列表、完成态）及 `onFinish`；未配置轮询时保持“一次请求 + onSuccess/refreshOnSuccess”的原行为。
+- `UploadButton` 进一步恢复 `confirmRequest` 异步二次确认（可展示服务端返回的 ReactNode 内容并禁用确认按钮）、`polling` 上传任务进度轮询（成功/失败/总条数、错误列表）；`ModalButton` 恢复 `beforeOpen(ctx)`、`modalProps`、`buttonProps`、`modalTitle`、`pageStyle`、`tabProps`、`dataSource`、`onFinish`。
+- 仍按 0.3 架构保留的简化：旧 0.2 `pageModel` / `quickRquest` 配置格式不复活；旧 `UploadButton` 的多标签 `tabs` 上传与 `resFileRequest` 错误结果文件下载尚未移植（单标签上传已覆盖 schemaForm、模板、二次确认、进度轮询、失败信息框）。
 - 依赖处理：`@ant-design/pro-components@^3.0.0` 是正式依赖；库构建时把 ProComponents 的 ESM 代码内联进 `lib`（只内联它，不重复打包 antd / React），避免其 `antd/locale/zh_CN` 与 `dayjs/*` 无扩展名导入在 Node 原生 ESM 下解析失败。
 
 需要强类型 `arg` / 结果时可以用 `defineAction<EffectButtonConfig<Result>>({...})` 与 `defineRequest<Arg, Result>((ctx) => ...)`，减少业务侧 `as`（示例见 `tests/consumer-types.tsx`）。

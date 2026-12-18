@@ -70,6 +70,7 @@ try {
   await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
   await waitText('共 12 条 · 第 1 页 / 每页 5');
   check((await main.locator('.ag-row').count()) === 5, '分页表格初始每页 5 条');
+  check((await main.innerText()).includes('91.00'), 'AgTable format=N2 按两位小数格式化数值');
   await main.getByRole('button', { name: '读取主表 gridApi 行数' }).click();
   await waitText('主表当前渲染行数：5');
   check(true, '工具栏动作能读取主表 gridApi');
@@ -314,16 +315,37 @@ try {
   check(true, 'UploadButton schemaForm 必填校验生效');
   await modal.getByLabel('批次名称').fill('2026-12 批次');
   await modal.getByRole('button', { name: /上\s*传/ }).click();
+  await waitText('确认导入批次 2026-12 批次？');
+  check(true, 'UploadButton confirmRequest 二次确认展示服务端返回内容');
+  await page.getByRole('button', { name: /确\s*认/ }).last().click();
   await waitText('上传成功（带表单）：batch.csv / 2026-12 批次');
   check(true, 'UploadButton schemaForm 表单值与文件一起提交');
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await main.getByRole('button', { name: '上传并轮询进度' }).click();
+  modal = visibleModal();
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: 'polling.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('name,product\n轮询样例,稳健增强一号'),
+  });
+  await modal.getByRole('button', { name: /上\s*传/ }).click();
+  await waitText('上传任务完成');
+  const uploadProgressText = await modal.getByTestId('upload-progress').innerText();
+  check(
+    uploadProgressText.includes('成功 3 / 失败 0 / 共 3 条'),
+    'UploadButton 轮询进度显示成功/失败/总条数',
+  );
+  await waitText('上传任务完成：3/3');
+  await modal.getByRole('button', { name: /完\s*成/ }).click();
+  await page.waitForTimeout(400);
   await shot(page, 'gallery-upload.png');
 
   // ---------- batch ----------
   await openDemo('batch');
   await waitText('当前勾选 0 条 · 共 5 条 · 已归档 0 条');
   await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
-  check(await main.getByRole('button', { name: '批量归档' }).isDisabled(), 'BatchHandling 未勾选时禁用');
+  check(await main.getByRole('button', { name: '批量归档', exact: true }).isDisabled(), 'BatchHandling 未勾选时禁用');
   const batchRows = main.locator('.ag-row');
   for (const index of [0, 1]) {
     const checkbox = batchRows
@@ -345,7 +367,7 @@ try {
     }
   }
   await waitText('当前勾选 2 条');
-  await main.getByRole('button', { name: '批量归档' }).click();
+  await main.getByRole('button', { name: '批量归档', exact: true }).click();
   await waitText('确认处理选中的 2 条数据');
   await page.getByRole('button', { name: /确\s*定/ }).last().click();
   await waitText('已归档 2 条');
@@ -357,11 +379,43 @@ try {
   );
   await shot(page, 'gallery-batch.png');
 
+  // BatchHandling progress polling
+  const progressCells = main.locator('.ag-cell[col-id="ag-Grid-SelectionColumn"]');
+  for (const index of [2, 3]) {
+    const input = progressCells.nth(index).locator('input[type="checkbox"], .ag-checkbox-input').first();
+    if ((await input.count()) > 0) await input.click();
+    else await progressCells.nth(index).click();
+    await page.waitForTimeout(250);
+  }
+  await waitText('当前勾选 2 条');
+  await main.getByRole('button', { name: '批量归档（进度轮询）' }).click();
+  await waitText('确认处理选中的 2 条数据？');
+  await page.getByRole('button', { name: /确\s*定/ }).last().click();
+  await waitText('批量处理完成');
+  const progressText = await page.getByTestId('batch-progress').innerText();
+  check(
+    progressText.includes('发送条数：2') &&
+      progressText.includes('成功条数：2') &&
+      progressText.includes('失败条数：0'),
+    'BatchHandling 轮询进度显示发送/成功/失败条数与完成态',
+  );
+  await waitText('进度任务完成：2/2 条');
+  await page.getByRole('button', { name: /确\s*定/ }).last().click();
+  await page.waitForTimeout(700);
+  check(
+    (await main.getByTestId('batch-probe').innerText()).includes('已归档 4 条'),
+    'BatchHandling 进度任务完成后刷新页面并更新归档状态',
+  );
+
   // ---------- complex linkage (ported from old yhdr pages) ----------
   await openDemo('linkage');
   await waitText('requestList 客户主数据：3 位');
   await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
   check((await main.locator('.ag-row').count()) === 2, '复杂联动页初始加载 2 个客户');
+  check(
+    (await main.innerText()).includes('R2 中风险') && (await main.innerText()).includes('R1 低风险'),
+    'AgTable valueEnum 将风险等级值映射为中文标签',
+  );
 
   // 1) ModalForm bidirectional customer number/name + valueEnum(datas) + onValuesChange/setFieldsValue
   await main.getByRole('button', { name: '新增客户（双向联动）' }).click();
@@ -464,6 +518,17 @@ try {
   await waitText('已更新客户：已编辑备注');
   await page.waitForTimeout(700);
   check((await main.innerText()).includes('已编辑备注'), '行内编辑保存后刷新表格显示最新备注');
+
+  // 4b) AgTable inline cell editing + onCellChangeRequest + required check
+  const remarkCell = main.locator('.ag-cell[col-id="remark"]').first();
+  await remarkCell.dblclick();
+  const editInput = main.locator('.ag-cell-inline-editing input, input.ag-input-field-input').first();
+  await editInput.waitFor({ timeout: 5000 });
+  await editInput.fill('行内编辑备注');
+  await editInput.press('Enter');
+  await waitText('行内编辑备注');
+  await page.waitForTimeout(600);
+  check((await main.innerText()).includes('行内编辑备注'), 'AgTable 行内编辑提交 onCellChangeRequest 并刷新');
 
   // 5) AgTable cellRenderer: 'BetaSchemaForm' compatibility
   await main.getByText('ProForm更新', { exact: true }).first().click();
