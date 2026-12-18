@@ -1,11 +1,12 @@
-import { launchContext } from './e2e-helper.mjs';
+﻿import { launchContext } from './e2e-helper.mjs';
 
 const { page, baseUrl, check, shot, finish } = await launchContext({
   port: 5191,
   defaultBaseUrl: 'http://127.0.0.1:5191/',
 });
 
-const rowCount = () => page.locator('.ag-row').count();
+const main = page.getByTestId('demo-main');
+const rowCount = () => main.locator('.ag-row').count();
 const storeText = () => page.getByTestId('ledger-store-status').innerText();
 
 try {
@@ -23,8 +24,8 @@ try {
   );
 
   // search/reset through runtime commands
-  await page.getByPlaceholder('台账名称或编码').fill('远山');
-  await page.getByRole('button', { name: /查\s*询/ }).click();
+  await main.getByPlaceholder('台账名称或编码').fill('远山');
+  await main.getByRole('button', { name: /查\s*询/ }).click();
   await page.waitForFunction(
     () => document.querySelectorAll('.ag-row').length === 2,
     { timeout: 15000 },
@@ -33,7 +34,7 @@ try {
   status = await storeText();
   check(status.includes('当前筛选：远山') && status.includes('共 2 条'), 'Store 同步关键字和总数');
 
-  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await main.getByRole('button', { name: /重\s*置/ }).click();
   await page.waitForFunction(
     () => document.querySelectorAll('.ag-row').length === 6,
     { timeout: 15000 },
@@ -41,7 +42,7 @@ try {
   check((await rowCount()) === 6, '重置搜索恢复 6 行');
 
   // empty selection error path
-  await page.getByRole('button', { name: '核对选中行' }).click();
+  await main.getByRole('button', { name: '核对选中行' }).click();
   await page.waitForTimeout(500);
   check(
     (await page.locator('body').innerText()).includes('请先勾选数据'),
@@ -49,7 +50,7 @@ try {
   );
 
   // select first row and verify in-cell action receives record
-  const firstRow = page.locator('.ag-row').first();
+  const firstRow = main.locator('.ag-row').first();
   const selectionCell = page.locator('.ag-cell[col-id="ag-Grid-SelectionColumn"]').first();
   const checkboxCount = await selectionCell.locator('input[type="checkbox"], .ag-checkbox-input').count();
   if (checkboxCount > 0) {
@@ -58,7 +59,7 @@ try {
     await firstRow.locator('.ag-checkbox').first().click();
   }
   await page.waitForTimeout(300);
-  await page.getByRole('button', { name: '核对选中行' }).click();
+  await main.getByRole('button', { name: '核对选中行' }).click();
   await page.waitForTimeout(500);
   check(
     (await page.locator('body').innerText()).includes('已核对 1 行'),
@@ -80,7 +81,7 @@ try {
   );
 
   // create ledger via ModalForm + refresh
-  await page.getByRole('button', { name: '新建台账' }).click();
+  await main.getByRole('button', { name: '新建台账' }).click();
   await page.getByLabel('台账名称').fill('远山三号');
   const amountInput = page.getByLabel('金额');
   if ((await amountInput.count()) > 0) {
@@ -97,7 +98,7 @@ try {
   check((await page.locator('body').innerText()).includes('远山三号'), '新台账名称出现在表格中');
 
   // drawer overview from toolbar ModalButton
-  await page.getByRole('button', { name: '组合概览' }).click();
+  await main.getByRole('button', { name: '组合概览' }).click();
   await page.waitForTimeout(700);
   let body = await page.locator('body').innerText();
   check(
@@ -109,7 +110,7 @@ try {
   await page.waitForTimeout(300);
 
   // row detail drawer receives record as nested dataSource
-  await page.locator('.ag-row').first().getByRole('button', { name: /详\s*情/ }).click();
+  await main.locator('.ag-row').first().getByRole('button', { name: /详\s*情/ }).click();
   await page.waitForTimeout(700);
   body = await page.locator('body').innerText();
   check(
@@ -127,10 +128,10 @@ try {
   if (batchCheckboxCount > 0) {
     await batchSelectionCell.locator('input[type="checkbox"], .ag-checkbox-input').first().click();
   } else {
-    await page.locator('.ag-row').first().locator('.ag-checkbox').first().click();
+    await main.locator('.ag-row').first().locator('.ag-checkbox').first().click();
   }
   await page.waitForTimeout(300);
-  await page.getByRole('button', { name: '批量归档' }).click();
+  await main.getByRole('button', { name: '批量归档' }).click();
   await page.waitForTimeout(400);
   check(
     (await page.locator('body').innerText()).includes('确认处理选中的'),

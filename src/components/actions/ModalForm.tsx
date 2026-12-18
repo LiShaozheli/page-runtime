@@ -1,6 +1,6 @@
 import { Button, Form, Modal } from 'antd';
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { FormFields } from '../forms/FormFields';
 import { useFeedback } from '../feedback';
@@ -21,6 +21,7 @@ export const ModalForm: FC<ModalFormConfig> = ({
   const ctx = useActionContext();
   const message = useFeedback();
   const [form] = Form.useForm();
+  const formName = `modal-form-${useId().replace(/:/g, '')}`;
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -63,6 +64,7 @@ export const ModalForm: FC<ModalFormConfig> = ({
       >
         <Form
           form={form}
+          name={formName}
           layout="horizontal"
           labelCol={{ span: 6 }}
           wrapperCol={{ span: 18 }}

@@ -62,6 +62,8 @@ type ActionRequestContext = {
 - 请求取消：`executeRequest(request, ctx, { signal })` 把 signal 透传给 transport 与 `ctx.signal`；页面请求在刷新 / 切页 / 搜索 / 卸载时 abort，列表与轮询有序列保护。页面请求失败显示在 `Report` 顶部错误条。
 - 多表隔离：`selectedRowsByTable` 按 `tableKey` 分桶，`tableApis` 按 `tableKey` 注册；工具栏无 scope 时解析到主表格（首个注册的表格），行内动作用 `ActionScope` 的 `tableKey`。`AgTable` 省略 `tableKey` 时用 `useId()` 自动生成唯一键。
 - 传输层隔离：`ReportPage.transport` 为当前页面运行时指定 transport，嵌套页面自动继承；编辑器预览不再替换模块级全局 transport。`DownloadExcel` / `DropdownButton` 在未显式给 `fileName` 时回退到 `Content-Disposition` 解析出的文件名。动作组件通知优先走 antd `<App>` 的 message 实例。
+- Controller 生命周期：`Report` 卸载时调用 `runtime.releaseController(controller)`，只有仍是当前 controller 才清理 / abort；避免切换 Tabs 或替换页面时旧 `Report` 的延迟 passive cleanup 清掉新页面 controller（表现为新页签“就绪但 0 条数据”）。多个 `ModalForm` 用 `useId()` 生成唯一表单 `name`，避免重复字段 id。
+- 演示工程：默认入口为配置式 Demo Gallery（`src/demo/demos/`，`?demo=<key>` 直达模块；`docs/demo.md` 列全模块），编辑器入口为 `?mode=editor`；Gallery / 综合台账 / 编辑器各有独立 Playwright e2e。
 - `loading` / `disabled` 只接受由运行时算好的布尔值（或统一接收 `ActionContext` 的谓词），不再出现不同组件收到不同参数的情况。
 
 ## 命名合同

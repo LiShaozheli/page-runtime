@@ -431,6 +431,10 @@ export function createPageRuntime(
     }
   };
 
+  const releaseController = (expected: PageController): void => {
+    if (controller === expected) configure(null);
+  };
+
   const runtime: PageRuntime = {
     store,
     actions,
@@ -467,6 +471,7 @@ export function createPageRuntime(
       },
     },
     configure,
+    releaseController,
     refresh,
     search,
     changePage,

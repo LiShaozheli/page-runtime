@@ -25,6 +25,9 @@
 - 编辑器增加常见属性结构化表单、撤销/重做、上移/下移/删除节点、添加分隔线 / 列 / 动作、动作后插入；`ModalForm` 的 `options` 支持运行时动态解析；`DropdownButton` item 支持 `arg` 覆盖；新增 `defineAction` / `defineRequest` 类型辅助；新增 Ajv Draft 2020-12 Schema 验证测试。
 - 修复 antd 6 `Alert` 的 `message` → `title` 弃用提示。
 - 补充加固：`ReportPage.transport` 页面级传输层（嵌套继承，编辑器预览多实例隔离，不再改全局 transport）；`executeRequest` blob 响应附带 `Content-Disposition` 解析出的 `filename`，`DownloadExcel` / `DropdownButton` 作为文件名回退；`UploadButton` 增加 `maxSizeMB` 与 `templates` 模板下载；动作通知优先使用 antd `<App>` 的 `message` 实例（脱离 App 回退静态 API）。
+- 新增配置式 Demo Gallery（`?demo=<key>`）：模块化演示综合台账、SearchForm、分页 AgTable、多表隔离、Descriptions / GridLayout / NewCollapse、Tabs、EffectButton、ModalButton、ModalForm、DownloadExcel / DropdownButton、UploadButton、BatchHandling、轮询与错误条；配套 mock 接口和 `tests/gallery.e2e.mjs` 48 项交互检查。
+- 修复 Tabs / 页面切换 bug：旧 `Report` 的延迟清理会清空并 abort 新页面刚配置的 controller，导致切页签后显示就绪但 0 条数据；`PageRuntime` 新增 `releaseController(controller)` 按身份释放，旧清理不再影响新页面。
+- 修复同一页面多个 `ModalForm` 使用重复表单字段 id 的问题：每个 `ModalForm` 用 `useId()` 生成唯一表单 `name`，避免 label / id 冲突（由 Gallery 失败弹窗测试暴露）。
 
 ### Changed / Removed
 

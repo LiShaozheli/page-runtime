@@ -161,6 +161,8 @@ export type PageRuntime = {
   /** Optional per-page transport; nested pages inherit it from the parent. */
   transport?: RequestTransport;
   configure: (controller: PageController | null) => void;
+  /** Release a controller only if it is still the active one (cleanup-safe). */
+  releaseController: (controller: PageController) => void;
   refresh: (options?: RefreshOptions) => Promise<void>;
   search: (values?: Record<string, unknown>) => Promise<void>;
   changePage: (page: number, pageSize: number) => Promise<void>;

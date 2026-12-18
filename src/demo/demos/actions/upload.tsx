@@ -1,0 +1,75 @@
+import { Space, Typography, message } from 'antd';
+import { executeRequest } from '../../../index';
+import type { ActionRequestContext, PageConfig } from '../../../index';
+import type { DemoDefinition } from '../../types';
+
+async function uploadFile(ctx: ActionRequestContext) {
+  const arg = ctx.arg as File | File[] | undefined;
+  const files = Array.isArray(arg) ? arg : arg ? [arg] : [];
+  if (!files.length) {
+    return { ok: false as const, error: null, message: '请先选择文件' };
+  }
+  const formData = new FormData();
+  for (const file of files) formData.append('file', file, file.name);
+  return executeRequest<{ uploaded: boolean; name: string; size: number }>(
+    { url: '/api/demo/upload', method: 'POST', body: formData },
+    ctx,
+  );
+}
+
+const page: PageConfig = {
+  name: 'upload-demo',
+  title: '文件上传 UploadButton',
+  content: [
+    {
+      type: 'node',
+      render: () => (
+        <Space direction="vertical" style={{ marginBottom: 12 }}>
+          <Typography.Text type="secondary">
+            演示 accept（csv / txt）、maxSizeMB=1 大小校验、模板下载、FormData 上传与成功回显。
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    {
+      type: 'rowComponents',
+      left: [
+        {
+          type: 'UploadButton',
+          text: '上传文件',
+          title: '上传文件（模板 / 大小校验）',
+          accept: ['csv', 'txt'],
+          maxSizeMB: 1,
+          templates: [
+            {
+              text: '下载导入模板',
+              request: { url: '/api/demo/template', method: 'GET', responseType: 'blob' },
+            },
+          ],
+          uploadRequest: uploadFile,
+          onSuccess: (result) => {
+            const data = result.data as { name?: string; size?: number };
+            message.success(`上传成功：${data.name ?? ''}（${data.size ?? 0} 字节）`);
+          },
+        },
+      ],
+    },
+    {
+      type: 'descriptions',
+      fields: [
+        { label: 'accept', value: () => '只接受 .csv / .txt' },
+        { label: 'maxSizeMB', value: () => '超过 1 MB 在提交前拦截并提示错误' },
+        { label: 'templates', value: () => '模板下载使用 Content-Disposition 返回的 upload-template.csv' },
+      ],
+    },
+  ],
+};
+
+export const uploadDemo: DemoDefinition = {
+  key: 'upload',
+  group: '动作组件',
+  label: '文件上传 UploadButton',
+  description:
+    'UploadButton：accept / maxSizeMB 校验、模板下载、FormData 上传到 mock transport、成功 / 失败提示（不含进度条）。',
+  page,
+};

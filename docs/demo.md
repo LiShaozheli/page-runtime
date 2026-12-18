@@ -1,0 +1,28 @@
+# Demo Gallery
+
+运行 `npm run dev` 后打开默认入口；左侧导航切换模块，也可用 `?demo=<key>` 直达。右上角“打开配置编辑器”进入 `?mode=editor`。所有数据由 `src/demo/mock.ts` 的本地 mock transport 提供，不访问外部接口。
+
+| key | 模块 | 演示重点 |
+| --- | --- | --- |
+| `ledger` | 综合台账 | 查询表单、分页表格、工具栏 / 行内动作、ModalForm 新建、ModalButton 嵌套页、组合概览、下载、BatchHandling 批量归档 |
+| `forms` | 查询表单 | `SearchForm` 可折叠字段、静态 / 运行时动态 `options`、查询与重置、`requestList` / `listData`、结果回显 |
+| `table` | 分页表格 | `AgTable` 分页（每页 5 条）、搜索后回第 1 页、工具栏读取主表 `gridApi`、行内按钮读取 `record` |
+| `multi-table` | 多表隔离 | 两张可选表 `leftTable` / `rightTable`，`selectedRowsByTable` 分桶互不覆盖；工具栏取主表，行内动作取各自 `gridApi` |
+| `layout` | 布局与嵌套 | `Descriptions` 切片、`GridLayout` 两栏、`NewCollapse` 面板、`Divider`、`node` 与独立嵌套 store |
+| `tabs` | Tabs 页签 | `ReportPage` 接收 `PageConfig[]`；切页签重置状态并加载新页面请求，再切回重新加载 |
+| `effect-button` | EffectButton | 成功并刷新、默认不刷新、Popconfirm 确认、500 失败不触发成功回调、延迟 loading、禁用态 |
+| `modal-button` | ModalButton | 带 request 的弹窗提交嵌套运行时**最新** `dataSource`、抽屉嵌套页、无 request 的单关闭按钮弹窗 |
+| `modal-form` | ModalForm | 必填校验、运行时动态 options、成功回显并刷新、失败保留弹窗且不触发 onSuccess |
+| `download` | 导出与下拉菜单 | `DownloadExcel` 显式 `fileName` / `Content-Disposition` 回退；`DropdownButton` 命令、`item.arg` 覆盖、下载项 |
+| `upload` | UploadButton | accept、`maxSizeMB` 拦截、模板下载、`FormData` 上传到 mock 并回显 |
+| `batch` | BatchHandling | 未勾选禁用、确认条数、`selectedRows` 作为 arg、成功后刷新并更新归档状态 |
+| `polling` | 轮询与错误态 | `pollingData` / `pollingRunning` 可订阅更新；`setError` 触发页面错误条 |
+
+## 自动化
+
+- `npm run test:e2e:demo`：综合台账完整流程（18 项）
+- `npm run test:e2e:editor`：配置编辑器流程（20 项）
+- `npm run test:e2e:gallery`：Gallery 各模块交互（48 项）
+- `npm run test:e2e`：以上三套依次执行
+
+Gallery 的模块级 e2e 覆盖了各动作组件的真实用户路径（选择器、弹窗、下载、上传、轮询、错误提示等）；后续新增组件时建议同步增加一个 `src/demo/demos/` 模块页和对应 `gallery.e2e.mjs` 段落。

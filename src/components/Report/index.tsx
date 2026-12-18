@@ -121,7 +121,7 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
     }
     void runtime.refresh({ reloadList: true });
     return () => {
-      runtime.configure(null);
+      runtime.releaseController(controller);
     };
   }, [runtime, controller, actions, externalDataSource]);
 

@@ -1,3 +1,5 @@
+import type { PageConfig } from '../index';
+
 export type LedgerRowLike = {
   id?: string;
   code?: string;
@@ -7,4 +9,12 @@ export type LedgerRowLike = {
   amount?: number;
   manager?: string;
   risk?: string;
+};
+
+export type DemoDefinition = {
+  key: string;
+  group: string;
+  label: string;
+  description: string;
+  page: PageConfig | PageConfig[];
 };

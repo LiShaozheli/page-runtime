@@ -29,6 +29,42 @@ const initialRows: LedgerRow[] = [
 let rows: LedgerRow[] = initialRows.map((row) => ({ ...row }));
 let nextId = 7;
 
+type DemoTableRow = {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  status: 'open' | 'closed';
+  score: number;
+};
+
+const demoTableSeed: DemoTableRow[] = [
+  { id: '1', code: 'T001', name: 'Alpha 组合', category: '权益', status: 'open', score: 91 },
+  { id: '2', code: 'T002', name: 'Beta 增强', category: '固收', status: 'open', score: 84 },
+  { id: '3', code: 'T003', name: 'Gamma 对冲', category: '量化', status: 'closed', score: 76 },
+  { id: '4', code: 'T004', name: 'Delta 红利', category: '权益', status: 'open', score: 88 },
+  { id: '5', code: 'T005', name: 'Epsilon 稳健', category: '固收', status: 'closed', score: 69 },
+  { id: '6', code: 'T006', name: 'Zeta 成长', category: '权益', status: 'open', score: 95 },
+  { id: '7', code: 'T007', name: 'Eta 多策略', category: '量化', status: 'open', score: 81 },
+  { id: '8', code: 'T008', name: 'Theta 收益', category: '固收', status: 'open', score: 73 },
+  { id: '9', code: 'T009', name: 'Iota 价值', category: '权益', status: 'closed', score: 67 },
+  { id: '10', code: 'T010', name: 'Kappa 量化', category: '量化', status: 'open', score: 89 },
+  { id: '11', code: 'T011', name: 'Lambda 平衡', category: '固收', status: 'open', score: 79 },
+  { id: '12', code: 'T012', name: 'Mu 主题', category: '权益', status: 'open', score: 86 },
+];
+
+let batchRows: DemoTableRow[] = demoTableSeed
+  .slice(0, 5)
+  .map((row) => ({ ...row, status: 'open' as const }));
+let pollTick = 0;
+
+const formOptions = [
+  { label: '远山增强', value: 'growth' },
+  { label: '稳健固收', value: 'income' },
+  { label: '量化对冲', value: 'hedge' },
+  { label: '红利价值', value: 'dividend' },
+];
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -109,6 +145,166 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
     return new Response(`\ufeff${lines.join('\n')}`, {
       status: 200,
       headers: { 'Content-Type': 'text/csv;charset=utf-8' },
+    });
+  }
+
+  if (path === '/api/forms/demo' && method === 'GET') {
+    const echo = Object.fromEntries(parsed.searchParams.entries());
+    return json({
+      rows: [{ id: 'F1', keyword: echo.keyword || '（空）', category: echo.category || '（未选）' }],
+      totalCount: 1,
+      echo,
+    });
+  }
+
+  if (path === '/api/forms/options' && method === 'GET') {
+    const keyword = (parsed.searchParams.get('keyword') || '').toLowerCase();
+    return json(
+      formOptions.filter((item) => !keyword || item.label.toLowerCase().includes(keyword) || item.value.includes(keyword)),
+    );
+  }
+
+  if (path === '/api/demo/table-rows' && method === 'GET') {
+    const keyword = (parsed.searchParams.get('keyword') || '').trim().toLowerCase();
+    const page = Number(parsed.searchParams.get('page') || 0);
+    const pageSize = Number(parsed.searchParams.get('pageSize') || 5);
+    const filtered = demoTableSeed.filter(
+      (row) => !keyword || row.name.toLowerCase().includes(keyword) || row.code.toLowerCase().includes(keyword),
+    );
+    return json({
+      rows: filtered.slice(page * pageSize, (page + 1) * pageSize),
+      totalCount: filtered.length,
+    });
+  }
+
+  if (path === '/api/demo/tables' && method === 'GET') {
+    return json({
+      leftTable: [
+        { id: 'L1', name: '左表 · 稳健增强', score: 88 },
+        { id: 'L2', name: '左表 · 远山成长', score: 92 },
+        { id: 'L3', name: '左表 · 量化对冲', score: 79 },
+      ],
+      rightTable: [
+        { id: 'R1', name: '右表 · 红利精选', score: 81 },
+        { id: 'R2', name: '右表 · 价值发现', score: 85 },
+      ],
+    });
+  }
+
+  if (path === '/api/demo/layout' && method === 'GET') {
+    return json({
+      summary: { title: '组合总览', totalAssets: 5280000, active: 3, risk: 'R3' },
+      left: {
+        title: '权益持仓',
+        fields: [
+          { label: '远山成长二号', value: '¥1,280,000.00' },
+          { label: '红利精选四号', value: '¥530,000.00' },
+        ],
+      },
+      right: {
+        title: '固收与现金',
+        fields: [
+          { label: '稳健增强一号', value: '¥860,000.00' },
+          { label: '现金管理', value: '¥2,610,000.00' },
+        ],
+      },
+    });
+  }
+
+  if (path === '/api/demo/tab-a' && method === 'GET') {
+    return json({ title: '页签 A · 权益台账', rows: [
+      { id: 'A1', name: '远山成长二号' },
+      { id: 'A2', name: '红利精选四号' },
+      { id: 'A3', name: '价值发现一号' },
+    ], totalCount: 3 });
+  }
+
+  if (path === '/api/demo/tab-b' && method === 'GET') {
+    return json({ title: '页签 B · 固收台账', rows: [
+      { id: 'B1', name: '稳健增强一号' },
+      { id: 'B2', name: '现金管理一号' },
+    ], totalCount: 2 });
+  }
+
+  if (path === '/api/demo/echo' && method === 'POST') {
+    return json({ received: body, at: new Date().toLocaleTimeString('zh-CN') });
+  }
+
+  if (path === '/api/demo/slow' && method === 'POST') {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    return json({ delayed: true, received: body });
+  }
+
+  if (path === '/api/demo/fail' && method === 'POST') {
+    return json({ message: '模拟服务失败（用于演示错误提示）' }, 500);
+  }
+
+  if (path === '/api/demo/options' && method === 'GET') {
+    return json(formOptions);
+  }
+
+  if (path === '/api/demo/download' && method === 'GET') {
+    const csv = '\ufeffcode,name,score\nT001,Alpha 组合,91\nT002,Beta 增强,84';
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv;charset=utf-8',
+        'Content-Disposition': "attachment; filename*=UTF-8''%E7%BB%84%E5%90%88%E6%98%8E%E7%BB%86.csv",
+      },
+    });
+  }
+
+  if (path === '/api/demo/download-explicit' && method === 'GET') {
+    return new Response('code,name,score\nT003,Gamma 对冲,76', {
+      status: 200,
+      headers: { 'Content-Type': 'text/csv;charset=utf-8' },
+    });
+  }
+
+  if (path === '/api/demo/template' && method === 'GET') {
+    return new Response('\ufeffname,product,amount\n示例台账,稳健增强一号,100000', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv;charset=utf-8',
+        'Content-Disposition': "attachment; filename=\"upload-template.csv\"",
+      },
+    });
+  }
+
+  if (path === '/api/demo/upload' && method === 'POST') {
+    const file = body instanceof FormData ? body.get('file') : null;
+    if (file && typeof file === 'object' && 'name' in file) {
+      const upload = file as File;
+      return json({ uploaded: true, name: upload.name, size: upload.size });
+    }
+    return json({ uploaded: true, name: 'unknown', size: 0 });
+  }
+
+  if (path === '/api/demo/batch-rows' && method === 'GET') {
+    const keyword = (parsed.searchParams.get('keyword') || '').trim().toLowerCase();
+    const filtered = batchRows.filter(
+      (row) => !keyword || row.name.toLowerCase().includes(keyword) || row.code.toLowerCase().includes(keyword),
+    );
+    return json({
+      rows: filtered,
+      totalCount: filtered.length,
+      closedCount: filtered.filter((row) => row.status === 'closed').length,
+    });
+  }
+
+  if (path === '/api/demo/batch-archive' && method === 'POST') {
+    const ids = Array.isArray(body) ? body.map((row) => String((row as DemoTableRow)?.id)) : [];
+    batchRows = batchRows.map((row) =>
+      ids.includes(row.id) ? { ...row, status: 'closed' as const } : row,
+    );
+    return json({ archived: ids.length, ids });
+  }
+
+  if (path === '/api/demo/poll' && method === 'GET') {
+    pollTick += 1;
+    return json({
+      tick: pollTick,
+      at: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
     });
   }
 

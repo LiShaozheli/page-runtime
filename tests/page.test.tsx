@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ReportPage,
@@ -103,4 +103,71 @@ describe('ReportPage error surface', () => {
       setRequestTransport(previous);
     }
   });
+
+  it('keeps the new tab controller when the previous tab Report unmounts', async () => {
+    const previous = getRequestTransport();
+    const transport = vi.fn(async (url: string) => {
+      const isSecond = url === '/api/tab-b';
+      return {
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: { get: () => 'application/json' },
+        text: async () =>
+          JSON.stringify(
+            isSecond
+              ? { rows: [{ id: 'b1', name: '第二页数据' }], totalCount: 1 }
+              : { rows: [{ id: 'a1', name: '第一页数据' }], totalCount: 1 },
+          ),
+      } as unknown as Response;
+    });
+    setRequestTransport(transport);
+    try {
+      render(
+        <ReportPage
+          page={[
+            {
+              name: 'tab-a',
+              title: '页签 A',
+              request: { url: '/api/tab-a', method: 'GET' },
+              content: [
+                {
+                  type: 'node',
+                  render: () => <TabDataProbe />,
+                },
+              ],
+            },
+            {
+              name: 'tab-b',
+              title: '页签 B',
+              request: { url: '/api/tab-b', method: 'GET' },
+              content: [
+                {
+                  type: 'node',
+                  render: () => <TabDataProbe />,
+                },
+              ],
+            },
+          ]}
+        />,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('tab-data-probe').textContent).toContain('第一页数据'),
+      );
+      fireEvent.click(screen.getByRole('tab', { name: '页签 B' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('tab-data-probe').textContent).toContain('第二页数据'),
+      );
+      expect(transport).toHaveBeenCalledWith('/api/tab-b', expect.anything());
+    } finally {
+      setRequestTransport(previous);
+    }
+  });
 });
+
+function TabDataProbe() {
+  const data = usePageState((state) => state.dataSource) as
+    | { rows?: { name?: string }[] }
+    | undefined;
+  return <div data-testid="tab-data-probe">{data?.rows?.[0]?.name ?? '—'}</div>;
+}

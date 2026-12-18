@@ -195,7 +195,7 @@ npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
 ```
 
-Demo 使用本地 mock transport（`src/demo/mock.ts`）。编辑器是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
+Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
 
 ## 目录
 
