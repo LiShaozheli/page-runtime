@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.6 — 2026-12-19
+
+### Added — 第一轮性能基准
+
+- 新增数据层基准 `bench/data-pool.perf.mjs`（`npm run bench`）：小页面树共享值更新、10000 行大表所在树更新无关 values、10000 行原地改单行、整体替换 10000 行 dataSource、100 个订阅者 fan-out；断言 Immer 不可变性 / 结构共享 / state 引用稳定 / 订阅次数。
+- 新增浏览器端基准 `tests/perf.html` + `tests/perf-app.tsx` + `tests/perf.e2e.mjs`（`npm run perf:browser` / `npm run perf`）：真实 ReportPage + AgTable，1000/5000/10000 行下测共享值联动、改一行、批量改 100 行到 React layout effect 的耗时，并做功能与无 console/page error 检查。
+- 新增 `docs/performance.md`：环境、口径、实测数据（数据层大表无关更新 p95 0.006–0.01 ms、单行 0.04 ms、整表替换 2.79 ms；浏览器端 10k 行共享值 1.01 ms / 改一行 2.69 ms / 改 100 行 2.60 ms，均为 layout effect 前耗时）、风险与使用建议、未覆盖范围；README 命令区补充 `npm run perf` 指向该文档。
+- package scripts 新增 `bench` / `perf:browser` / `perf`；版本号升为 0.3.6（pre-commit 钩子校验）。
+
 ## 0.3.5 — 2026-12-19
 
 ### Docs

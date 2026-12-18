@@ -239,6 +239,7 @@ npm test               # Vitest：runtime / request / validation / action 合同
 npm run test:e2e       # Playwright：Demo + Editor
 npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
+npm run perf           # 性能基准：数据层 bench + 浏览器端 1000/5000 行联动（见 docs/performance.md）
 ```
 
 ### 版本与提交约定

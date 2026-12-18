@@ -1,6 +1,6 @@
 {
   "name": "page-runtime",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "A data-driven React page runtime: pages, actions and page-scoped shared state are described as typed, serializable configuration.",
   "license": "MIT",
   "author": "Li Shaozhe",
@@ -52,7 +52,10 @@
     "version:minor": "node scripts/version.mjs minor",
     "version:major": "node scripts/version.mjs major",
     "version:set": "node scripts/version.mjs",
-    "hooks:install": "git config core.hooksPath .githooks"
+    "hooks:install": "git config core.hooksPath .githooks",
+    "bench": "npm run build:lib && node bench/data-pool.perf.mjs",
+    "perf:browser": "node tests/perf.e2e.mjs",
+    "perf": "npm run bench && npm run perf:browser"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
