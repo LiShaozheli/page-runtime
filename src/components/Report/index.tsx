@@ -32,9 +32,8 @@ function PageErrorBanner() {
     <Alert
       type="error"
       showIcon
-      closable
+      closable={{ onClose: () => actions.setError(null) }}
       title={error}
-      onClose={() => actions.setError(null)}
       style={{ marginBottom: 12 }}
       data-testid="page-runtime-error"
     />

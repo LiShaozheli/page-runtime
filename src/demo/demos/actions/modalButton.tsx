@@ -9,7 +9,7 @@ function NestedValueEditor() {
     | undefined;
   const actions = usePageActions();
   return (
-    <Space direction="vertical" style={{ width: '100%' }}>
+    <Space orientation="vertical" style={{ width: '100%' }}>
       <Typography.Text data-testid="nested-value">
         嵌套页面数据：{dataSource?.value ?? '（初始为空）'}
       </Typography.Text>

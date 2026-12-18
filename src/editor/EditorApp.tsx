@@ -644,7 +644,7 @@ export const EditorApp: FC = () => {
               />
             </div>
           ) : (
-            <Space direction="vertical" style={{ width: '100%' }} size="middle">
+            <Space orientation="vertical" style={{ width: '100%' }} size="middle">
               {wholeError ? (
                 <Alert
                   type="error"

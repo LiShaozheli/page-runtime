@@ -93,7 +93,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
           {...(modalProps as Record<string, unknown> | undefined)}
           title={displayTitle}
           open={open}
-          width={drawerWidth}
+          size={drawerWidth}
           onClose={close}
           destroyOnHidden
         >

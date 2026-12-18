@@ -508,7 +508,6 @@ export const AgTable: FC<AgTableProps> = ({
                   }
                 : undefined
             }
-            suppressRowClickSelection
             onGridReady={onGridReady}
             onSelectionChanged={onSelectionChanged}
             readOnlyEdit={Boolean(onCellChangeRequest)}

@@ -56,7 +56,7 @@ const page: PageConfig = {
     {
       type: 'node',
       render: () => (
-        <Space direction="vertical" style={{ marginBottom: 12 }}>
+        <Space orientation="vertical" style={{ marginBottom: 12 }}>
           <Typography.Text type="secondary">
             演示 accept（csv / txt）、maxSizeMB=1 大小校验、模板下载、FormData 上传与成功回显。
           </Typography.Text>

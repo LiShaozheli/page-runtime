@@ -1,4 +1,4 @@
-import type { CSSProperties, MutableRefObject, ReactNode } from 'react';
+import type { CSSProperties, RefObject, ReactNode } from 'react';
 import type {
   ProDescriptionsColumn,
   ProDescriptionsProps,
@@ -49,7 +49,7 @@ export type FormFieldConfig = {
 /** Full ProForm schema column (runtime-only functions allowed, e.g. fieldProps(form)). */
 export type ProFormColumnConfig = ProFormColumnsType<any, any>;
 export type FormColumnConfig = FormFieldConfig | ProFormColumnConfig;
-export type PageFormRef = MutableRefObject<ProFormInstance | undefined | null>;
+export type PageFormRef = RefObject<ProFormInstance | undefined | null>;
 export type SearchValuesChangeHandler = (
   changedValues: Record<string, unknown>,
   allValues: Record<string, unknown>,

@@ -1,6 +1,6 @@
 import type { FormInstance } from 'antd';
 import type { GridApi } from 'ag-grid-community';
-import type { MutableRefObject } from 'react';
+import type { RefObject } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
 
 export type RequestResult<T = unknown> =
@@ -140,7 +140,7 @@ export type PageActions = {
 };
 
 export type PageRuntimeHandles = {
-  searchFormRef: MutableRefObject<FormInstance | undefined>;
+  searchFormRef: RefObject<FormInstance | undefined>;
   registerTableApi: (key: string, api: GridApi | null) => void;
   getGridApi: (key?: string) => GridApi | undefined;
   getSelectedRows: (key?: string) => unknown[];

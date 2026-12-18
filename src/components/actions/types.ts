@@ -88,7 +88,7 @@ export type ModalFormConfig<T = unknown> = ActionBehavior<T> & {
   onValuesChange?: ModalValuesChangeHandler;
   /** Legacy override for valueEnum(datas); defaults to ctx.listData. */
   datas?: unknown[];
-  /** Extra modal props (destroyOnClose etc.). */
+  /** Extra modal props (destroyOnHidden / mask etc.). */
   modalProps?: Omit<ModalProps, 'title' | 'open'>;
   buttonProps?: Omit<ButtonProps, 'type' | 'loading' | 'disabled'>;
   disabled?: boolean | ((ctx: ActionRequestContext) => boolean);

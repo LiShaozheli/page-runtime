@@ -10,7 +10,7 @@ function PollingProbe() {
   const pollingRunning = usePageState((state) => state.pollingRunning);
   const actions = usePageActions();
   return (
-    <Space direction="vertical" size="middle">
+    <Space orientation="vertical" size="middle">
       <Typography.Text data-testid="polling-data">
         轮询数据：tick={pollingData?.tick ?? '—'} · 时间={pollingData?.at ?? '等待首次返回'}
       </Typography.Text>
