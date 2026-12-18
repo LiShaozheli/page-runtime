@@ -3,8 +3,10 @@ import { executeRequest } from '../../runtime/request';
 import type { ActionBehavior } from './types';
 
 /**
- * Run an action request and apply the unified success policy:
- * onSuccess only after ok, refresh only when explicitly requested.
+ * 执行动作请求并应用统一成功策略：
+ * - 只有请求成功后才调用 onSuccess；
+ * - 只有显式配置 refreshOnSuccess 才刷新页面；
+ * - onSuccess / 刷新拿到的 ctx 带本次实际使用的 arg。
  */
 export async function runAction<T = unknown>(
   request: ActionRequest<T>,
@@ -32,6 +34,7 @@ export function downloadBlob(
   ctx?: ActionRequestContext,
   options?: { preview?: boolean },
 ): string | null {
+  // 支持 Blob 或 { blob, filename }；优先显式 fileName，其次 Content-Disposition 附带的文件名。
   let blob: Blob | undefined;
   let inferredName = 'download';
   if (data instanceof Blob) {

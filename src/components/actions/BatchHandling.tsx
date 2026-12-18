@@ -16,6 +16,10 @@ type ProgressInfo = {
   errors?: unknown[];
 };
 
+/**
+ * 批量处理动作：确认 → 可选 validate 警告确认 → 启动请求 → 可选进度轮询 → 完成刷新。
+ * 没有 polling 时保持“一次请求 + onSuccess/refreshOnSuccess”；有 polling 时兼容直接对象或 { data: {...} } 信封。
+ */
 function unwrapProgress(data: unknown): ProgressInfo {
   if (data && typeof data === 'object' && 'data' in data) {
     const nested = (data as { data?: unknown }).data;
@@ -164,6 +168,7 @@ export const BatchHandling: FC<BatchHandlingConfig> = ({
     let finished = false;
 
     const pollOnce = async (): Promise<void> => {
+      // 单次轮询：取消检查 → 请求 → 连续 3 次失败停止 → 更新进度 → 完成时触发 onSuccess / refresh / onFinish。
       if (stoppedRef.current) return;
       const effectiveCtx: ActionRequestContext = {
         ...ctxRef.current,

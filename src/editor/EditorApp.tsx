@@ -14,6 +14,7 @@ import {
 import type { FC, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  APP_VERSION,
   ReportPage,
   validatePageConfig,
 } from '../index';
@@ -100,6 +101,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * 配置式编辑器：左侧递归结构树、中间 ReportPage 实时预览、右侧结构化属性表单 / 节点 JSON；
+ * 所有修改都先校验整份可序列化配置，再提交并记录撤销 / 重做历史，非法输入不会覆盖有效配置。
+ */
 export const EditorApp: FC = () => {
   const [config, setConfig] = useState<PageConfig>(() => createSampleConfig());
   const [past, setPast] = useState<PageConfig[]>([]);
@@ -579,7 +584,7 @@ export const EditorApp: FC = () => {
             配置式编辑器
           </Typography.Title>
           <Typography.Text type="secondary">
-            结构树、常见属性表单、节点 JSON 与 ReportPage 预览共用同一份可序列化配置。
+            PageRuntime {APP_VERSION} · 结构树、常见属性表单、节点 JSON 与 ReportPage 预览共用同一份可序列化配置。
           </Typography.Text>
         </div>
         <Space wrap>

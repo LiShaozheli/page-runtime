@@ -18,6 +18,11 @@ type TemplateEntry = {
   request: UploadButtonConfig['uploadRequest'];
 };
 
+/**
+ * 上传按钮流程：选文件 → 类型/大小校验 → 简单确认 → ProForm 附加表单校验 → confirmRequest 二次确认
+ * → 上传 → 可选 polling 进度轮询 → 完成/失败提示。
+ * schemaForm 模式下 ctx.arg 为 { file, files, fieldsValue, ...fieldsValue }；有 polling 时上传成功后保持弹窗直到轮询完成。
+ */
 type UploadProgressInfo = {
   total?: number;
   success?: number;
@@ -274,6 +279,7 @@ export const UploadButton: FC<UploadButtonConfig> = ({
     let finished = false;
     let consecutiveErrors = 0;
     const pollOnce = async (): Promise<void> => {
+      // 上传任务轮询：连续 3 次失败停止并提示；status 为 SUCCESS/FAILED 或成功+失败达到总数即完成。
       if (stoppedRef.current) return;
       const result = await executeRequest(polling.request, effectiveCtx, {
         transport: ctx.runtime.transport,

@@ -1,4 +1,4 @@
-# PageRuntime 0.3 设计说明
+# PageRuntime 0.3 架构设计说明（当前包版本以 package.json 为准）
 
 0.3 是一次内核与公共 API 的重建，保留的是设计思想，不是 0.2 的组件签名。
 

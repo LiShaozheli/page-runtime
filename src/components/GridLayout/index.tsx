@@ -4,6 +4,7 @@ import type { GridLayoutConfig } from '../../runtime/pageConfig';
 import { usePageState } from '../../runtime/store';
 import ReportPage from '../ReportPage';
 
+/** 栅格布局：每一列渲染独立 ReportPage，通过显式 dataSource / dataKey 给子页面传数。 */
 export const GridLayout: FC<GridLayoutConfig> = ({
   gutter = 16,
   columns,

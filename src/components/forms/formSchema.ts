@@ -10,6 +10,11 @@ import type { ActionRequest, ActionRequestContext } from '../../runtime/types';
 import { executeRequest } from '../../runtime/request';
 import { useFeedback } from '../feedback';
 
+/**
+ * 表单 Schema 适配层：把 0.3 简写字段与旧版 ProForm 列统一成 ProFormColumnsType。
+ * 简写字段的 options 函数在挂载及 ctx.formData / ctx.listData / dataSource / record 变化时重新解析；
+ * ProForm 列的 valueEnum(datas) 默认接收 ctx.listData；字段 request 兼容函数、新 descriptor 和旧对象。
+ */
 export function isSimpleFormField(
   column: FormColumnConfig,
 ): column is FormFieldConfig {
@@ -49,6 +54,7 @@ function normalizeOptionData(data: unknown): FormFieldOption[] {
  * Adapt an old-style field request ({url, requestPreProcess, requestPostProcess})
  * or a service function / new ActionRequest into a ProForm options loader.
  */
+/** 把旧式字段请求 / 业务函数 / 新 ActionRequest 适配为 ProForm options 加载器，失败降级为空选项。 */
 function wrapFieldRequest(
   request: unknown,
   ctx: ActionRequestContext,
@@ -182,6 +188,7 @@ export type UseProFormColumnsOptions = {
  * into real ProForm schema columns. The returned hook is safe to call inside
  * SearchForm / ModalForm (they live under a PageRuntimeProvider).
  */
+/** 解析简写字段与旧式 ProForm 列，输出交给 BetaSchemaForm；必须在 PageRuntimeProvider 内调用。 */
 export function useProFormColumns(
   columns: FormColumnConfig[],
   options: UseProFormColumnsOptions = {},

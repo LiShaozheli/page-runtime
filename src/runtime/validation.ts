@@ -1,5 +1,11 @@
 import type { PageConfig } from './pageConfig';
 
+/**
+ * 配置校验器（纯函数，不依赖 React）。
+ *
+ * serializableOnly=true 时做深度可序列化检查（拒绝函数、循环引用等），用于编辑器导出与纯 JSON 配置；
+ * 普通运行时模式允许 ProForm 回调、render 等函数逃生口。
+ */
 export const PAGE_CONTENT_TYPES = [
   'form',
   'table',
@@ -71,6 +77,7 @@ function push(
   if (issues.length < 200) issues.push({ path, code, message, severity });
 }
 
+/** 深度遍历配置，记录首个非普通对象 / 函数 / Symbol / BigInt / NaN / 循环引用的位置。 */
 function checkSerializable(
   value: unknown,
   path: string,
@@ -141,6 +148,10 @@ function validateRequest(
   }
 }
 
+/**
+ * 同时接受 0.3 简写 FormFieldConfig 与完整 ProFormColumnsType：
+ * 简写字段校验 name / label / options；ProForm 列只要求有 dataIndex 或 name，其余交给 ProForm。
+ */
 function validateFormFields(
   fields: unknown,
   path: string,

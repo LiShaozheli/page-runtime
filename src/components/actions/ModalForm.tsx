@@ -10,11 +10,11 @@ import { actionErrorText, runAction } from './shared';
 import type { ModalFormConfig } from './types';
 
 /**
- * Full ProForm ModalForm restored on top of the 0.3 runtime action contract:
- * - full ProForm schema columns (dates, textarea, dynamic fieldProps(form), ...)
- * - onValuesChange(changed, values, formRef, datas, ctx) for cross-field linkage
- * - setInitialValues on open, disabled(ctx), modalProps / buttonProps
- * - success/failure behavior still uses runAction (onSuccess + refreshOnSuccess)
+ * 弹窗表单（ProComponents BetaSchemaForm ModalForm + 0.3 动作合同）。
+ *
+ * 保留 ProForm 完整列能力、onValuesChange + formRef.setFieldsValue 字段联动、
+ * valueEnum(datas)、setInitialValues 异步回填、disabled(ctx)、modalProps / buttonProps；
+ * 提交统一走 runAction：成功才 onSuccess / 刷新，失败保留弹窗并提示错误。
  */
 export const ModalForm: FC<ModalFormConfig> = ({
   text = '新建',
@@ -42,6 +42,8 @@ export const ModalForm: FC<ModalFormConfig> = ({
   const formName = `modal-form-${useId().replace(/:/g, '')}`;
   const [loading, setLoading] = useState(false);
   const rawProColumns = useProFormColumns(columns, { variant: 'modal', datas });
+  // ProForm 同时收到 Form.initialValues 和列级 initialValue 会警告覆盖；
+  // 统一合并进表单 initialValues，并从列配置中剥离列级 initialValue。
   const proColumns = useMemo(
     () =>
       rawProColumns.map((column) => {
@@ -119,6 +121,7 @@ export const ModalForm: FC<ModalFormConfig> = ({
         title: title ?? modalTitle ?? text,
       }}
       onOpenChange={async (visible: boolean) => {
+        // ProForm v3 用 onOpenChange；打开时做异步初值回填，关闭时 resetFields。
         if (visible) {
           const initial =
             (await setInitialValues?.(mergedInitialValues, ctx)) ?? mergedInitialValues;

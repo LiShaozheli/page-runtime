@@ -8,6 +8,11 @@ import { useFeedback } from '../feedback';
 import { actionErrorText, runAction } from './shared';
 import type { ModalButtonConfig } from './types';
 
+/**
+ * 弹窗 / 抽屉嵌套页面动作（旧版能力 + 0.3 运行时）。
+ * beforeOpen(ctx) 可取消打开或用 { open:true, data } 覆盖嵌套数据；带 request 确认时读取嵌套运行时最新 dataSource 作为 arg；
+ * 成功或有 request 的弹窗关闭后触发 onFinish。
+ */
 export const ModalButton: FC<ModalButtonConfig> = ({
   text,
   page,
@@ -42,6 +47,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
   const displayTitle = modalTitle ?? title ?? text;
 
   const show = async () => {
+    // 打开前计算初始嵌套数据，并按 beforeOpen 决策取消或覆盖。
     let nextSource = explicitDataSource ?? ctx.record ?? ctx.dataSource;
     if (beforeOpen) {
       const decision = await beforeOpen(ctx);

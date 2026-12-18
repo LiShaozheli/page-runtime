@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { launchContext } from './e2e-helper.mjs';
+const pkgVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 
 const { page, baseUrl, check, shot, finish } = await launchContext({
   port: 5194,
@@ -20,6 +22,10 @@ const visibleModal = () => page.locator('[role="dialog"]:visible').last();
 try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('[data-testid="demo-nav-forms"]', { timeout: 20000 });
+  check(
+    (await page.locator('.demo-top').innerText()).includes(`PageRuntime ${pkgVersion}`),
+    'Demo 顶栏版本号由 package.json 经构建占位符注入',
+  );
   check(
     (await page.locator('.demo-nav-item').count()) >= 12,
     'Gallery 导航包含全部模块（>=12 项）',

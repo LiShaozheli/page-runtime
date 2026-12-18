@@ -3,6 +3,13 @@ import type { GridApi } from 'ag-grid-community';
 import type { RefObject } from 'react';
 import type { StoreApi } from 'zustand/vanilla';
 
+/**
+ * PageRuntime 公共类型合同。
+ *
+ * 分层：RequestResult（统一结果）→ PageState（页面状态）→ PageActions（写状态）
+ * → PageHandles（表单 / 表格 / 轮询句柄）→ PageRuntime（单页运行时实例）。
+ * 动作组件只通过 ActionRequestContext 取数，不再层层传 props。
+ */
 export type RequestResult<T = unknown> =
   | { ok: true; data: T }
   | { ok: false; error: unknown; message?: string };
@@ -18,7 +25,7 @@ export type RequestOptions = {
 
 export type ExecuteRequestOptions = {
   signal?: AbortSignal;
-  /** Per-runtime transport override (falls back to the global transport). */
+  /** 页面级 transport：嵌套页面自动继承；缺省时回退全局 transport。 */
   transport?: RequestTransport;
 };
 
@@ -74,6 +81,7 @@ export type PollingConfig = {
   onData?: (data: unknown, ctx: ActionRequestContext) => void;
 };
 
+/** 动作执行上下文：统一提供页面状态、当前行、勾选行、句柄与刷新能力。 */
 export type ActionRequestContext = {
   /** Action-specific primary argument: row record / form values / selected rows. */
   arg?: unknown;

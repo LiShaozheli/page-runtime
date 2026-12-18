@@ -23,6 +23,11 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 type Row = Record<string, unknown>;
 
+/**
+ * AgTable：基于 ag-grid 37 的配置式表格。
+ * 除 0.3 的 actions / 多表勾选外，兼容旧版 valueEnum、format、request 异步枚举、行内编辑与 BetaSchemaForm 单元格。
+ * 勾选状态通过 ActionScope 写入运行时 selectedRowsByTable；首个注册的表格作为工具栏主表。
+ */
 type OptionEntry = { label: ReactNode; value: unknown };
 
 function normalizeOptions(input: unknown): OptionEntry[] {
@@ -83,6 +88,7 @@ function lookupEnumLabel(valueEnum: unknown, value: unknown): ReactNode | undefi
   return undefined;
 }
 
+/** 将原始值按 valueEnum 标签或旧版 format（日期 / 数值 / 百分比 / 货币）格式化为展示文本。 */
 function formatCellValue(
   value: unknown,
   format?: string,
@@ -211,6 +217,7 @@ type ProFormCellProps = {
   tableKey?: string;
 };
 
+/** 旧版 cellRenderer: 'BetaSchemaForm' 单元格；调用方可在 onFinish 内执行请求后调用 ctx.onFinish 刷新。 */
 function ProFormCell({ data, params, tableKey }: ProFormCellProps) {
   const runtime = usePageRuntime();
   const listData = usePageState((state) => state.listData);
@@ -280,6 +287,7 @@ export const AgTable: FC<AgTableProps> = ({
   );
 
   useEffect(() => {
+    // 异步枚举：对列上配置的 request / optionRequest 发起请求，结果合并进 valueEnum 与下拉编辑器。
     const entries = columns
       .map((column) => ({
         key: column.dataIndex,
@@ -432,6 +440,7 @@ export const AgTable: FC<AgTableProps> = ({
     if (api) actions.setSelectedRows(tableKey, api.getSelectedRows());
   };
 
+  // 行内编辑：readOnlyEdit=true 时 ag-grid 不在本地直接改值，而是交给这里提交并按结果刷新。
   const onCellEditRequest = async (event: {
     data?: Row;
     oldValue?: unknown;

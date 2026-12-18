@@ -13,8 +13,10 @@ import { useActionContext, usePageRuntime, usePageState } from '../../runtime/st
 import { useProFormColumns } from '../forms/formSchema';
 
 /**
- * ProForm-powered search form restored from the old component library, now
- * backed by the 0.3 PageRuntime (runtime.search / resetSearch / form handle).
+ * 查询表单（ProComponents BetaSchemaForm + 0.3 页面运行时）。
+ *
+ * 兼容 0.3 简写字段与完整 ProFormColumnsType；提交走 runtime.search（重置分页并重新请求），
+ * 重置走 runtime.resetSearch；表单实例写入 runtime.handles.searchFormRef 供翻页读取当前查询值。
  */
 export const SearchForm: FC<SearchFormConfig> = ({
   columns,
@@ -34,6 +36,7 @@ export const SearchForm: FC<SearchFormConfig> = ({
   const proColumns = useProFormColumns(columns, { variant: 'search' });
 
   const showToggle = collapsible === true || (collapsible !== false && columns.length > 4);
+  // 旧版行为：字段超过 4 个时默认折叠只保留前 4 个，defaultExtend 可强制初始展开。
   const initialExtend =
     defaultExtend !== undefined
       ? defaultExtend
@@ -88,6 +91,7 @@ export const SearchForm: FC<SearchFormConfig> = ({
         void onValuesChange?.(changedValues, values, formRef, ctx);
       }}
       submitter={{
+        // 还原旧版紧凑按钮组、搜索图标与“展开 / 收起”链接。
         searchConfig: { submitText, resetText },
         submitButtonProps: { loading, icon: <SearchOutlined /> },
         resetButtonProps: { loading },

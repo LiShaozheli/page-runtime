@@ -30,6 +30,11 @@ function firstPageSize(page: PageConfig): number {
  * Owns one page-scoped runtime. Nested pages render their own ReportPage and
  * never read the parent store; the explicit dataSource prop is the only entry.
  */
+/**
+ * 页面容器：每个 ReportPage 创建独立 PageRuntime，使用 ProComponents PageContainer 渲染面包屑与内容；
+ * 支持单页、Tabs 多页（切换时 resetPageData）、显式 dataSource / dataKey 与页面级 transport。
+ * 通过 ref 暴露 PageRuntime，供嵌套弹窗读取其最新 store.dataSource。
+ */
 export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
   function ReportPage({ title, page, dataSource, dataKey, tabProps, pageStyle, transport }, ref) {
     const parentRuntime = useOptionalPageRuntime();

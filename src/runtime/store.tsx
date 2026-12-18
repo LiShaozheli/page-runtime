@@ -15,6 +15,15 @@ import type {
   RequestTransport,
 } from './types';
 
+/**
+ * 页面级 Zustand 运行时（每个 ReportPage 独立一份）。
+ *
+ * 关键约定：
+ * 1. 页面请求、requestList、轮询都有序列号 + AbortController，旧响应不会覆盖新状态；
+ * 2. 表格勾选按 tableKey 分桶，工具栏无 scope 时取首个注册的主表；
+ * 3. 页面切换用 controller 身份释放，避免旧 Report 的延迟清理误伤新页面；
+ * 4. 嵌套页面不共享父子 store，只通过显式 dataSource / 回调协作。
+ */
 const DEFAULT_PAGE_SIZE = 20;
 
 function createInitialState(initial?: Partial<PageState>): PageState {
@@ -144,6 +153,7 @@ export function usePageActions(): PageActions {
  * click always sees the latest grid API / form instance.
  */
 export function useActionContext(): ActionRequestContext {
+  // 订阅页面状态切片；gridApi / formRef / polling 用 getter 惰性读取最新句柄。
   const runtime = usePageRuntime();
   const scope = useContext(ActionScopeContext);
   const formData = usePageState((state) => state.formData);
@@ -192,6 +202,7 @@ export function createActionContext(
   runtime: PageRuntime,
   overrides: ContextOverrides = {},
 ): ActionRequestContext {
+  // 给非 React 场景（轮询、单元格请求等）构造同一份上下文合同。
   const state = runtime.store.getState();
   return {
     arg: overrides.arg,
@@ -223,6 +234,7 @@ export function createPageRuntime(
   initial?: Partial<PageState>,
   options?: { transport?: RequestTransport },
 ): PageRuntime {
+  // 闭包内保存 controller、请求序列号、abort 句柄与表格 API 注册表。
   const store = createStore<PageState>()(() => createInitialState(initial));
   let controller: PageController | null = null;
   let fetchSequence = 0;
@@ -297,6 +309,7 @@ export function createPageRuntime(
   };
 
   const fetchPage = async (): Promise<void> => {
+    // 先用新的 AbortController abort 上一个在途请求，再校验序列号丢弃过期响应。
     const activeController = controller;
     if (!activeController?.request) {
       actions.setLoading(false);
@@ -346,6 +359,7 @@ export function createPageRuntime(
   };
 
   const fetchList = async (): Promise<void> => {
+    // requestList 与页面请求解耦：独立 abort / 序列保护，过期结果直接丢弃。
     const sequence = ++listSequence;
     listAbort?.abort();
     const activeController = controller;
@@ -416,6 +430,7 @@ export function createPageRuntime(
   };
 
   const configure = (next: PageController | null): void => {
+    // 切换 Tabs / 页面或卸载时清理在途请求，避免旧页面回写新状态。
     controller = next;
     if (!next) {
       fetchSequence++;
@@ -435,6 +450,7 @@ export function createPageRuntime(
   };
 
   const releaseController = (expected: PageController): void => {
+    // 只释放“当前仍是自己的” controller；旧组件的 passive cleanup 不能清空新页面。
     if (controller === expected) configure(null);
   };
 
@@ -444,7 +460,8 @@ export function createPageRuntime(
     transport: options?.transport,
     handles: {
       searchFormRef: { current: undefined },
-      registerTableApi(key, api) {
+    registerTableApi(key, api) {
+      // 首个注册的表格作为主表，供没有 ActionScope 的工具栏动作解析 gridApi / selectedRows。
         if (api) {
           tableApis.set(key, api);
           if (!primaryTableKey) primaryTableKey = key;
@@ -455,14 +472,16 @@ export function createPageRuntime(
           }
         }
       },
-      getGridApi(key) {
+    getGridApi(key) {
+      // 寻址顺序：显式 key → 主表 → 默认 key → 唯一表。
         const resolved =
           key ??
           primaryTableKey ??
           (tableApis.size === 1 ? tableApis.keys().next().value : undefined);
         return resolved ? tableApis.get(resolved) : undefined;
       },
-      getSelectedRows(key) {
+    getSelectedRows(key) {
+      // 与 getGridApi 同样的寻址规则，读取对应表的勾选行。
         const resolved =
           key ??
           primaryTableKey ??

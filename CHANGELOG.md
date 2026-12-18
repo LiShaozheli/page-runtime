@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-12-18
+
+### Changed
+
+- 清理弃用 API：React `MutableRefObject → RefObject`（`PageRuntimeHandles.searchFormRef`、`PageFormRef`）；antd `Space.direction → orientation`、页面错误条 `Alert.onClose → closable.onClose`、`Drawer.width → size`；移除 ag-grid `suppressRowClickSelection`（由 `rowSelection.enableClickSelection: false` 表达）。全仓 TypeScript suggestion diagnostics 重扫为 0 条弃用提示。
+- 版本号改为单一来源 + 构建占位符：`package.json.version` 是唯一版本源；Vite dev / build / lib / vitest 通过 `define.__APP_VERSION__` 注入，`src/version.ts` 导出 `APP_VERSION`，Demo 顶栏与编辑器副标题自动显示当前版本。
+- 新增 `scripts/version.mjs`（`version:patch/minor/major/set` 同步 package.json 与 package-lock.json）、`scripts/check-version-bump.mjs` 与 `.githooks/pre-commit`；每次提交必须提升版本号，版本未变化会被拦截。
+- 为核心模块补充中文维护注释：runtime 类型/请求/store、表单适配、SearchForm/ModalForm、AgTable、批量处理、上传、Report/ReportPage、校验与构建配置。
+
 ## 0.3.0 — 2026-12-18
 
 0.3 是一次内核与公共 API 的重建，保留设计思想，不保留 0.2 的组件签名。

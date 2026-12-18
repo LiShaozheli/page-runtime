@@ -11,6 +11,11 @@ import type {
   RequestResult,
 } from '../../runtime/types';
 
+/**
+ * 动作配置类型：每个动作共享 0.3 的 refreshOnSuccess / onSuccess 行为，
+ * 同时保留旧版 ProForm 回调、表格编辑、批量进度、上传确认等能力所需字段。
+ */
+
 /** Context helper with typed arg / record while keeping the shared contract. */
 export type TypedActionContext<
   TArg = unknown,

@@ -24,6 +24,7 @@ import { NewCollapse } from '../NewCollapse';
 import { SearchForm } from '../SearchForm';
 import { RowComponents } from '../RowComponents';
 
+/** 页面级错误条：订阅运行时 state.error，用户关闭时清空错误。 */
 function PageErrorBanner() {
   const error = usePageState((state) => state.error);
   const actions = usePageActions();
@@ -93,6 +94,12 @@ export type ReportProps = {
 /**
  * Page controller + content renderer. Data and handles stay in the runtime:
  * children read them through hooks, never through a prop chain.
+ */
+/**
+ * 页面控制器与内容渲染器：
+ * - 把页面配置转换成 PageController 交给运行时，负责请求 / 轮询的启动与按身份释放；
+ * - 各内容项从 runtime hooks 取数渲染（ProDescriptions、SearchForm、AgTable、布局与动作）；
+ * - 页面请求、requestList、轮询的取消和竞态保护由运行时统一处理。
  */
 export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
   const runtime = usePageRuntime();

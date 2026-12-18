@@ -11,6 +11,11 @@ import { useProFormColumns } from '../forms/formSchema';
 import { actionErrorText, downloadBlob, runAction } from './shared';
 import type { DownloadExcelConfig } from './types';
 
+/**
+ * 导出动作：支持普通按钮与“下载前 ProForm 表单”两种模式。
+ * 表单值 / beforeDownload 返回值成为本次 ctx.arg；文件名优先级：显式 fileName → getFilename → Content-Disposition；
+ * preview=true 时新窗口打开，否则触发浏览器下载。
+ */
 export const DownloadExcel: FC<DownloadExcelConfig> = ({
   text = '导出',
   request,

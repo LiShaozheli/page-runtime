@@ -8,6 +8,12 @@ import type {
   RequestTransport,
 } from './types';
 
+/**
+ * 统一请求层：描述对象请求和函数请求都归一化为 RequestResult。
+ * - 错误不抛出，统一返回 { ok: false, error, message }，由动作组件决定是否提示；
+ * - 所有请求都透传 AbortSignal 与可选的页面级 transport；
+ * - 旧 requestPreProcess / requestPostProcess 仅在表单字段适配层兼容。
+ */
 const defaultTransport: RequestTransport = (url, options) => {
   const { responseType: _responseType, ...init } = options;
   return fetch(url, {
@@ -78,6 +84,7 @@ async function parseResponse(
 }
 
 function filenameFromDisposition(value: string | null | undefined): string | undefined {
+  // 兼容 filename*=UTF-8''编码名 与普通 filename="..."，供下载组件回退文件名。
   if (!value) return undefined;
   const utf8 = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(value)?.[1];
   const raw = utf8 ?? /filename\s*=\s*"?([^";]+)"?/i.exec(value)?.[1];
@@ -94,6 +101,7 @@ async function executeDescriptor<T>(
   ctx: ActionRequestContext,
   executeOptions?: ExecuteRequestOptions,
 ): Promise<RequestResult<T>> {
+  // 描述对象请求：URL / query / headers / body 都允许由当前上下文动态生成。
   const url = appendQuery(
     typeof request.url === 'function' ? request.url(ctx) : request.url,
     typeof request.query === 'function' ? request.query(ctx) : request.query,
@@ -174,6 +182,7 @@ async function executeDescriptor<T>(
       request.responseType || 'json',
     );
     if (request.responseType === 'blob' && raw instanceof Blob) {
+      // blob 响应：把 Content-Disposition 解析出的文件名与原始头挂在 Blob 上。
       const contentDisposition = response.headers?.get?.('content-disposition');
       const filename = filenameFromDisposition(contentDisposition);
       if (contentDisposition) {
@@ -215,6 +224,7 @@ export async function executeRequest<T = unknown>(
   ctx: ActionRequestContext,
   options?: ExecuteRequestOptions,
 ): Promise<RequestResult<T>> {
+  // 入口先检查取消信号；描述对象走 executeDescriptor，函数请求直接执行并包一层结果。
   try {
     if (options?.signal?.aborted) {
       return { ok: false, error: options.signal.reason ?? new Error('aborted'), message: '已取消' };

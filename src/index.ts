@@ -1,5 +1,12 @@
 import './styles.css';
 
+/**
+ * PageRuntime 公共出口：页面容器与内容组件、动作组件、运行时 hooks / 请求层 / 配置校验。
+ * 版本号 APP_VERSION 来自构建占位符 __APP_VERSION__（由 package.json.version 注入）。
+ */
+
+/** 当前构建注入的版本号；用于 UI 展示与外部宿主读取。 */
+export { APP_VERSION } from './version';
 export { default as ReportPage } from './components/ReportPage';
 export { Report } from './components/Report';
 export { AgTable } from './components/AgTable';

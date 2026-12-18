@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { ActionRenderer } from '../actions/ActionRenderer';
 import type { RowComponentsConfig } from '../../runtime/pageConfig';
 
-/** Layout only: every action renders through the shared ActionRenderer. */
+/** 工具条动作布局：只负责左右两侧渲染共享的 ActionRenderer，不搬运状态或回调。 */
 export const RowComponents: FC<RowComponentsConfig> = ({
   left = [],
   right = [],

@@ -2,7 +2,7 @@
 
 把页面写成一份数据：查询表单、表格、操作和弹窗由同一个运行时渲染；页面状态放进**页面级**响应式 store，动作组件通过统一上下文取数，不再层层传 `formData` / `dataSource` / `gridApi` / `polling` / `formRef` / `onFinish`。
 
-当前版本：**0.3.0**（内核与公共 API 重建，最新组件栈）。
+当前版本以 `package.json` 的 `version` 为唯一来源；Demo 顶栏、编辑器副标题、库导出的 `APP_VERSION` 都通过构建占位符 `__APP_VERSION__` 自动读取，源码里不再手写具体版本号。
 
 ## 设计思想
 
@@ -205,6 +205,15 @@ npm run test:e2e       # Playwright：Demo + Editor
 npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
 ```
+
+### 版本与提交约定
+
+- **每次提交都必须提升版本号**，至少升一个 patch；不要提交“只改代码不改版本”的 commit。
+- 唯一版本源是 `package.json` 的 `version`；`scripts/version.mjs` 会同步更新 `package-lock.json` 的根版本。
+- 升级命令：`npm run version:patch` / `npm run version:minor` / `npm run version:major`，或指定版本 `node scripts/version.mjs 1.2.3`。
+- 源码显示版本用 `APP_VERSION`（`src/version.ts`）或构建占位符 `__APP_VERSION__`；Vite dev / build / lib / vitest 配置都从 `package.json` 注入，禁止在页面上写死版本号。
+- 钩子：`.githooks/pre-commit` 调用 `scripts/check-version-bump.mjs`，版本未变化会拦截提交；新环境执行一次 `npm run hooks:install` 启用。
+- 每次升版本时在 `CHANGELOG.md` 顶部补一条对应版本记录。
 
 Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、复杂联动（旧 yhdr 项目移植）、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
 

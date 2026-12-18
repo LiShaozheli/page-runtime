@@ -12,6 +12,7 @@ import { batchDemo } from './actions/batch';
 import { pollingDemo } from './actions/polling';
 import { linkageDemo } from './linkage';
 
+/** Demo Gallery 模块注册表：按左侧导航分组顺序排列，新增模块演示时在这里登记。 */
 export const demos: DemoDefinition[] = [
   {
     key: 'ledger',

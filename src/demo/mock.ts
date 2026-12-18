@@ -26,6 +26,10 @@ const initialRows: LedgerRow[] = [
   { id: '6', code: 'L006', name: '稳健二号', product: '稳健增强一号', status: 'closed', amount: 420000, manager: '周经理', risk: 'R2' },
 ];
 
+/**
+ * Demo 专用 mock transport：不访问外部接口，所有数据保存在浏览器内存中。
+ * 覆盖台账 CRUD、动态 options、分页表格、多表、布局/Tabs、下载/上传、批量处理进度与轮询等演示接口。
+ */
 let rows: LedgerRow[] = initialRows.map((row) => ({ ...row }));
 let nextId = 7;
 

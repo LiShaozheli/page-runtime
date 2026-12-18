@@ -1,6 +1,6 @@
 import { Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { ReportPage } from '../index';
+import { APP_VERSION, ReportPage } from '../index';
 import { demos } from './demos';
 
 function initialDemoKey(): string {
@@ -26,7 +26,7 @@ export default function App() {
       <div className="demo-top">
         <div>
           <Typography.Title level={3} style={{ margin: 0 }}>
-            PageRuntime 0.3 · Demo Gallery
+            PageRuntime {APP_VERSION} · Demo Gallery
           </Typography.Title>
           <Typography.Text type="secondary">
             每个模块一个独立演示页：点击左侧导航切换，所有数据由页面级运行时与 mock transport 驱动。

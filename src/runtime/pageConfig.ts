@@ -14,6 +14,11 @@ import type {
   PollingConfig,
   RequestTransport,
 } from './types';
+/**
+ * 页面配置协议：所有页面内容都用可序列化 PageConfig 描述。
+ * 表单列兼容 0.3 简写 FormFieldConfig 和完整 ProFormColumnsType；
+ * 函数回调属于运行时逃生口，不能进入纯 JSON 配置。
+ */
 export type ProFormCellContext<Row = Record<string, unknown>> = {
   data: Row;
   record: Row;
@@ -49,6 +54,7 @@ export type FormFieldConfig = {
 /** Full ProForm schema column (runtime-only functions allowed, e.g. fieldProps(form)). */
 export type ProFormColumnConfig = ProFormColumnsType<any, any>;
 export type FormColumnConfig = FormFieldConfig | ProFormColumnConfig;
+/** 表单实例 ref：传给 SearchForm / ModalForm 的 onValuesChange 回调，用于 setFieldsValue 等联动。 */
 export type PageFormRef = RefObject<ProFormInstance | undefined | null>;
 export type SearchValuesChangeHandler = (
   changedValues: Record<string, unknown>,

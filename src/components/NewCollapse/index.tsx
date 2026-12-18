@@ -4,6 +4,7 @@ import type { NewCollapseConfig } from '../../runtime/pageConfig';
 import { usePageState } from '../../runtime/store';
 import ReportPage from '../ReportPage';
 
+/** 折叠面板：每个面板内嵌独立 ReportPage，dataKey 从父级 dataSource 切片后显式传入。 */
 export const NewCollapse: FC<NewCollapseConfig> = ({
   dataKey,
   panels,
