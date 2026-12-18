@@ -1,4 +1,5 @@
 import { Pagination, Space, Spin, Typography } from 'antd';
+import { BetaSchemaForm } from '@ant-design/pro-components/form';
 import type { ColDef, GridApi, GridReadyEvent, ICellRendererParams } from 'ag-grid-community';
 import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
@@ -9,6 +10,7 @@ import type { ActionConfig } from '../actions/types';
 import type { AgTableConfig, ColumnConfig } from '../../runtime/pageConfig';
 import {
   ActionScopeProvider,
+  createActionContext,
   extractRows,
   usePageActions,
   usePageRuntime,
@@ -50,6 +52,42 @@ function ActionCell({ data, actions, tableKey }: ActionCellProps) {
       </Space>
     </ActionScopeProvider>
   );
+}
+
+type ProFormCellProps = {
+  data?: Row;
+  params?: ColumnConfig['cellRendererParams'];
+  tableKey?: string;
+};
+
+function ProFormCell({ data, params, tableKey }: ProFormCellProps) {
+  const runtime = usePageRuntime();
+  const listData = usePageState((state) => state.listData);
+  const record = data ?? {};
+  const refresh = () => runtime.refresh();
+  const mapContext = {
+    data: record,
+    record,
+    onFinish: () => {
+      void refresh();
+    },
+    refresh,
+    datas: listData,
+    ctx: createActionContext(runtime, { record, tableKey }),
+    context: {
+      onFinish: () => {
+        void refresh();
+      },
+    },
+    get gridApi() {
+      return runtime.handles.getGridApi(tableKey);
+    },
+  };
+  const config = params?.(mapContext) ?? {};
+  const CellForm = BetaSchemaForm as unknown as React.ComponentType<
+    Record<string, unknown>
+  >;
+  return <CellForm {...config} />;
 }
 
 function headerText(title: ReactNode, fallback: string): string {
@@ -100,6 +138,22 @@ export const AgTable: FC<AgTableProps> = ({
             cellRenderer: ActionCell,
             cellRendererParams: {
               actions: column.actions,
+              tableKey,
+            } as unknown as ICellRendererParams<Row>,
+          };
+        }
+        if (column.cellRenderer === 'BetaSchemaForm') {
+          return {
+            colId: column.dataIndex,
+            field: column.dataIndex,
+            headerName: headerText(column.title, column.dataIndex),
+            width: column.width,
+            sortable: false,
+            filter: false,
+            resizable: false,
+            cellRenderer: ProFormCell,
+            cellRendererParams: {
+              params: column.cellRendererParams,
               tableKey,
             } as unknown as ICellRendererParams<Row>,
           };

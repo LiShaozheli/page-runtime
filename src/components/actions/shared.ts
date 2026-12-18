@@ -30,6 +30,7 @@ export function downloadBlob(
   data: unknown,
   fileName?: string | ((ctx: ActionRequestContext) => string),
   ctx?: ActionRequestContext,
+  options?: { preview?: boolean },
 ): string | null {
   let blob: Blob | undefined;
   let inferredName = 'download';
@@ -53,7 +54,11 @@ export function downloadBlob(
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = name;
+  if (options?.preview) {
+    anchor.target = '_blank';
+  } else {
+    anchor.download = name;
+  }
   anchor.click();
   URL.revokeObjectURL(url);
   return name;

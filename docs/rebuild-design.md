@@ -63,7 +63,8 @@ type ActionRequestContext = {
 - 多表隔离：`selectedRowsByTable` 按 `tableKey` 分桶，`tableApis` 按 `tableKey` 注册；工具栏无 scope 时解析到主表格（首个注册的表格），行内动作用 `ActionScope` 的 `tableKey`。`AgTable` 省略 `tableKey` 时用 `useId()` 自动生成唯一键。
 - 传输层隔离：`ReportPage.transport` 为当前页面运行时指定 transport，嵌套页面自动继承；编辑器预览不再替换模块级全局 transport。`DownloadExcel` / `DropdownButton` 在未显式给 `fileName` 时回退到 `Content-Disposition` 解析出的文件名。动作组件通知优先走 antd `<App>` 的 message 实例。
 - Controller 生命周期：`Report` 卸载时调用 `runtime.releaseController(controller)`，只有仍是当前 controller 才清理 / abort；避免切换 Tabs 或替换页面时旧 `Report` 的延迟 passive cleanup 清掉新页面 controller（表现为新页签“就绪但 0 条数据”）。多个 `ModalForm` 用 `useId()` 生成唯一表单 `name`，避免重复字段 id。
-- 演示工程：默认入口为配置式 Demo Gallery（`src/demo/demos/`，`?demo=<key>` 直达模块；`docs/demo.md` 列全模块），编辑器入口为 `?mode=editor`；Gallery / 综合台账 / 编辑器各有独立 Playwright e2e。
+- 演示工程：默认入口为配置式 Demo Gallery（`src/demo/demos/`，`?demo=<key>` 直达模块；`docs/demo.md` 列全模块；含旧 yhdr 项目移植的复杂联动页），编辑器入口为 `?mode=editor`；Gallery / 综合台账 / 编辑器各有独立 Playwright e2e。
+- ProForm 恢复（2026-12-18）：`FormColumnConfig = FormFieldConfig | ProFormColumnsType`；`SearchForm` / `ModalForm` 使用 `BetaSchemaForm`；恢复 `onValuesChange` + `formRef.setFieldsValue` 字段联动、`valueEnum(datas)`、`fieldProps(form)`、`formItemProps(form)`、`setInitialValues`、`onFinish` 等；`PageContainer` / `ProDescriptions` 替换手写 antd 页面壳和描述列表。`ctx.listData` 也补进了 `ActionRequestContext`，动态 options 在 `ctx.formData` / `ctx.listData` 变化时重新解析。
 - `loading` / `disabled` 只接受由运行时算好的布尔值（或统一接收 `ActionContext` 的谓词），不再出现不同组件收到不同参数的情况。
 
 ## 命名合同
@@ -108,7 +109,7 @@ type ActionRequestContext = {
 ### Phase 0 实测结论
 
 - 全部包可安装，React 19.3.1 / antd 6.7.4 / ag-grid 37.0.0 / Zustand 5.1.0 组合通过 typecheck、单测、e2e 与 Demo 构建。
-- @ant-design/pro-components 3.0.0 的 ESM 入口直接 `import 'antd/locale/zh_CN'`（缺少 `.js` 扩展名），在 Node 原生 ESM 下解析失败，并会让外部化后的库 ESM 无法直接加载。页面头只需要面包屑 / 标题，改用 antd 原生 `Breadcrumb` + `Typography`，不引入 ProComponents，库的 ESM / CJS 均可直接在 Node 中加载。
+- @ant-design/pro-components 3.0.0 的 ESM 入口直接 `import 'antd/locale/zh_CN'`（缺少 `.js` 扩展名），在 Node 原生 ESM 下解析失败。**最终处理**：保留并恢复 ProComponents 3.0（SearchForm / ModalForm / ProDescriptions / PageContainer / DownloadExcel 下载前表单 / UploadButton schemaForm / AgTable BetaSchemaForm 单元格），库构建时只内联 ProComponents 的 ESM 文件，第三方依赖保持外部化；并把 `antd/locale/zh_CN`、`dayjs/locale/zh-cn`、`dayjs/plugin/*` 规范为带 `.js` 的导入，库的 ESM / CJS 仍可直接在 Node 中加载。
 
 ## 测试与验收
 

@@ -1,4 +1,5 @@
-import { Breadcrumb, Tabs, Typography } from 'antd';
+import { PageContainer } from '@ant-design/pro-components/layout';
+import { ConfigProvider, Tabs } from 'antd';
 import type { TabsProps } from 'antd';
 import {
   forwardRef,
@@ -56,46 +57,43 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
       () => sliceDataSource(dataSource, dataKey),
       [dataSource, dataKey],
     );
+    const breadcrumb =
+      title && title.length > 0
+        ? { items: title.map((item) => ({ path: '', title: item })) }
+        : undefined;
 
     return (
       <PageRuntimeProvider runtime={runtime}>
-        <div
-          className="page-runtime-container"
-          style={{
-            background: '#fff',
-            padding: '16px 24px',
-            borderRadius: 12,
-            ...pageStyle,
-          }}
-        >
-          {title && title.length > 0 ? (
-            <Breadcrumb
-              style={{ marginBottom: 8 }}
-              items={title.map((item) => ({ title: item }))}
-            />
-          ) : null}
-          <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 16 }}>
-            {title?.[0] ?? currentPage?.title ?? ''}
-          </Typography.Title>
-          {Array.isArray(page) && pages.length > 1 ? (
-            <Tabs
-              {...(tabProps as TabsProps | undefined)}
-              activeKey={activeTabKey}
-              onChange={(key) => runtime.actions.resetPageData({ activeTabKey: key })}
-              items={pages.map((item, index) => ({
-                key: String(index),
-                label: item.title ?? `页签 ${index + 1}`,
-              }))}
-            />
-          ) : null}
-          {currentPage ? (
-            <Report
-              key={`${activeTabKey}-${currentPage.name ?? currentIndex}`}
-              page={currentPage}
-              externalDataSource={externalDataSource}
-            />
-          ) : null}
-        </div>
+        <ConfigProvider>
+          <PageContainer
+            className="page-runtime-container customized-app"
+            style={{ background: '#fff', borderRadius: 12, ...pageStyle }}
+            header={{
+              breadcrumb,
+              title: title ? null : currentPage?.title ?? false,
+            }}
+          >
+            {Array.isArray(page) && pages.length > 1 ? (
+              <Tabs
+                {...(tabProps as TabsProps | undefined)}
+                activeKey={activeTabKey}
+                onChange={(key) => runtime.actions.resetPageData({ activeTabKey: key })}
+                items={pages.map((item, index) => ({
+                  key: String(index),
+                  label: item.title ?? `页签 ${index + 1}`,
+                }))}
+                size="large"
+              />
+            ) : null}
+            {currentPage ? (
+              <Report
+                key={`${activeTabKey}-${currentPage.name ?? currentIndex}`}
+                page={currentPage}
+                externalDataSource={externalDataSource}
+              />
+            ) : null}
+          </PageContainer>
+        </ConfigProvider>
       </PageRuntimeProvider>
     );
   },

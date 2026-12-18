@@ -25,13 +25,14 @@
 - 编辑器增加常见属性结构化表单、撤销/重做、上移/下移/删除节点、添加分隔线 / 列 / 动作、动作后插入；`ModalForm` 的 `options` 支持运行时动态解析；`DropdownButton` item 支持 `arg` 覆盖；新增 `defineAction` / `defineRequest` 类型辅助；新增 Ajv Draft 2020-12 Schema 验证测试。
 - 修复 antd 6 `Alert` 的 `message` → `title` 弃用提示。
 - 补充加固：`ReportPage.transport` 页面级传输层（嵌套继承，编辑器预览多实例隔离，不再改全局 transport）；`executeRequest` blob 响应附带 `Content-Disposition` 解析出的 `filename`，`DownloadExcel` / `DropdownButton` 作为文件名回退；`UploadButton` 增加 `maxSizeMB` 与 `templates` 模板下载；动作通知优先使用 antd `<App>` 的 `message` 实例（脱离 App 回退静态 API）。
-- 新增配置式 Demo Gallery（`?demo=<key>`）：模块化演示综合台账、SearchForm、分页 AgTable、多表隔离、Descriptions / GridLayout / NewCollapse、Tabs、EffectButton、ModalButton、ModalForm、DownloadExcel / DropdownButton、UploadButton、BatchHandling、轮询与错误条；配套 mock 接口和 `tests/gallery.e2e.mjs` 48 项交互检查。
+- 新增配置式 Demo Gallery（`?demo=<key>`）：模块化演示综合台账、SearchForm、分页 AgTable、多表隔离、Descriptions / GridLayout / NewCollapse、Tabs、EffectButton、ModalButton、ModalForm、DownloadExcel / DropdownButton、UploadButton、BatchHandling、轮询与错误条；后续加入旧 yhdr 项目移植的复杂联动页（双向字段填充、fieldProps(form) 条件联动、setInitialValues 行内编辑回填、下载前表单、ProForm 单元格）。配套 mock 接口和 `tests/gallery.e2e.mjs` 交互检查。
+- 恢复 ProComponents：`SearchForm` / `ModalForm` 使用 `BetaSchemaForm`，支持 `FormColumnConfig = FormFieldConfig | ProFormColumnsType`、`onValuesChange` + `formRef.setFieldsValue` 联动、`valueEnum(datas)`、`fieldProps(form)` / `formItemProps(form)`、`setInitialValues`、`onFinish`、`modalProps` / `buttonProps` / `formProps`；`DownloadExcel` 恢复下载前表单 / `beforeDownload` / `getFilename` / `preview` / `disabled(ctx)`；`UploadButton` 恢复 schemaForm、templateList、mimeTypes / maxCount、confirmBeforeUpload、showInfoBox；AgTable 恢复 `cellRenderer: 'BetaSchemaForm'` + `cellRendererParams`；`EffectButton` 恢复 `confirm` / `danger` / `buttonProps` / `disabled(ctx)`。`ActionRequestContext` 补上 `listData`，动态 options 在 `formData` / `listData` 变化时重新解析（修复旧问题）。
 - 修复 Tabs / 页面切换 bug：旧 `Report` 的延迟清理会清空并 abort 新页面刚配置的 controller，导致切页签后显示就绪但 0 条数据；`PageRuntime` 新增 `releaseController(controller)` 按身份释放，旧清理不再影响新页面。
 - 修复同一页面多个 `ModalForm` 使用重复表单字段 id 的问题：每个 `ModalForm` 用 `useId()` 生成唯一表单 `name`，避免 label / id 冲突（由 Gallery 失败弹窗测试暴露）。
 
 ### Changed / Removed
 
-- 组件栈升级：React / React DOM 19.3.1、antd 6.7.4、ag-grid-community / ag-grid-react 37.0.0、Zustand 5.1.0、Vite 8.4.4、TypeScript 7.0.2、Vitest 5.1.2、jsdom 31.3.0。基线验证发现 @ant-design/pro-components 3.0.0 的 ESM 入口在 Node 原生 ESM 下无扩展名导入 `antd/locale/zh_CN` 失败；页面头改用 antd 原生 Breadcrumb / Typography，不再依赖 ProComponents。
+- 组件栈升级：React / React DOM 19.3.1、antd 6.7.4、ag-grid-community / ag-grid-react 37.0.0、Zustand 5.1.0、Vite 8.4.4、TypeScript 7.0.2、Vitest 5.1.2、jsdom 31.3.0、@ant-design/pro-components 3.0.0。ProComponents 不再被移除：`SearchForm` / `ModalForm` / `ProDescriptions` / `PageContainer` / `DownloadExcel` / `UploadButton` / `AgTable` 恢复 ProForm 能力；库构建内联 ProComponents 并修正 `antd/locale/zh_CN`、`dayjs/*` 扩展名，Node 原生 ESM/CJS 仍可加载。
 - 命名合同：`dataSource` 只表示页面数据；查询条件统一 `formData`；行记录 `record`；勾选行 `selectedRows`；`requestList` 结果 `listData`；表格列字段 `dataIndex`；切片键 `dataKey`；表格运行时标识 `tableKey`；`type` 仅作判别器；按钮样式统一 `buttonType`，默认 `link`。
 - `onFinish` 不再作为通用动作回调：成功副作用用 `onSuccess(result, ctx)`，页面刷新由 `refreshOnSuccess`（默认 `false`）控制并走 `ctx.refresh()`；请求失败不触发成功回调。
 - 移除 0.2 的 `RowComponents` / `Operation` 双分发包装、`QuickRequest` / `quickRquest` 旧实现、旧 `parentProps` 传递链、旧 `StoreContext` 以及旧 demo / editor / 文档。

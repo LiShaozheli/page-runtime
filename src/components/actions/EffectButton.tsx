@@ -10,7 +10,10 @@ export const EffectButton: FC<EffectButtonConfig> = ({
   text = '执行',
   request,
   buttonType = 'link',
+  confirm = false,
   confirmText,
+  danger = false,
+  buttonProps,
   disabled = false,
   refreshOnSuccess = false,
   onSuccess,
@@ -18,6 +21,7 @@ export const EffectButton: FC<EffectButtonConfig> = ({
   const ctx = useActionContext();
   const message = useFeedback();
   const [loading, setLoading] = useState(false);
+  const disabledValue = typeof disabled === 'function' ? disabled(ctx) : disabled;
 
   const run = async () => {
     setLoading(true);
@@ -31,19 +35,21 @@ export const EffectButton: FC<EffectButtonConfig> = ({
 
   const button = (
     <Button
+      {...buttonProps}
       type={buttonType}
       loading={loading}
-      disabled={disabled}
-      onClick={confirmText ? undefined : run}
+      danger={danger}
+      disabled={disabledValue}
+      onClick={confirm || confirmText ? undefined : run}
     >
       {text}
     </Button>
   );
 
-  if (!confirmText) return button;
+  if (!confirm && !confirmText) return button;
   return (
     <Popconfirm
-      title={confirmText}
+      title={confirmText ?? '确认执行该操作？'}
       onConfirm={run}
       okText="确定"
       cancelText="取消"

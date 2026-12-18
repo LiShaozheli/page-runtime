@@ -174,9 +174,19 @@ async function executeDescriptor<T>(
       request.responseType || 'json',
     );
     if (request.responseType === 'blob' && raw instanceof Blob) {
-      const filename = filenameFromDisposition(
-        response.headers?.get?.('content-disposition'),
-      );
+      const contentDisposition = response.headers?.get?.('content-disposition');
+      const filename = filenameFromDisposition(contentDisposition);
+      if (contentDisposition) {
+        try {
+          Object.defineProperty(raw, 'contentDisposition', {
+            value: contentDisposition,
+            enumerable: true,
+            configurable: true,
+          });
+        } catch {
+          // ignore non-extensible blobs
+        }
+      }
       if (filename) {
         try {
           Object.defineProperty(raw, 'filename', {

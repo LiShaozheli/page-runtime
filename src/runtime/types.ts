@@ -81,6 +81,8 @@ export type ActionRequestContext = {
   formData: Record<string, unknown>;
   /** Page data only (usually the page request result). */
   dataSource: unknown;
+  /** Data returned by page.requestList, in declaration order. */
+  listData: unknown[];
   /** Current row for actions rendered inside a table cell. */
   record?: unknown;
   /** Selected rows for the current ActionScope (or the primary table). */

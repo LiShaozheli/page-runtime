@@ -17,6 +17,24 @@ async function uploadFile(ctx: ActionRequestContext) {
   );
 }
 
+async function uploadFileWithForm(ctx: ActionRequestContext) {
+  const arg = ctx.arg as
+    | { file?: File; fieldsValue?: Record<string, unknown> }
+    | undefined;
+  const file = arg?.file;
+  if (!file) {
+    return { ok: false as const, error: null, message: '请先选择文件' };
+  }
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  const batchName = arg?.fieldsValue?.batchName;
+  if (batchName !== undefined) formData.append('batchName', String(batchName));
+  return executeRequest<{ uploaded: boolean; name: string; size: number; batchName?: string }>(
+    { url: '/api/demo/upload', method: 'POST', body: formData },
+    ctx,
+  );
+}
+
 const page: PageConfig = {
   name: 'upload-demo',
   title: '文件上传 UploadButton',
@@ -50,6 +68,29 @@ const page: PageConfig = {
           onSuccess: (result) => {
             const data = result.data as { name?: string; size?: number };
             message.success(`上传成功：${data.name ?? ''}（${data.size ?? 0} 字节）`);
+          },
+        },
+        {
+          type: 'UploadButton',
+          text: '带批次信息上传',
+          title: '上传文件（ProForm 附加表单）',
+          accept: ['csv', 'txt'],
+          schemaForm: {
+            columns: [
+              {
+                dataIndex: 'batchName',
+                title: '批次名称',
+                fieldProps: { placeholder: '例如：2026-12 批次' },
+                formItemProps: {
+                  rules: [{ required: true, message: '请填写批次名称' }],
+                },
+              },
+            ],
+          },
+          uploadRequest: uploadFileWithForm,
+          onSuccess: (result) => {
+            const data = result.data as { name?: string; batchName?: string };
+            message.success(`上传成功（带表单）：${data.name ?? ''} / ${data.batchName ?? ''}`);
           },
         },
       ],

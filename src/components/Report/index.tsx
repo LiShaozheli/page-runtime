@@ -1,4 +1,5 @@
-import { Alert, Descriptions, Divider } from 'antd';
+import { ProDescriptions } from '@ant-design/pro-components/descriptions';
+import { Alert, Divider } from 'antd';
 import type { FC, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type {
@@ -50,17 +51,23 @@ function ContentDescriptions({ config }: { config: DescriptionsConfig }) {
   const dataSource = usePageState((state) => state.dataSource);
   const formData = usePageState((state) => state.formData);
   const scoped = sliceDataSource(dataSource, config.dataKey);
+  const { dataKey: _dataKey, fields, columns, ...proProps } = config;
+  const mappedColumns = [
+    ...(columns ?? []),
+    ...(fields ?? []).map((field, index) => ({
+      key: `field-${index}`,
+      title: field.label,
+      render: () => field.value({ dataSource: scoped, formData }),
+    })),
+  ];
   return (
-    <Descriptions
-      title={config.title}
-      column={2}
-      size="small"
-      style={{ marginBottom: 16 }}
-      items={config.fields.map((field, index) => ({
-        key: index,
-        label: field.label,
-        children: field.value({ dataSource: scoped, formData }),
-      }))}
+    <ProDescriptions
+      {...proProps}
+      dataSource={scoped as Record<string, unknown> | undefined}
+      columns={mappedColumns as never}
+      column={proProps.column ?? 2}
+      size={proProps.size ?? 'small'}
+      style={{ marginBottom: 16, ...(proProps.style as object | undefined) }}
     />
   );
 }

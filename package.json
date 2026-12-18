@@ -51,6 +51,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
+    "@ant-design/pro-components": "^3.0.0",
     "ag-grid-community": "^37.0.0",
     "ag-grid-react": "^37.0.0",
     "antd": "^6.7.4",

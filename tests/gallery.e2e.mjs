@@ -30,10 +30,10 @@ try {
   await waitText('requestList 选项：4');
   await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
   check((await main.locator('.ag-row').count()) === 1, 'SearchForm 初始请求渲染表格一行');
-  await main.getByRole('button', { name: /收\s*起/ }).click();
+  await main.getByTestId('search-form-toggle').click();
   await page.waitForTimeout(250);
-  check((await main.getByPlaceholder('负责人').count()) === 0, 'SearchForm 折叠隐藏第 4/5 个字段');
-  await main.getByRole('button', { name: /展\s*开/ }).click();
+  check((await main.getByPlaceholder('备注').count()) === 0, 'SearchForm 折叠隐藏第 5 个及之后的字段');
+  await main.getByTestId('search-form-toggle').click();
   await page.waitForTimeout(250);
   await main.getByPlaceholder('输入后提交，动态选项按它过滤').fill('远山');
   await main.getByRole('button', { name: /查\s*询/ }).click();
@@ -42,7 +42,14 @@ try {
   check(formsProbe.includes('"keyword":"远山"'), 'SearchForm 查询提交 formData 并回显');
   const categorySelect = main.getByLabel('产品类别（动态 options）');
   await categorySelect.click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
+  const visibleCategoryOptions = await page
+    .locator('.ant-select-item-option-content:visible')
+    .allInnerTexts();
+  check(
+    visibleCategoryOptions.length === 1 && visibleCategoryOptions[0] === '远山增强',
+    'SearchForm 动态 options 随已提交关键字刷新过滤',
+  );
   const option = page.getByText('远山增强', { exact: true }).last();
   const optionVisible = await option.isVisible().catch(() => false);
   if (optionVisible) {
@@ -293,6 +300,23 @@ try {
   await waitText('文件大小不能超过 1 MB');
   check(true, 'UploadButton maxSizeMB 拦截超大文件');
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await main.getByRole('button', { name: '带批次信息上传' }).click();
+  modal = visibleModal();
+  await page.waitForTimeout(300);
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: 'batch.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('name,product\n批次样例,稳健增强一号'),
+  });
+  await modal.getByRole('button', { name: /上\s*传/ }).click();
+  await waitText('请填写批次名称');
+  check(true, 'UploadButton schemaForm 必填校验生效');
+  await modal.getByLabel('批次名称').fill('2026-12 批次');
+  await modal.getByRole('button', { name: /上\s*传/ }).click();
+  await waitText('上传成功（带表单）：batch.csv / 2026-12 批次');
+  check(true, 'UploadButton schemaForm 表单值与文件一起提交');
+  await page.keyboard.press('Escape');
   await shot(page, 'gallery-upload.png');
 
   // ---------- batch ----------
@@ -332,6 +356,129 @@ try {
     'BatchHandling 成功后刷新页面并更新归档状态',
   );
   await shot(page, 'gallery-batch.png');
+
+  // ---------- complex linkage (ported from old yhdr pages) ----------
+  await openDemo('linkage');
+  await waitText('requestList 客户主数据：3 位');
+  await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
+  check((await main.locator('.ag-row').count()) === 2, '复杂联动页初始加载 2 个客户');
+
+  // 1) ModalForm bidirectional customer number/name + valueEnum(datas) + onValuesChange/setFieldsValue
+  await main.getByRole('button', { name: '新增客户（双向联动）' }).click();
+  await waitText('新增客户 · ProForm 双向联动');
+  await page.waitForTimeout(250);
+  let linkageModal = visibleModal();
+  let linkageCombos = linkageModal.getByRole('combobox');
+  await linkageCombos.nth(0).click();
+  await page.waitForTimeout(350);
+  const numOptions = await page.locator('.ant-select-item-option-content:visible').allInnerTexts();
+  check(
+    numOptions.includes('C001') && numOptions.includes('C002') && numOptions.includes('C003'),
+    'ModalForm 的 valueEnum(datas) 从 requestList 读取客户号选项',
+  );
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: 'C001' }).first().click();
+  await page.waitForTimeout(450);
+  check(
+    (await linkageModal.innerText()).includes('远山资本'),
+    '选择客户号后自动填充客户名称（正向联动）',
+  );
+  await linkageCombos.nth(1).click();
+  await page.waitForTimeout(350);
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: '稳健投资' }).first().click();
+  await page.waitForTimeout(450);
+  check(
+    (await linkageModal.innerText()).includes('C002'),
+    '选择客户名称后反填客户号（反向联动 setFieldsValue）',
+  );
+  await linkageModal.getByLabel('备注').fill('联动测试备注');
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('已保存客户：稳健投资');
+  await page.waitForTimeout(700);
+  check((await main.innerText()).includes('联动测试备注'), 'ModalForm 保存后刷新列表并回显最新备注');
+
+  // 2) fieldProps(form) conditional disabled / required / clear
+  await main.getByRole('button', { name: '默认参数设置（条件联动）' }).click();
+  await waitText('风险默认参数 · fieldProps(form) 条件联动');
+  await page.waitForTimeout(250);
+  linkageModal = visibleModal();
+  const frequencyInput = linkageModal.getByRole('spinbutton').first();
+  check(await frequencyInput.isDisabled(), '期间期权费支付频率默认禁用（不支付）');
+  await linkageModal.getByRole('combobox').nth(0).click();
+  await page.waitForTimeout(350);
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: /^是$/ }).first().click();
+  await page.waitForTimeout(450);
+  check(!(await frequencyInput.isDisabled()), '选择支付后 fieldProps(form) 重新计算并启用频率字段');
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('期间期权费支付频率必填');
+  check(true, '启用后 formItemProps(form) 动态添加必填规则');
+  await frequencyInput.fill('3');
+  await linkageModal.getByRole('combobox').nth(1).click();
+  await page.waitForTimeout(350);
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: /^标的$/ }).first().click();
+  await page.waitForTimeout(450);
+  const instrumentInput = linkageModal.getByRole('combobox').nth(2);
+  check(!(await instrumentInput.isDisabled()), '维度选择标的后启用标的代码字段');
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('标的代码必填');
+  await instrumentInput.click();
+  await page.waitForTimeout(350);
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: 'IF2401' }).first().click();
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('默认参数已保存');
+  const riskSavedText = await page.locator('body').innerText();
+  check(
+    riskSavedText.includes('"periodicFeeFrequency":3') &&
+      riskSavedText.includes('"instrumentId":"IF2401"'),
+    '条件联动表单提交包含频率和标的代码',
+  );
+
+  // 3) DownloadExcel pre-download ProForm modal + modalFormData used by descriptor query/fileName
+  await main.getByRole('button', { name: '导出客户名单（下载前表单）' }).click();
+  await page.waitForTimeout(450);
+  linkageModal = visibleModal();
+  await linkageModal.getByRole('combobox').nth(0).click();
+  await page.waitForTimeout(350);
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: /^XLSX$/ }).first().click();
+  await page.waitForTimeout(300);
+  const linkageDownloadPromise = page.waitForEvent('download');
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  const linkageDownload = await linkageDownloadPromise;
+  check(
+    linkageDownload.suggestedFilename() === '客户名单-xlsx.csv',
+    'DownloadExcel 下载前 ProForm 表单值作为 arg 传给 query 与 fileName',
+  );
+  await waitText('客户名单已导出');
+
+  // 4) Row edit ModalForm setInitialValues prefill + refresh
+  await main.getByRole('button', { name: '编辑' }).first().click();
+  await waitText('编辑客户 · setInitialValues 回填');
+  await page.waitForTimeout(400);
+  linkageModal = visibleModal();
+  const editModalText = await linkageModal.innerText();
+  check(
+    editModalText.includes('C001') && editModalText.includes('远山资本'),
+    '行内 ModalForm 的 setInitialValues 从当前行回填客户号/客户名称',
+  );
+  await linkageModal.getByLabel('备注').fill('已编辑备注');
+  await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('已更新客户：已编辑备注');
+  await page.waitForTimeout(700);
+  check((await main.innerText()).includes('已编辑备注'), '行内编辑保存后刷新表格显示最新备注');
+
+  // 5) AgTable cellRenderer: 'BetaSchemaForm' compatibility
+  await main.getByText('ProForm更新', { exact: true }).first().click();
+  await waitText('单元格内 ProForm 更新');
+  await page.waitForTimeout(400);
+  const proFormCellModal = visibleModal();
+  await proFormCellModal.getByLabel('备注').fill('单元格ProForm备注');
+  await proFormCellModal.getByRole('button', { name: /确\s*定/ }).click();
+  await waitText('单元格ProForm备注');
+  await page.waitForTimeout(600);
+  check(
+    (await main.innerText()).includes('单元格ProForm备注'),
+    'AgTable 的 BetaSchemaForm 单元格渲染器可编辑并刷新页面',
+  );
+  await shot(page, 'gallery-linkage.png');
 
   // ---------- polling ----------
   await openDemo('polling');

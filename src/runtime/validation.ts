@@ -155,6 +155,31 @@ function validateFormFields(
       push(issues, `${path}[${index}]`, 'INVALID_FIELD', '表单字段必须是对象');
       return;
     }
+    const isSimpleField =
+      typeof field.name === 'string' &&
+      field.label !== undefined &&
+      !('dataIndex' in field) &&
+      !('title' in field) &&
+      !('valueEnum' in field) &&
+      !('fieldProps' in field) &&
+      !('formItemProps' in field) &&
+      !('request' in field) &&
+      !('dependencies' in field);
+    if (!isSimpleField) {
+      // Full ProForm schema column (date/dateRange/textarea/digit, fieldProps(form),
+      // valueEnum(datas), dynamic request, dependencies, ...). Runtime-only
+      // functions are still rejected when serializableOnly is enabled by the
+      // deep serializability check below.
+      if (field.dataIndex === undefined && field.name === undefined) {
+        push(
+          issues,
+          `${path}[${index}].dataIndex`,
+          'MISSING_FIELD_NAME',
+          'ProForm 字段必须提供 dataIndex 或 name',
+        );
+      }
+      return;
+    }
     if (typeof field.name !== 'string' || !field.name) {
       push(issues, `${path}[${index}].name`, 'MISSING_FIELD_NAME', '表单字段必须提供 name');
     }
@@ -348,8 +373,11 @@ function validatePage(
         }
         break;
       case 'descriptions':
-        if (!Array.isArray(item.fields)) {
+        if (item.fields !== undefined && !Array.isArray(item.fields)) {
           push(issues, `${itemPath}.fields`, 'INVALID_DESCRIPTION_FIELDS', 'descriptions.fields 必须是数组');
+        }
+        if (item.columns !== undefined && !Array.isArray(item.columns)) {
+          push(issues, `${itemPath}.columns`, 'INVALID_DESCRIPTION_COLUMNS', 'descriptions.columns 必须是数组');
         }
         break;
     }

@@ -10,6 +10,7 @@ import { downloadDemo } from './actions/download';
 import { uploadDemo } from './actions/upload';
 import { batchDemo } from './actions/batch';
 import { pollingDemo } from './actions/polling';
+import { linkageDemo } from './linkage';
 
 export const demos: DemoDefinition[] = [
   {
@@ -21,6 +22,7 @@ export const demos: DemoDefinition[] = [
     page: ledgerPage,
   },
   formsDemo,
+  linkageDemo,
   ...tableDemos,
   ...layoutDemos,
   effectButtonDemo,

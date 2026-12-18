@@ -1,4 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, MutableRefObject, ReactNode } from 'react';
+import type {
+  ProDescriptionsColumn,
+  ProDescriptionsProps,
+  ProFormColumnsType,
+  ProFormInstance,
+} from '@ant-design/pro-components';
 import type {
   ActionConfig,
 } from '../components/actions/types';
@@ -8,6 +14,19 @@ import type {
   PollingConfig,
   RequestTransport,
 } from './types';
+export type ProFormCellContext<Row = Record<string, unknown>> = {
+  data: Row;
+  record: Row;
+  /** Refresh the current page after a successful cell edit. */
+  onFinish: () => void;
+  refresh: () => Promise<void>;
+  datas: unknown[];
+  ctx: ActionRequestContext;
+  context: { onFinish: () => void };
+  gridApi: ReturnType<
+    import('./types').PageRuntimeHandles['getGridApi']
+  >;
+};
 
 export type FormFieldOption = {
   label: ReactNode;
@@ -27,6 +46,24 @@ export type FormFieldConfig = {
   initialValue?: unknown;
 };
 
+/** Full ProForm schema column (runtime-only functions allowed, e.g. fieldProps(form)). */
+export type ProFormColumnConfig = ProFormColumnsType<any, any>;
+export type FormColumnConfig = FormFieldConfig | ProFormColumnConfig;
+export type PageFormRef = MutableRefObject<ProFormInstance | undefined | null>;
+export type SearchValuesChangeHandler = (
+  changedValues: Record<string, unknown>,
+  allValues: Record<string, unknown>,
+  formRef: PageFormRef,
+  ctx: ActionRequestContext,
+) => void | Promise<void>;
+export type ModalValuesChangeHandler = (
+  changedValues: Record<string, unknown>,
+  allValues: Record<string, unknown>,
+  formRef: PageFormRef,
+  datas: unknown[],
+  ctx: ActionRequestContext,
+) => void | Promise<void>;
+
 export type ColumnConfig<Row = Record<string, unknown>> = {
   dataIndex: string;
   title: ReactNode;
@@ -39,14 +76,27 @@ export type ColumnConfig<Row = Record<string, unknown>> = {
   ) => ReactNode;
   /** In-cell actions rendered through the single ActionRenderer. */
   actions?: ActionConfig[];
+  /** Old AgTable compatibility: render a ProForm/BetaSchemaForm as this cell. */
+  cellRenderer?: 'BetaSchemaForm';
+  cellRendererParams?: (
+    ctx: ProFormCellContext<Row>,
+  ) => Record<string, unknown>;
 };
 
 export type SearchFormConfig = {
-  columns: FormFieldConfig[];
+  columns: FormColumnConfig[];
   submitText?: string;
   resetText?: string;
+  /** Force/enable the expand/collapse link (legacy ProForm shows it for >4 columns). */
   collapsible?: boolean;
+  /** Legacy alias: false means start collapsed (old default for >4 columns). */
   defaultCollapsed?: boolean;
+  /** Old SearchForm prop: whether fields are extended initially. */
+  defaultExtend?: boolean;
+  /** Live field linkage callback; receives the active ProForm instance ref. */
+  onValuesChange?: SearchValuesChangeHandler;
+  /** Extra BetaSchemaForm props (layout, labelCol, form props, etc.). */
+  formProps?: Record<string, unknown>;
   style?: CSSProperties;
 };
 
@@ -95,16 +145,21 @@ export type NewCollapseConfig = {
   panels: CollapsePanelConfig[];
 };
 
-export type DescriptionsConfig = {
-  title?: ReactNode;
+export type DescriptionsConfig = Omit<
+  ProDescriptionsProps<Record<string, unknown>, any>,
+  'columns' | 'dataSource'
+> & {
   dataKey?: string;
-  fields: {
+  /** Simplified description fields with runtime value functions. */
+  fields?: {
     label: ReactNode;
     value: (ctx: {
       dataSource: unknown;
       formData: Record<string, unknown>;
     }) => ReactNode;
   }[];
+  /** Native ProDescriptions columns. */
+  columns?: ProDescriptionsColumn<Record<string, unknown>, any>[];
 };
 
 export type ContentConfig =

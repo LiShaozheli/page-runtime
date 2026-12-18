@@ -148,6 +148,7 @@ export function useActionContext(): ActionRequestContext {
   const scope = useContext(ActionScopeContext);
   const formData = usePageState((state) => state.formData);
   const dataSource = usePageState((state) => state.dataSource);
+  const listData = usePageState((state) => state.listData);
   const selectedRowsByTable = usePageState((state) => state.selectedRowsByTable);
   const record = scope?.record;
   const tableKey = scope?.tableKey;
@@ -161,6 +162,7 @@ export function useActionContext(): ActionRequestContext {
       arg: scope?.arg,
       formData,
       dataSource,
+      listData,
       record,
       selectedRows,
       tableKey,
@@ -176,7 +178,7 @@ export function useActionContext(): ActionRequestContext {
       refresh: runtime.refresh,
       runtime,
     }),
-    [runtime, scope?.arg, tableKey, record, formData, dataSource, selectedRows],
+    [runtime, scope?.arg, tableKey, record, formData, dataSource, listData, selectedRows],
   );
 }
 
@@ -195,6 +197,7 @@ export function createActionContext(
     arg: overrides.arg,
     formData: state.formData,
     dataSource: state.dataSource,
+    listData: state.listData,
     record: overrides.record,
     selectedRows: runtime.handles.getSelectedRows(overrides.tableKey),
     tableKey: overrides.tableKey,

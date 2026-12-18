@@ -48,6 +48,7 @@ const page: PageConfig = {
     {
       type: 'form',
       collapsible: true,
+      defaultExtend: true,
       defaultCollapsed: false,
       columns: [
         { name: 'keyword', label: '关键字', placeholder: '输入后提交，动态选项按它过滤' },

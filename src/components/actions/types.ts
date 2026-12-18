@@ -1,6 +1,10 @@
-import type { ButtonProps } from 'antd';
+import type { ButtonProps, ModalProps } from 'antd';
 import type { ReactNode } from 'react';
-import type { PageConfig, FormFieldConfig } from '../../runtime/pageConfig';
+import type {
+  FormColumnConfig,
+  ModalValuesChangeHandler,
+  PageConfig,
+} from '../../runtime/pageConfig';
 import type {
   ActionRequest,
   ActionRequestContext,
@@ -56,18 +60,42 @@ export type EffectButtonConfig<T = unknown> = ActionBehavior<T> & {
   text?: ReactNode;
   request: ActionRequest<T>;
   buttonType?: ButtonProps['type'];
+  /** Old EffectButton prop: show Popconfirm. */
+  confirm?: boolean;
   confirmText?: ReactNode;
-  disabled?: boolean;
+  danger?: boolean;
+  buttonProps?: Omit<ButtonProps, 'onClick' | 'type' | 'loading'>;
+  disabled?: boolean | ((ctx: ActionRequestContext) => boolean);
 };
 
 export type ModalFormConfig<T = unknown> = ActionBehavior<T> & {
   type: 'ModalForm';
   text?: ReactNode;
   title?: string;
+  /** Old ProForm prop alias for `title`. */
+  modalTitle?: ReactNode;
   buttonType?: ButtonProps['type'];
-  columns: FormFieldConfig[];
+  /** Simplified fields or full ProForm schema columns. */
+  columns: FormColumnConfig[];
   request: ActionRequest<T>;
   initialValues?: Record<string, unknown>;
+  /** Old ModalForm prop: compute initial values asynchronously before opening. */
+  setInitialValues?: (
+    values: Record<string, unknown> | undefined,
+    ctx: ActionRequestContext,
+  ) => unknown | Promise<unknown>;
+  /** ProForm onValuesChange with formRef + datas (requestList data). */
+  onValuesChange?: ModalValuesChangeHandler;
+  /** Legacy override for valueEnum(datas); defaults to ctx.listData. */
+  datas?: unknown[];
+  /** Extra modal props (destroyOnClose etc.). */
+  modalProps?: Omit<ModalProps, 'title' | 'open'>;
+  buttonProps?: Omit<ButtonProps, 'type' | 'loading' | 'disabled'>;
+  disabled?: boolean | ((ctx: ActionRequestContext) => boolean);
+  /** Extra BetaSchemaForm props. */
+  formProps?: Record<string, unknown>;
+  /** Legacy post-success callback (in addition to onSuccess/refreshOnSuccess). */
+  onFinish?: () => void | Promise<void>;
   width?: number;
 };
 
@@ -89,6 +117,28 @@ export type DownloadExcelConfig = ActionBehavior & {
   request: ActionRequest;
   buttonType?: ButtonProps['type'];
   fileName?: string | ((ctx: ActionRequestContext) => string);
+  /** ProForm schema columns; when non-empty a modal form is shown before download. */
+  columns?: FormColumnConfig[];
+  /** Old prop: use modal form mode even with columns provided via formProps. */
+  mode?: 'button' | 'ModalForm';
+  formProps?: Record<string, unknown>;
+  modalTitle?: ReactNode;
+  modalProps?: Omit<ModalProps, 'title' | 'open'>;
+  buttonProps?: Omit<ButtonProps, 'type' | 'loading' | 'disabled'>;
+  disabled?: boolean | ((ctx: ActionRequestContext) => boolean);
+  /** Return transformed arg, or false/null/undefined to cancel the download. */
+  beforeDownload?: (
+    ctx: ActionRequestContext,
+    currentArg: unknown,
+  ) =>
+    | unknown
+    | false
+    | null
+    | undefined
+    | Promise<unknown | false | null | undefined>;
+  /** Custom parser for raw Content-Disposition when no explicit fileName is given. */
+  getFilename?: (contentDisposition: string) => string;
+  preview?: boolean;
 };
 
 export type DropdownItemConfig<T = unknown> = ActionBehavior<T> & {
@@ -124,6 +174,36 @@ export type UploadButtonConfig = ActionBehavior & {
     request: ActionRequest;
     fileName?: string;
   }[];
+  /** ProForm schema columns shown inside the upload modal before choosing a file. */
+  schemaForm?: {
+    columns: FormColumnConfig[];
+    labelCol?: Record<string, unknown>;
+    wrapperCol?: Record<string, unknown>;
+    value?: Record<string, unknown>;
+    processingParams?: (params: Record<string, unknown>) => Record<string, unknown> | void;
+    [key: string]: unknown;
+  };
+  /** Old alias for template items with fileName (button label uses fileName). */
+  templateList?: {
+    fileName: string;
+    request: ActionRequest;
+    getFilename?: (contentDisposition: string) => string;
+  }[];
+  /** Old prop: show template/help links; templates are always shown now. */
+  showInfoBox?: boolean;
+  /** Confirm before upload (old feature). */
+  confirmBeforeUpload?: boolean;
+  confirmTitle?: ReactNode;
+  /** Old aliases for accept/limit. */
+  mimeTypes?: string[];
+  maxCount?: number;
+  uploadTitle?: ReactNode;
+  modalTitle?: ReactNode;
+  modalWidth?: number | string;
+  trigger?: boolean;
+  buttonProps?: ButtonProps;
+  modalProps?: Record<string, unknown>;
+  /** Old arbitrary upload function; receives the full new runtime context in arg? */
   uploadRequest: ActionRequest;
 };
 

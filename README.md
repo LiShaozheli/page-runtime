@@ -165,22 +165,30 @@ export function LedgerPage() {
 - `dataSource`：页面数据；`rows`：表格行；`record`：当前行；`selectedRows`：勾选行；`formData`：页面查询条件；`listData`：`requestList` 结果；
 - `dataIndex`：只用于表格列字段；`dataKey`：从页面数据切片的键；`tableKey`：表格运行时标识；
 - `type`：只作配置判别器；按钮样式统一叫 `buttonType`，默认 `link`；
-- `onFinish`、`Operation` 的独立动作包装、`parentProps`、`gridApi` / `polling` / `formRef` 等搬运 props 均不再属于公共 API。
+- 0.3 不再通过 props 搬运 `formData` / `dataSource` / `gridApi` / `polling` / `formRef` / `onFinish`，统一从 `ActionRequestContext` 读取；但 ProForm 的 schema 回调（`fieldProps(form)`、`formItemProps(form)`、`valueEnum(datas)`、`onValuesChange`、`setInitialValues`）和旧 `onFinish` 曾提供的表单能力已通过 ProComponents 恢复为表单/动作配置能力（见组件章节）。
 
 ## 组件
 
 | 组件 | 作用 |
 |---|---|
-| `ReportPage` | 创建页面级运行时、渲染面包屑 / 标题 / Tabs / 当前页面；`ref` 可获得 `PageRuntime` |
-| `SearchForm` | 查询表单，注册表单实例到运行时，提交 / 重置走 `runtime.search` / `resetSearch` |
-| `AgTable` | ag-grid 37 表格，读取 `dataSource` / `loading` / `pagination` / `selectedRows`，注册 `tableKey` 对应的 grid API |
+| `ReportPage` | 创建页面级运行时，使用 ProComponents `PageContainer` 渲染面包屑 / 标题、Tabs / 当前页面；`ref` 可获得 `PageRuntime` |
+| `SearchForm` | ProComponents `BetaSchemaForm` 查询表单，支持完整 `ProFormColumnsType`（`fieldProps(form)`、`formItemProps(form)`、`valueEnum(datas)`、字段 `request`、`onValuesChange`、`formRef`）以及 0.3 简写字段；提交 / 重置走 `runtime.search` / `resetSearch` |
+| `AgTable` | ag-grid 37 表格，读取 `dataSource` / `loading` / `pagination` / `selectedRows`，注册 `tableKey` 对应 grid API；支持 `actions` 与 ProForm 单元格 `cellRenderer: 'BetaSchemaForm'` |
 | `RowComponents` | 工具条动作布局，只渲染 `ActionRenderer` |
 | `GridLayout` / `NewCollapse` | 嵌套页面布局，给子页面显式传 `dataSource` / `dataKey` |
 | `EffectButton` / `ModalButton` / `ModalForm` / `DownloadExcel` / `DropdownButton` / `UploadButton` / `BatchHandling` | 动作组件，全部通过 `useActionContext` + `executeRequest` 工作 |
 
 新增一个动作只需要：在 `src/components/actions/types.ts` 的 `ActionConfig` 注册类型、实现组件、在 `src/components/actions/ActionRenderer.tsx` 的 `actionRegistry` 加一行。工具条和表格行内共用同一个 `ActionRenderer`。
 
-当前动作能力边界：`UploadButton` 支持基础文件选择、`maxSizeMB` 大小校验、`templates` 模板下载链接、`accept` / `multiple` 与一次 `uploadRequest`（暂无上传进度条 / 上传前轮询）；`BatchHandling` 是确认条数 + 一次请求（暂无分片进度弹窗）；`ModalForm` 支持 `text` / `select` / `number`，`select.options` 可传运行时函数 `(ctx) => options` 做动态选项；`DownloadExcel` 优先用 `fileName` / 返回的 `{ blob, filename }`，未提供时会读取 `Content-Disposition`；`DropdownButton` 的 item 可以用 `arg?: unknown | (ctx) => unknown` 覆盖主参数。动作通知优先使用 antd `<App>` 的 `message` 实例，脱离 App 时回退静态 API。
+ProComponents 能力（3.0.0）已恢复并保持 0.3 运行时为新架构：
+
+- `SearchForm` / `ModalForm` / `DownloadExcel` 下载前表单 / `UploadButton` 的 `schemaForm` / `AgTable` 的 ProForm 单元格都跑在 `BetaSchemaForm` 上，支持完整 `ProFormColumnsType`（`date` / `dateRange` / `digit` / `textarea` / `select` / 自定义字段 `request` 等）。
+- `ModalForm` 恢复 `onValuesChange(changed, values, formRef, datas, ctx)`、`setFieldsValue` 联动、`valueEnum(datas)`（`datas` 默认取 `ctx.listData`）、`setInitialValues` 异步回填、`fieldProps(form)` / `formItemProps(form)`、`disabled(ctx)`、`modalProps` / `buttonProps`、`onFinish`；`onFinish` 与 0.3 的 `onSuccess` / `refreshOnSuccess` 可同时使用。
+- `Descriptions` 使用 `ProDescriptions`（可传 `columns` 或简写 `fields`）；`SearchForm` 恢复折叠 4 个字段后隐藏、图标与 `Space.Compact` 按钮组，并修复动态 options 不随 `ctx.formData` / `ctx.listData` 刷新以及标题+输入框被换行的问题。
+- `DownloadExcel`：支持 `columns` / `formProps` / `mode: 'ModalForm'` 下载前 ProForm 表单、`beforeDownload`、`getFilename`、`preview`、`disabled(ctx)`；`fileName` 函数收到 `ctx`（`ctx.arg` 是本次提交的表单值或传入 arg）。
+- `UploadButton`：在 0.3 的上传流程上恢复 `schemaForm`（ProForm 附加表单，提交时 `ctx.arg` 为 `{ file, files, fieldsValue, ...fieldsValue }`）、`templateList`、`mimeTypes`、`maxCount`、`confirmBeforeUpload`、`showInfoBox`、`uploadTitle` / `modalTitle` / `trigger` / `buttonProps` / `modalProps`。
+- `EffectButton` 恢复 `confirm` 布尔开关、`danger`、`buttonProps`、`disabled(ctx)`。动作通知优先使用 antd `<App>` 的 `message` 实例，脱离 App 时回退静态 API。
+- 依赖处理：`@ant-design/pro-components@^3.0.0` 是正式依赖；库构建时把 ProComponents 的 ESM 代码内联进 `lib`（只内联它，不重复打包 antd / React），避免其 `antd/locale/zh_CN` 与 `dayjs/*` 无扩展名导入在 Node 原生 ESM 下解析失败。
 
 需要强类型 `arg` / 结果时可以用 `defineAction<EffectButtonConfig<Result>>({...})` 与 `defineRequest<Arg, Result>((ctx) => ...)`，减少业务侧 `as`（示例见 `tests/consumer-types.tsx`）。
 
@@ -195,7 +203,7 @@ npm run build          # Demo 构建到 dist/
 npm run build:lib      # npm 库构建到 lib/（ESM / CJS / .d.ts / style.css）
 ```
 
-Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
+Demo 使用本地 mock transport（`src/demo/mock.ts`）。默认入口是配置式 Demo Gallery（左侧导航切换各模块，`?demo=<key>` 可直达）：综合台账、复杂联动（旧 yhdr 项目移植）、查询表单、分页表格、多表隔离、布局与嵌套、Tabs 页签、EffectButton、ModalButton、ModalForm、导出与下拉菜单、UploadButton、BatchHandling、轮询与错误态；每个模块是独立的 `PageConfig` 演示页，详见 `docs/demo.md`。编辑器入口为 `?mode=editor`，是配置式 MVP：递归结构树、常见属性结构化表单（页面 / 表单 / 表格 / 列 / 动作）、节点 JSON、整页 JSON、基于真实 `ReportPage` 的实时预览（通过 `ReportPage.transport` 注入 preview transport，不改全局）、可序列化校验、撤销 / 重做、添加 / 删除 / 上下移动节点、导入 / 导出 / 重置；仍不包含画布拖拽、后端保存 / 版本管理。多实例 / 多标签页预览互不干扰。
 
 ## 目录
 

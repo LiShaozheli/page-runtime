@@ -58,6 +58,22 @@ let batchRows: DemoTableRow[] = demoTableSeed
   .map((row) => ({ ...row, status: 'open' as const }));
 let pollTick = 0;
 
+type LinkageParty = { partyCode: string; partyName: string };
+const linkageParties: LinkageParty[] = [
+  { partyCode: 'C001', partyName: '远山资本' },
+  { partyCode: 'C002', partyName: '稳健投资' },
+  { partyCode: 'C003', partyName: '量化基金' },
+];
+let linkageRows: Array<{
+  clientNum: string;
+  clientName: string;
+  riskLevel: string;
+  remark: string;
+}> = [
+  { clientNum: 'C001', clientName: '远山资本', riskLevel: 'R2', remark: '存量客户' },
+  { clientNum: 'C002', clientName: '稳健投资', riskLevel: 'R1', remark: '待补充资料' },
+];
+
 const formOptions = [
   { label: '远山增强', value: 'growth' },
   { label: '稳健固收', value: 'income' },
@@ -273,9 +289,15 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
 
   if (path === '/api/demo/upload' && method === 'POST') {
     const file = body instanceof FormData ? body.get('file') : null;
+    const batchName = body instanceof FormData ? body.get('batchName') : null;
     if (file && typeof file === 'object' && 'name' in file) {
       const upload = file as File;
-      return json({ uploaded: true, name: upload.name, size: upload.size });
+      return json({
+        uploaded: true,
+        name: upload.name,
+        size: upload.size,
+        ...(batchName ? { batchName: String(batchName) } : {}),
+      });
     }
     return json({ uploaded: true, name: 'unknown', size: 0 });
   }
@@ -305,6 +327,55 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
     return json({
       tick: pollTick,
       at: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+    });
+  }
+
+  if (path === '/api/linkage/list' && method === 'GET') {
+    return json({ rows: linkageRows, totalCount: linkageRows.length });
+  }
+
+  if (path === '/api/linkage/parties' && method === 'GET') {
+    return json(linkageParties);
+  }
+
+  if (path === '/api/linkage/save' && method === 'POST') {
+    const values = (body ?? {}) as {
+      clientNum?: string;
+      clientName?: string;
+      riskLevel?: string;
+      remark?: string;
+    };
+    const existingIndex = linkageRows.findIndex(
+      (row) => row.clientNum === values.clientNum,
+    );
+    const row = {
+      clientNum: values.clientNum ?? '',
+      clientName: values.clientName ?? '',
+      riskLevel: values.riskLevel ?? 'R2',
+      remark: values.remark ?? '',
+    };
+    if (existingIndex >= 0) {
+      linkageRows = linkageRows.map((item, index) =>
+        index === existingIndex ? row : item,
+      );
+    } else {
+      linkageRows = [row, ...linkageRows];
+    }
+    return json({ saved: true, received: row, total: linkageRows.length });
+  }
+
+  if (path === '/api/linkage/risk' && method === 'POST') {
+    return json({ received: body, saved: true });
+  }
+
+  if (path === '/api/linkage/export' && method === 'GET') {
+    const format = parsed.searchParams.get('format') || 'csv';
+    return new Response('clientNum,clientName,riskLevel\nC001,远山资本,R2\nC002,稳健投资,R1', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv;charset=utf-8',
+        'Content-Disposition': `attachment; filename="linkage-export.${format}"`,
+      },
     });
   }
 

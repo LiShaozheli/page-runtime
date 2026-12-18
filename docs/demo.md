@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `ledger` | 综合台账 | 查询表单、分页表格、工具栏 / 行内动作、ModalForm 新建、ModalButton 嵌套页、组合概览、下载、BatchHandling 批量归档 |
 | `forms` | 查询表单 | `SearchForm` 可折叠字段、静态 / 运行时动态 `options`、查询与重置、`requestList` / `listData`、结果回显 |
+| `linkage` | 复杂联动（旧项目移植） | 旧 yhdr 联动模式：ModalForm `onValuesChange` + `setFieldsValue` 客户号/名称双向填充、`valueEnum(datas)`；`fieldProps(form)` / `formItemProps(form)` 条件禁用/必填/清空；`setInitialValues` 行内编辑回填；DownloadExcel 下载前 ProForm 表单；AgTable `cellRenderer: 'BetaSchemaForm'` 单元格 |
 | `table` | 分页表格 | `AgTable` 分页（每页 5 条）、搜索后回第 1 页、工具栏读取主表 `gridApi`、行内按钮读取 `record` |
 | `multi-table` | 多表隔离 | 两张可选表 `leftTable` / `rightTable`，`selectedRowsByTable` 分桶互不覆盖；工具栏取主表，行内动作取各自 `gridApi` |
 | `layout` | 布局与嵌套 | `Descriptions` 切片、`GridLayout` 两栏、`NewCollapse` 面板、`Divider`、`node` 与独立嵌套 store |
@@ -22,7 +23,7 @@
 
 - `npm run test:e2e:demo`：综合台账完整流程（18 项）
 - `npm run test:e2e:editor`：配置编辑器流程（20 项）
-- `npm run test:e2e:gallery`：Gallery 各模块交互（48 项）
+- `npm run test:e2e:gallery`：Gallery 各模块交互（含复杂联动、ProForm 单元格、上传附加表单与动态 options 刷新，见 `tests/gallery.e2e.mjs`）
 - `npm run test:e2e`：以上三套依次执行
 
 Gallery 的模块级 e2e 覆盖了各动作组件的真实用户路径（选择器、弹窗、下载、上传、轮询、错误提示等）；后续新增组件时建议同步增加一个 `src/demo/demos/` 模块页和对应 `gallery.e2e.mjs` 段落。
