@@ -1,0 +1,1 @@
+import{ir as e,sr as t,t as n,y as r}from"./index-nJHgHKuf.js";var i=r(),a=t(e());function o({dependencies:e,originDependencies:t,children:r}){return i.jsx(n,{name:e,originDependencies:t,children:t=>a.cloneElement(r,{dependenciesValues:t,dependencies:e})})}export{o as ProFormFieldDependencyBranch};
