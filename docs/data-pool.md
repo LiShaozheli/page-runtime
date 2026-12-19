@@ -129,7 +129,7 @@ const pool = usePageDataPool();
 
 pool.update((draft) => {
   // 改根节点的业务数据
-  draft.nodes.root.values.customer = '稳健投资';
+  draft.nodes.root.values.customer = '客户乙';
   delete draft.nodes.root.values.legacyFlag;
 
   // 改孙页节点自己的 values

@@ -151,7 +151,7 @@ function LinkageProbe() {
   return (
     <Space wrap style={{ marginBottom: 12 }}>
       <Typography.Text type="secondary" data-testid="linkage-probe">
-        requestList 客户主数据：{parties.length} 位（C001 远山资本 / C002 稳健投资 / C003 量化基金）
+        requestList 客户主数据：{parties.length} 位（C001 客户甲 / C002 客户乙 / C003 客户丙）
       </Typography.Text>
       <Tag color="blue">ProForm 复杂联动</Tag>
     </Space>
@@ -160,7 +160,7 @@ function LinkageProbe() {
 
 const page: PageConfig = {
   name: 'linkage-demo',
-  title: '复杂联动（旧项目移植）',
+  title: '复杂联动',
   request: { url: '/api/linkage/list', method: 'GET' },
   requestList: [{ url: '/api/linkage/parties', method: 'GET' }],
   content: [
@@ -169,7 +169,7 @@ const page: PageConfig = {
       type: 'node',
       render: () => (
         <Typography.Paragraph type="secondary">
-          移植自 yhdr 预结算客户名单 / 风险默认参数：ModalForm 双向联动（onValuesChange +
+          字段联动与默认参数：ModalForm 双向联动（onValuesChange +
           setFieldsValue + valueEnum(datas)）、fieldProps(form) 条件禁用 / 必填 / 清空、setInitialValues
           行内编辑回填、DownloadExcel 下载前 ProForm 表单。
         </Typography.Paragraph>
@@ -213,7 +213,7 @@ const page: PageConfig = {
         },
         {
           type: 'DownloadExcel',
-          text: '导出客户名单（下载前表单）',
+          text: '导出主体列表（下载前表单）',
           columns: [
             {
               dataIndex: 'format',
@@ -239,9 +239,9 @@ const page: PageConfig = {
             responseType: 'blob',
           },
           fileName: (ctx) =>
-            `客户名单-${(ctx.arg as { format?: string } | undefined)?.format ?? 'csv'}.csv`,
+            `主体列表-${(ctx.arg as { format?: string } | undefined)?.format ?? 'csv'}.csv`,
           onSuccess: () => {
-            message.success('客户名单已导出');
+            message.success('主体列表已导出');
           },
         },
       ],
@@ -341,8 +341,8 @@ const page: PageConfig = {
 export const linkageDemo: DemoDefinition = {
   key: 'linkage',
   group: '综合',
-  label: '复杂联动（旧项目移植）',
+  label: '复杂联动',
   description:
-    '旧 yhdr 项目联动模式：ProForm 双向字段填充、fieldProps(form) 条件禁用/必填/清空、valueEnum(datas)、setInitialValues 编辑回填、下载前表单。',
+    'ProForm 复杂联动：双向字段填充、fieldProps(form) 条件禁用/必填/清空、valueEnum(datas)、setInitialValues 编辑回填、下载前表单。',
   page,
 };

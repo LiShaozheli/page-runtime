@@ -26,7 +26,7 @@ const GRANDCHILD = `${CHILD_A}/content[1]/panels[0]`;
 const CHILD_B = `${ROOT}/content[3]/columns[1]`;
 
 const initialRootValues: Record<string, unknown> = {
-  customer: '远山一号',
+  customer: '示例一号',
   riskLevel: 'R2',
   approval: '待审批',
   status: '草稿',
@@ -159,12 +159,12 @@ function SharedChildA() {
         <Button
           onClick={() => {
             pool.update((draft) => {
-              draft.nodes[ROOT].values.customer = '稳健投资';
+              draft.nodes[ROOT].values.customer = '客户乙';
               draft.nodes[ROOT].values.updatedBy = '子页 A';
             });
           }}
         >
-          子页 A 改为稳健投资
+          子页 A 改为客户乙
         </Button>
         <Button
           onClick={() => {

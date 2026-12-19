@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.9 — 2026-12-19
+
+### Changed — 多层数据联动改由弹窗工作台呈现；演示数据去标识化
+
+- 全功能总览（`?demo=full`）的多层数据联动从主页内嵌区域改为工具栏“多层数据联动（弹窗）”打开的弹窗工作台：`ModalButton.page` 为 `PageConfig[]`（“数据池工作台”与“Tabs 说明”两个页签），工作台页面是父节点并持有 values，内部 GridLayout 两列子页与 NewCollapse 折叠孙页；父写孙、父替换子页 B dataSource、子页 A 写父与孙、孙页回写父审批、子页 B 改成父风险、父级 EffectButton 读取父与孙长链并写回均在弹窗内完成；弹窗打开注册 modal 节点、关闭递归注销，切到第二个 Tabs 再切回时父节点 values 保持、子 / 孙节点重新挂载。全功能总览标题改为“全功能总览”，主页不再内嵌数据池工作台，页面更短。
+- `src/demo/demos/full.tsx` 与 `tests/full.e2e.mjs` 相应更新（42 项 PASS 含弹窗 Tabs 切换与编辑器预览中打开弹窗工作台）；编辑器“正在编辑当前 Demo”仍保留完整配置与代码扩展。
+- 清理演示中的历史项目标识与客户化命名：移除来源描述与具名数据，`linkage` Demo 改名为“复杂联动”；Demo Gallery / 文档 / README / CHANGELOG / 注释统一为通用表述。`mock.ts`、编辑器示例、README / docs 示例与测试中的具名客户 / 产品数据全部替换为“客户甲 / 客户乙 / 客户丙”“示例台账 / 示例增强”等中性演示数据（文件名“主体列表”等）；gallery 测试注释去除来源字样。仅保留本地 mock 与代码内通用字段名（客户号 / 客户名称等）。
+- 版本号升为 0.3.9。
+
 ## 0.3.8 — 2026-12-19
 
 ### Added — 全功能总览 Demo、当前 Demo 编辑器与表单布局修复
@@ -105,7 +114,7 @@
 - 编辑器增加常见属性结构化表单、撤销/重做、上移/下移/删除节点、添加分隔线 / 列 / 动作、动作后插入；`ModalForm` 的 `options` 支持运行时动态解析；`DropdownButton` item 支持 `arg` 覆盖；新增 `defineAction` / `defineRequest` 类型辅助；新增 Ajv Draft 2020-12 Schema 验证测试。
 - 修复 antd 6 `Alert` 的 `message` → `title` 弃用提示。
 - 补充加固：`PageView.transport` 页面级传输层（嵌套继承，编辑器预览多实例隔离，不再改全局 transport）；`executeRequest` blob 响应附带 `Content-Disposition` 解析出的 `filename`，`DownloadExcel` / `DropdownButton` 作为文件名回退；`UploadButton` 增加 `maxSizeMB` 与 `templates` 模板下载；动作通知优先使用 antd `<App>` 的 `message` 实例（脱离 App 回退静态 API）。
-- 新增配置式 Demo Gallery（`?demo=<key>`）：模块化演示综合台账、SearchForm、分页 AgTable、多表隔离、Descriptions / GridLayout / NewCollapse、Tabs、EffectButton、ModalButton、ModalForm、DownloadExcel / DropdownButton、UploadButton、BatchHandling、轮询与错误条；后续加入旧 yhdr 项目移植的复杂联动页（双向字段填充、fieldProps(form) 条件联动、setInitialValues 行内编辑回填、下载前表单、ProForm 单元格）。配套 mock 接口和 `tests/gallery.e2e.mjs` 交互检查。
+- 新增配置式 Demo Gallery（`?demo=<key>`）：模块化演示综合台账、SearchForm、分页 AgTable、多表隔离、Descriptions / GridLayout / NewCollapse、Tabs、EffectButton、ModalButton、ModalForm、DownloadExcel / DropdownButton、UploadButton、BatchHandling、轮询与错误条；后续加入表单与表格复杂联动的演示页（双向字段填充、fieldProps(form) 条件联动、setInitialValues 行内编辑回填、下载前表单、ProForm 单元格）。配套 mock 接口和 `tests/gallery.e2e.mjs` 交互检查。
 - 恢复 ProComponents：`SearchForm` / `ModalForm` 使用 `BetaSchemaForm`，支持 `FormColumnConfig = FormFieldConfig | ProFormColumnsType`、`onValuesChange` + `formRef.setFieldsValue` 联动、`valueEnum(datas)`、`fieldProps(form)` / `formItemProps(form)`、`setInitialValues`、`onFinish`、`modalProps` / `buttonProps` / `formProps`；`DownloadExcel` 恢复下载前表单 / `beforeDownload` / `getFilename` / `preview` / `disabled(ctx)`；`UploadButton` 恢复 schemaForm、templateList、mimeTypes / maxCount、confirmBeforeUpload、showInfoBox；AgTable 恢复 `cellRenderer: 'BetaSchemaForm'` + `cellRendererParams`；`EffectButton` 恢复 `confirm` / `danger` / `buttonProps` / `disabled(ctx)`。`ActionRequestContext` 补上 `listData`，动态 options 在 `formData` / `listData` 变化时重新解析（修复旧问题）。
 - 重要旧功能补齐（保留 0.3 API）：`AgTable` 恢复 `valueEnum` 标签显示、`format`（日期/数值/百分比/货币等）、`request` / `optionRequest` 异步枚举、`editable` + `valueType` 行内编辑、`required`、`onCellChangeRequest` 提交后刷新；`BatchHandling` 恢复 `questionsTitle`、`validate` 警告确认、`polling` 进度轮询（发送/成功/失败/错误列表/完成态）、`onFinish`；`UploadButton` 恢复 `confirmRequest` 二次确认、`polling` 进度轮询；`ModalButton` 恢复 `beforeOpen`、`modalProps` / `buttonProps` / `modalTitle`、`dataSource`、`pageStyle` / `tabProps`、`onFinish`。仍在 0.3 下保留的少数非核心旧流程：上传多标签 `tabs`、`resFileRequest` 错误结果文件下载。
 - 修复 Tabs / 页面切换 bug：旧 `PageContent` 的延迟清理会清空并 abort 新页面刚配置的 controller，导致切页签后显示就绪但 0 条数据；`PageRuntime` 新增 `releaseController(controller)` 按身份释放，旧清理不再影响新页面。

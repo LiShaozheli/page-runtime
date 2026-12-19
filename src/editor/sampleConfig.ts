@@ -80,11 +80,11 @@ export function createSampleConfig(): PageConfig {
 }
 
 const previewRows = [
-  { id: '1', code: 'L001', name: '远山一号', amount: 1280000.5 },
-  { id: '2', code: 'L002', name: '稳健增强', amount: 860000 },
-  { id: '3', code: 'L003', name: '量化对冲', amount: 2450000 },
-  { id: '4', code: 'L004', name: '红利精选', amount: 530000 },
-  { id: '5', code: 'L005', name: '远山二号', amount: 980000 },
+  { id: '1', code: 'L001', name: '示例一号', amount: 1280000.5 },
+  { id: '2', code: 'L002', name: '示例增强', amount: 860000 },
+  { id: '3', code: 'L003', name: '示例量化', amount: 2450000 },
+  { id: '4', code: 'L004', name: '示例红利', amount: 530000 },
+  { id: '5', code: 'L005', name: '示例二号', amount: 980000 },
 ];
 
 function previewJson(data: unknown, status = 200): Response {

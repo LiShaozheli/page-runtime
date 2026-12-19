@@ -14,17 +14,17 @@ export type LedgerRow = {
 };
 
 export const DICTIONARIES = {
-  products: ['稳健增强一号', '远山成长二号', '量化对冲三号', '红利精选四号'],
+  products: ['示例增强一号', '示例增强', '示例对冲三号', '示例精选四号'],
   managers: ['陈经理', '林经理', '周经理'],
 };
 
 const initialRows: LedgerRow[] = [
-  { id: '1', code: 'L001', name: '远山一号', product: '远山成长二号', status: 'active', amount: 1280000.5, manager: '林经理', risk: 'R3' },
-  { id: '2', code: 'L002', name: '稳健增强', product: '稳健增强一号', status: 'active', amount: 860000, manager: '陈经理', risk: 'R2' },
-  { id: '3', code: 'L003', name: '量化对冲', product: '量化对冲三号', status: 'closed', amount: 2450000, manager: '周经理', risk: 'R4' },
-  { id: '4', code: 'L004', name: '红利精选', product: '红利精选四号', status: 'active', amount: 530000, manager: '林经理', risk: 'R2' },
-  { id: '5', code: 'L005', name: '远山二号', product: '远山成长二号', status: 'active', amount: 980000, manager: '陈经理', risk: 'R3' },
-  { id: '6', code: 'L006', name: '稳健二号', product: '稳健增强一号', status: 'closed', amount: 420000, manager: '周经理', risk: 'R2' },
+  { id: '1', code: 'L001', name: '示例一号', product: '示例增强', status: 'active', amount: 1280000.5, manager: '林经理', risk: 'R3' },
+  { id: '2', code: 'L002', name: '示例增强', product: '示例增强一号', status: 'active', amount: 860000, manager: '陈经理', risk: 'R2' },
+  { id: '3', code: 'L003', name: '示例量化', product: '示例对冲三号', status: 'closed', amount: 2450000, manager: '周经理', risk: 'R4' },
+  { id: '4', code: 'L004', name: '示例红利', product: '示例精选四号', status: 'active', amount: 530000, manager: '林经理', risk: 'R2' },
+  { id: '5', code: 'L005', name: '示例二号', product: '示例增强', status: 'active', amount: 980000, manager: '陈经理', risk: 'R3' },
+  { id: '6', code: 'L006', name: '示例稳健二号', product: '示例增强一号', status: 'closed', amount: 420000, manager: '周经理', risk: 'R2' },
 ];
 
 /**
@@ -80,9 +80,9 @@ let uploadProgress = {
 
 type LinkageParty = { partyCode: string; partyName: string };
 const linkageParties: LinkageParty[] = [
-  { partyCode: 'C001', partyName: '远山资本' },
-  { partyCode: 'C002', partyName: '稳健投资' },
-  { partyCode: 'C003', partyName: '量化基金' },
+  { partyCode: 'C001', partyName: '客户甲' },
+  { partyCode: 'C002', partyName: '客户乙' },
+  { partyCode: 'C003', partyName: '客户丙' },
 ];
 let linkageRows: Array<{
   clientNum: string;
@@ -90,15 +90,15 @@ let linkageRows: Array<{
   riskLevel: string;
   remark: string;
 }> = [
-  { clientNum: 'C001', clientName: '远山资本', riskLevel: 'R2', remark: '存量客户' },
-  { clientNum: 'C002', clientName: '稳健投资', riskLevel: 'R1', remark: '待补充资料' },
+  { clientNum: 'C001', clientName: '客户甲', riskLevel: 'R2', remark: '存量客户' },
+  { clientNum: 'C002', clientName: '客户乙', riskLevel: 'R1', remark: '待补充资料' },
 ];
 
 const formOptions = [
-  { label: '远山增强', value: 'growth' },
-  { label: '稳健固收', value: 'income' },
-  { label: '量化对冲', value: 'hedge' },
-  { label: '红利价值', value: 'dividend' },
+  { label: '示例增强', value: 'growth' },
+  { label: '示例固收', value: 'income' },
+  { label: '示例量化', value: 'hedge' },
+  { label: '示例价值', value: 'dividend' },
 ];
 
 function json(data: unknown, status = 200): Response {
@@ -216,12 +216,12 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
   if (path === '/api/demo/tables' && method === 'GET') {
     return json({
       leftTable: [
-        { id: 'L1', name: '左表 · 稳健增强', score: 88 },
-        { id: 'L2', name: '左表 · 远山成长', score: 92 },
-        { id: 'L3', name: '左表 · 量化对冲', score: 79 },
+        { id: 'L1', name: '左表 · 示例增强', score: 88 },
+        { id: 'L2', name: '左表 · 示例成长', score: 92 },
+        { id: 'L3', name: '左表 · 示例量化', score: 79 },
       ],
       rightTable: [
-        { id: 'R1', name: '右表 · 红利精选', score: 81 },
+        { id: 'R1', name: '右表 · 示例红利', score: 81 },
         { id: 'R2', name: '右表 · 价值发现', score: 85 },
       ],
     });
@@ -233,14 +233,14 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
       left: {
         title: '权益持仓',
         fields: [
-          { label: '远山成长二号', value: '¥1,280,000.00' },
-          { label: '红利精选四号', value: '¥530,000.00' },
+          { label: '示例增强', value: '¥1,280,000.00' },
+          { label: '示例精选四号', value: '¥530,000.00' },
         ],
       },
       right: {
         title: '固收与现金',
         fields: [
-          { label: '稳健增强一号', value: '¥860,000.00' },
+          { label: '示例增强一号', value: '¥860,000.00' },
           { label: '现金管理', value: '¥2,610,000.00' },
         ],
       },
@@ -249,15 +249,15 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
 
   if (path === '/api/demo/tab-a' && method === 'GET') {
     return json({ title: '页签 A · 权益台账', rows: [
-      { id: 'A1', name: '远山成长二号' },
-      { id: 'A2', name: '红利精选四号' },
+      { id: 'A1', name: '示例增强' },
+      { id: 'A2', name: '示例精选四号' },
       { id: 'A3', name: '价值发现一号' },
     ], totalCount: 3 });
   }
 
   if (path === '/api/demo/tab-b' && method === 'GET') {
     return json({ title: '页签 B · 固收台账', rows: [
-      { id: 'B1', name: '稳健增强一号' },
+      { id: 'B1', name: '示例增强一号' },
       { id: 'B2', name: '现金管理一号' },
     ], totalCount: 2 });
   }
@@ -298,7 +298,7 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
   }
 
   if (path === '/api/demo/template' && method === 'GET') {
-    return new Response('\ufeffname,product,amount\n示例台账,稳健增强一号,100000', {
+    return new Response('\ufeffname,product,amount\n示例台账,示例增强一号,100000', {
       status: 200,
       headers: {
         'Content-Type': 'text/csv;charset=utf-8',
@@ -501,7 +501,7 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
 
   if (path === '/api/linkage/export' && method === 'GET') {
     const format = parsed.searchParams.get('format') || 'csv';
-    return new Response('clientNum,clientName,riskLevel\nC001,远山资本,R2\nC002,稳健投资,R1', {
+    return new Response('clientNum,clientName,riskLevel\nC001,客户甲,R2\nC002,客户乙,R1', {
       status: 200,
       headers: {
         'Content-Type': 'text/csv;charset=utf-8',

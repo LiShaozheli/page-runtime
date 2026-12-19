@@ -31,7 +31,7 @@ const tablePage: PageConfig = {
     { type: 'node', render: () => <TableProbe tableKey="demo-table" /> },
     {
       type: 'form',
-      columns: [{ name: 'keyword', label: '搜索名称 / 编码', placeholder: '例如：远山 / T00' }],
+      columns: [{ name: 'keyword', label: '搜索名称 / 编码', placeholder: '例如：示例 / T00' }],
     },
     {
       type: 'rowComponents',

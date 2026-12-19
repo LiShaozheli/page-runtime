@@ -24,15 +24,15 @@ try {
   );
 
   // search/reset through runtime commands
-  await main.getByPlaceholder('台账名称或编码').fill('远山');
+  await main.getByPlaceholder('台账名称或编码').fill('二号');
   await main.getByRole('button', { name: /查\s*询/ }).click();
   await page.waitForFunction(
     () => document.querySelectorAll('.ag-row').length === 2,
     { timeout: 15000 },
   );
-  check((await rowCount()) === 2, '搜索“远山”得到 2 行');
+  check((await rowCount()) === 2, '搜索“二号”得到 2 行');
   status = await storeText();
-  check(status.includes('当前筛选：远山') && status.includes('共 2 条'), 'Store 同步关键字和总数');
+  check(status.includes('当前筛选：二号') && status.includes('共 2 条'), 'Store 同步关键字和总数');
 
   await main.getByRole('button', { name: /重\s*置/ }).click();
   await page.waitForFunction(
@@ -68,6 +68,7 @@ try {
   await shot(page, 'rebuild-demo-selected.png');
 
   // in-cell EffectButton with Popconfirm
+  const firstCode = (await firstRow.locator('.ag-cell[col-id="code"]').innerText()).trim();
   await firstRow.getByRole('button', { name: /核\s*对/ }).click();
   await page.waitForTimeout(300);
   const confirmButtons = page.getByRole('button', { name: /确\s*定/ });
@@ -76,13 +77,13 @@ try {
   }
   await page.waitForTimeout(700);
   check(
-    (await page.locator('body').innerText()).includes('已核对 L001'),
-    '行内 EffectButton 通过 record 执行成功',
+    (await page.locator('body').innerText()).includes(`已核对 ${firstCode}`),
+    `行内 EffectButton 通过 record 执行成功（${firstCode}）`,
   );
 
   // create ledger via ModalForm + refresh
   await main.getByRole('button', { name: '新建台账' }).click();
-  await page.getByLabel('台账名称').fill('远山三号');
+  await page.getByLabel('台账名称').fill('示例三号');
   const amountInput = page.getByLabel('金额');
   if ((await amountInput.count()) > 0) {
     await amountInput.fill('200000');
@@ -95,7 +96,7 @@ try {
   check((await rowCount()) === 7, '新建台账后刷新为 7 行');
   status = await storeText();
   check(status.includes('共 7 条'), '新建后 Store totalCount 同步为 7');
-  check((await page.locator('body').innerText()).includes('远山三号'), '新台账名称出现在表格中');
+  check((await page.locator('body').innerText()).includes('示例三号'), '新台账名称出现在表格中');
 
   // drawer overview from toolbar ModalButton
   await main.getByRole('button', { name: '组合概览' }).click();
@@ -114,7 +115,7 @@ try {
   await page.waitForTimeout(700);
   body = await page.locator('body').innerText();
   check(
-    body.includes('台账详情') && body.includes('L001') && body.includes('远山一号'),
+    body.includes('台账详情') && body.includes('L001') && body.includes('示例一号'),
     '行内 ModalButton 把 record 作为嵌套页面显式数据源',
   );
   await shot(page, 'rebuild-demo-detail.png');

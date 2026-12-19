@@ -42,7 +42,7 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
       dataPool: pool,
       path: 'root',
       kind: 'root',
-      values: { customer: '远山一号', riskLevel: 'R2' },
+      values: { customer: '示例一号', riskLevel: 'R2' },
     });
     createPageRuntime(undefined, {
       dataPool: pool,
@@ -71,7 +71,7 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
     expect(root.path).toBe('root');
 
     pool.update((draft) => {
-      draft.nodes.root.values.customer = '稳健投资';
+      draft.nodes.root.values.customer = '客户乙';
       draft.nodes.root.values.riskLevel = 'R1';
       (draft.nodes.root.values as { note?: string }).note = '备注';
       draft.nodes['root/columns[0]'].state.dataSource = { rows: [1, 2] };
@@ -80,12 +80,12 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
     expect(after).not.toBe(before);
     expect(after.nodes.root).not.toBe(beforeRoot);
     expect(after.nodes.root.values).toEqual({
-      customer: '稳健投资',
+      customer: '客户乙',
       riskLevel: 'R1',
       note: '备注',
     });
     // Immer 不可变：旧快照不被污染，未修改的兄弟节点保持同一引用（结构共享）。
-    expect(beforeRoot.values.customer).toBe('远山一号');
+    expect(beforeRoot.values.customer).toBe('示例一号');
     expect(after.nodes['root/columns[0]']).not.toBe(beforeChild);
     expect(after.nodes['root/untouched']).toBe(before.nodes['root/untouched']);
     expect(after.nodes['root/columns[0]'].state.dataSource).toEqual({ rows: [1, 2] });
@@ -103,7 +103,7 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
     });
     const next = pool.getState();
     expect('riskLevel' in next.nodes.root.values).toBe(false);
-    expect(next.nodes.root.values.customer).toBe('稳健投资');
+    expect(next.nodes.root.values.customer).toBe('客户乙');
     expect(next.nodes['root/columns[0]'].state.dataSource).toEqual({ rows: [3] });
     expect(next.nodes['root/columns[0]'].state.formData).toEqual({ q: 'a', page: 2 });
   });

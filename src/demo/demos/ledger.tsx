@@ -95,7 +95,7 @@ const createFormAction: ActionConfig = {
   text: '新建台账',
   title: '新建台账',
   columns: [
-    { name: 'name', label: '台账名称', required: true, placeholder: '例如：远山三号' },
+    { name: 'name', label: '台账名称', required: true, placeholder: '例如：示例三号' },
     {
       name: 'product',
       label: '产品',

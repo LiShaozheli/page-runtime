@@ -41,11 +41,11 @@ try {
   check((await main.getByPlaceholder('备注').count()) === 0, 'SearchForm 折叠隐藏第 5 个及之后的字段');
   await main.getByTestId('search-form-toggle').click();
   await page.waitForTimeout(250);
-  await main.getByPlaceholder('输入后提交，动态选项按它过滤').fill('远山');
+  await main.getByPlaceholder('输入后提交，动态选项按它过滤').fill('增强');
   await main.getByRole('button', { name: /查\s*询/ }).click();
-  await waitText('"keyword":"远山"');
+  await waitText('"keyword":"增强"');
   const formsProbe = await main.getByTestId('forms-probe').innerText();
-  check(formsProbe.includes('"keyword":"远山"'), 'SearchForm 查询提交 formData 并回显');
+  check(formsProbe.includes('"keyword":"增强"'), 'SearchForm 查询提交 formData 并回显');
   const categorySelect = main.getByLabel('产品类别（动态 options）');
   await categorySelect.click();
   await page.waitForTimeout(700);
@@ -53,10 +53,10 @@ try {
     .locator('.ant-select-item-option-content:visible')
     .allInnerTexts();
   check(
-    visibleCategoryOptions.length === 1 && visibleCategoryOptions[0] === '远山增强',
+    visibleCategoryOptions.length === 1 && visibleCategoryOptions[0] === '示例增强',
     'SearchForm 动态 options 随已提交关键字刷新过滤',
   );
-  const option = page.getByText('远山增强', { exact: true }).last();
+  const option = page.getByText('示例增强', { exact: true }).last();
   const optionVisible = await option.isVisible().catch(() => false);
   if (optionVisible) {
     await option.click();
@@ -91,7 +91,7 @@ try {
       (await main.locator('.ag-row').count()) === 5,
     '分页切到第 2 页并加载第 6-10 条数据',
   );
-  await main.getByPlaceholder('例如：远山 / T00').fill('Alpha');
+  await main.getByPlaceholder('例如：示例 / T00').fill('Alpha');
   await main.getByRole('button', { name: /查\s*询/ }).click();
   await waitText('共 1 条 · 第 1 页 / 每页 5');
   check((await main.locator('.ag-row').count()) === 1, '分页表格搜索后回到第 1 页且只剩 1 行');
@@ -218,17 +218,17 @@ try {
   await page.waitForTimeout(400);
   await waitText('请填写台账名称');
   check(true, 'ModalForm 必填校验拦截空提交');
-  await modal.getByLabel('台账名称').fill('远山三号');
+  await modal.getByLabel('台账名称').fill('示例三号');
   await modal.getByLabel('产品类别').click();
   await page.waitForTimeout(500);
-  await page.getByText('远山增强', { exact: true }).last().click();
+  await page.getByText('示例增强', { exact: true }).last().click();
   await modal.getByLabel('初始评分').fill('90');
   await modal.getByLabel('备注').fill('来自 Demo Gallery');
   await modal.getByRole('button', { name: /确\s*定/ }).click();
   await waitText('已保存表单');
   const savedText = await page.locator('body').innerText();
   check(
-    savedText.includes('远山三号') && savedText.includes('"category":"growth"') && savedText.includes('"score":90'),
+    savedText.includes('示例三号') && savedText.includes('"category":"growth"') && savedText.includes('"score":90'),
     'ModalForm 动态 options 与表单值作为 arg 提交',
   );
   await page.waitForTimeout(500);
@@ -284,7 +284,7 @@ try {
   await modal.locator('input[type="file"]').setInputFiles({
     name: 'sample.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('name,product\n远山三号,稳健增强一号'),
+    buffer: Buffer.from('name,product\n示例三号,示例增强一号'),
   });
   await page.waitForTimeout(300);
   await modal.getByRole('button', { name: /上\s*传/ }).click();
@@ -314,7 +314,7 @@ try {
   await modal.locator('input[type="file"]').setInputFiles({
     name: 'batch.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('name,product\n批次样例,稳健增强一号'),
+    buffer: Buffer.from('name,product\n批次样例,示例增强一号'),
   });
   await modal.getByRole('button', { name: /上\s*传/ }).click();
   await waitText('请填写批次名称');
@@ -333,7 +333,7 @@ try {
   await modal.locator('input[type="file"]').setInputFiles({
     name: 'polling.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('name,product\n轮询样例,稳健增强一号'),
+    buffer: Buffer.from('name,product\n轮询样例,示例增强一号'),
   });
   await modal.getByRole('button', { name: /上\s*传/ }).click();
   await waitText('上传任务完成');
@@ -413,7 +413,7 @@ try {
     'BatchHandling 进度任务完成后刷新页面并更新归档状态',
   );
 
-  // ---------- complex linkage (ported from old yhdr pages) ----------
+  // ---------- complex linkage ----------
   await openDemo('linkage');
   await waitText('requestList 客户主数据：3 位');
   await main.locator('.ag-row').first().waitFor({ timeout: 15000 });
@@ -439,12 +439,12 @@ try {
   await page.locator('.ant-select-item-option-content:visible').filter({ hasText: 'C001' }).first().click();
   await page.waitForTimeout(450);
   check(
-    (await linkageModal.innerText()).includes('远山资本'),
+    (await linkageModal.innerText()).includes('客户甲'),
     '选择客户号后自动填充客户名称（正向联动）',
   );
   await linkageCombos.nth(1).click();
   await page.waitForTimeout(350);
-  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: '稳健投资' }).first().click();
+  await page.locator('.ant-select-item-option-content:visible').filter({ hasText: '客户乙' }).first().click();
   await page.waitForTimeout(450);
   check(
     (await linkageModal.innerText()).includes('C002'),
@@ -452,7 +452,7 @@ try {
   );
   await linkageModal.getByLabel('备注').fill('联动测试备注');
   await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
-  await waitText('已保存客户：稳健投资');
+  await waitText('已保存客户：客户乙');
   await page.waitForTimeout(700);
   check((await main.innerText()).includes('联动测试备注'), 'ModalForm 保存后刷新列表并回显最新备注');
 
@@ -493,7 +493,7 @@ try {
   );
 
   // 3) DownloadExcel pre-download ProForm modal + modalFormData used by descriptor query/fileName
-  await main.getByRole('button', { name: '导出客户名单（下载前表单）' }).click();
+  await main.getByRole('button', { name: '导出主体列表（下载前表单）' }).click();
   await page.waitForTimeout(450);
   linkageModal = visibleModal();
   await linkageModal.getByRole('combobox').nth(0).click();
@@ -504,10 +504,10 @@ try {
   await linkageModal.getByRole('button', { name: /确\s*定/ }).click();
   const linkageDownload = await linkageDownloadPromise;
   check(
-    linkageDownload.suggestedFilename() === '客户名单-xlsx.csv',
+    linkageDownload.suggestedFilename() === '主体列表-xlsx.csv',
     'DownloadExcel 下载前 ProForm 表单值作为 arg 传给 query 与 fileName',
   );
-  await waitText('客户名单已导出');
+  await waitText('主体列表已导出');
 
   // 4) Row edit ModalForm setInitialValues prefill + refresh
   await main.getByRole('button', { name: '编辑' }).first().click();
@@ -516,7 +516,7 @@ try {
   linkageModal = visibleModal();
   const editModalText = await linkageModal.innerText();
   check(
-    editModalText.includes('C001') && editModalText.includes('远山资本'),
+    editModalText.includes('C001') && editModalText.includes('客户甲'),
     '行内 ModalForm 的 setInitialValues 从当前行回填客户号/客户名称',
   );
   await linkageModal.getByLabel('备注').fill('已编辑备注');
@@ -553,13 +553,13 @@ try {
 
   // ---------- cross-level PageDataPool ----------
   await openDemo('cross-level');
-  await waitText('客户=远山一号');
+  await waitText('客户=示例一号');
   await waitText('审批=待审批');
   await waitText('最后修改=初始化');
   check(
-    (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.客户=远山一号') &&
-      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=远山一号') &&
-      (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('客户=远山一号'),
+    (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.客户=示例一号') &&
+      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=示例一号') &&
+      (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('客户=示例一号'),
     '根 PageView 的初始 values 进入 root 节点，子页 A/B 与孙页都能读到',
   );
   const treeAtStart = await main.getByTestId('data-pool-tree').innerText();
@@ -597,11 +597,11 @@ try {
     '父级按路径直接替换子页 B 节点 state.dataSource，子页 B 运行时实时重渲染',
   );
 
-  await main.getByRole('button', { name: '子页 A 改为稳健投资' }).click();
+  await main.getByRole('button', { name: '子页 A 改为客户乙' }).click();
   await waitText('最后修改=子页 A');
   check(
-    (await main.getByTestId('data-pool-root-readout').innerText()).includes('客户=稳健投资') &&
-      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=稳健投资'),
+    (await main.getByTestId('data-pool-root-readout').innerText()).includes('客户=客户乙') &&
+      (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=客户乙'),
     '子页 A 按路径写根节点，父页面与兄弟子页 B 实时更新',
   );
 
@@ -636,7 +636,7 @@ try {
   await waitText('嵌套弹窗（root/content[2]/left[1]/page）实时读取');
   const dataPoolModal = visibleModal();
   check(
-    (await dataPoolModal.innerText()).includes('客户=稳健投资') &&
+    (await dataPoolModal.innerText()).includes('客户=客户乙') &&
       (await dataPoolModal.innerText()).includes('风险=R1') &&
       (await main.getByTestId('data-pool-tree').innerText()).includes('root/content[2]/left[1]/page [modal]'),
     'ModalButton 打开后在数据池树注册 modal 节点，嵌套页按 UI 路径读取 root 节点',

@@ -31,7 +31,7 @@ describe('executeRequest unified contract', () => {
       return response([{ id: 1 }]);
     });
     const runtime = createPageRuntime({
-      formData: { keyword: '远山', status: 'active' },
+      formData: { keyword: '示例', status: 'active' },
     });
     runtime.actions.setDataSource([{ id: 9 }]);
     const ctx = createActionContext(runtime, { arg: { page: 0, pageSize: 10 } });
@@ -48,7 +48,7 @@ describe('executeRequest unified contract', () => {
       ctx,
     );
     expect(result).toEqual({ ok: true, data: [{ id: 1 }] });
-    expect(calls[0].url).toBe('/api/items?keyword=%E8%BF%9C%E5%B1%B1&status=active&page=0');
+    expect(calls[0].url).toBe('/api/items?keyword=%E7%A4%BA%E4%BE%8B&status=active&page=0');
     expect(calls[0].options.method).toBe('GET');
   });
 
@@ -130,7 +130,7 @@ describe('executeRequest unified contract', () => {
   });
 
   it('attaches Content-Disposition filename to blob responses', async () => {
-    const blob = new Blob(['code,name\nL001,远山一号'], { type: 'text/csv' });
+    const blob = new Blob(['code,name\nL001,示例一号'], { type: 'text/csv' });
     setRequestTransport(async () =>
       ({
         ok: true,

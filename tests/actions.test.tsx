@@ -15,9 +15,9 @@ import type { ActionRequestContext } from '../src/runtime/types';
 
 function setupRuntime() {
   const runtime = createPageRuntime({
-    formData: { keyword: '远山' },
-    dataSource: [{ id: 'P001', name: '远山一号' }],
-    selectedRowsByTable: { main: [{ id: 'P001', name: '远山一号' }] },
+    formData: { keyword: '示例' },
+    dataSource: [{ id: 'P001', name: '示例一号' }],
+    selectedRowsByTable: { main: [{ id: 'P001', name: '示例一号' }] },
   });
   runtime.refresh = vi.fn(async () => undefined);
   runtime.handles.registerTableApi('main', { id: 'primary-grid-api' } as never);
@@ -60,9 +60,9 @@ describe('unified action context', () => {
     const ctx = request.mock.calls[0][0];
     expect(ctx.arg).toEqual({ id: 'ROW-9' });
     expect(ctx.record).toEqual({ id: 'ROW-9' });
-    expect(ctx.formData).toEqual({ keyword: '远山' });
-    expect(ctx.dataSource).toEqual([{ id: 'P001', name: '远山一号' }]);
-    expect(ctx.selectedRows).toEqual([{ id: 'P001', name: '远山一号' }]);
+    expect(ctx.formData).toEqual({ keyword: '示例' });
+    expect(ctx.dataSource).toEqual([{ id: 'P001', name: '示例一号' }]);
+    expect(ctx.selectedRows).toEqual([{ id: 'P001', name: '示例一号' }]);
     expect(ctx.tableKey).toBe('main');
     expect(ctx.gridApi).toBe(fakeGridApi);
     expect(runtime.refresh).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ describe('unified action context', () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(request.mock.calls[0][0].arg).toEqual([
-        { id: 'P001', name: '远山一号' },
+        { id: 'P001', name: '示例一号' },
       ]),
     );
     expect(runtime.refresh).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe('unified action context', () => {
             { type: 'EffectButton', text: '工具栏动作', request: toolbarRequest },
           ]}
         />
-        <ActionScopeProvider record={{ id: 'P001', name: '远山一号' }} tableKey="main">
+        <ActionScopeProvider record={{ id: 'P001', name: '示例一号' }} tableKey="main">
           <ActionRenderer
             action={{ type: 'EffectButton', text: '行内动作', request: cellRequest }}
           />
@@ -150,8 +150,8 @@ describe('unified action context', () => {
     const toolbarCtx = toolbarRequest.mock.calls[0][0];
     const cellCtx = cellRequest.mock.calls[0][0];
     expect(toolbarCtx.record).toBeUndefined();
-    expect(cellCtx.record).toEqual({ id: 'P001', name: '远山一号' });
-    expect(cellCtx.arg).toEqual({ id: 'P001', name: '远山一号' });
+    expect(cellCtx.record).toEqual({ id: 'P001', name: '示例一号' });
+    expect(cellCtx.arg).toEqual({ id: 'P001', name: '示例一号' });
     expect(toolbarCtx.gridApi).toEqual({ id: 'primary-grid-api' });
     expect(toolbarCtx.tableKey).toBeUndefined();
     expect(toolbarCtx.formData).toEqual(cellCtx.formData);
@@ -182,7 +182,7 @@ describe('unified action context', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '新建台账' }));
     const input = await screen.findByLabelText('台账名称');
-    fireEvent.change(input, { target: { value: '远山策略' } });
+    fireEvent.change(input, { target: { value: '示例策略' } });
     const confirm = screen
       .getAllByRole('button')
       .find((button) => /确\s*定/.test(button.textContent ?? ''));
@@ -190,8 +190,8 @@ describe('unified action context', () => {
     fireEvent.click(confirm as HTMLElement);
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     expect(request.mock.calls[0][0]).toMatchObject({
-      arg: { name: '远山策略' },
-      formData: { keyword: '远山' },
+      arg: { name: '示例策略' },
+      formData: { keyword: '示例' },
     });
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     expect(runtime.refresh).toHaveBeenCalledTimes(1);
@@ -301,7 +301,7 @@ describe('unified action context', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '动态选项表单' }));
     await waitFor(() => expect(options).toHaveBeenCalledTimes(1));
-    expect(options.mock.calls[0][0].formData).toEqual({ keyword: '远山' });
+    expect(options.mock.calls[0][0].formData).toEqual({ keyword: '示例' });
   });
 
   it('DropdownButton item arg override receives the full action context', async () => {
@@ -332,6 +332,6 @@ describe('unified action context', () => {
     const item = await screen.findByText('自定义参数');
     fireEvent.click(item);
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    expect(request.mock.calls[0][0].arg).toEqual({ keyword: '远山' });
+    expect(request.mock.calls[0][0].arg).toEqual({ keyword: '示例' });
   });
 });

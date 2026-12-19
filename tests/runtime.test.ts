@@ -74,12 +74,12 @@ describe('createPageRuntime', () => {
       dataSource: { rows: [{ id: 1, keyword: undefined }], totalCount: 42 },
     });
 
-    await runtime.search({ keyword: '远山' });
-    expect(seen.at(-1)?.arg).toEqual({ page: 0, pageSize: 10, keyword: '远山' });
-    expect(runtime.store.getState().formData).toEqual({ keyword: '远山' });
+    await runtime.search({ keyword: '示例' });
+    expect(seen.at(-1)?.arg).toEqual({ page: 0, pageSize: 10, keyword: '示例' });
+    expect(runtime.store.getState().formData).toEqual({ keyword: '示例' });
 
     await runtime.changePage(2, 50);
-    expect(seen.at(-1)?.arg).toEqual({ page: 2, pageSize: 50, keyword: '远山' });
+    expect(seen.at(-1)?.arg).toEqual({ page: 2, pageSize: 50, keyword: '示例' });
     expect(runtime.store.getState().pagination).toEqual({ page: 2, pageSize: 50 });
   });
 

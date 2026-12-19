@@ -10,7 +10,7 @@ export type LedgerRow = {
 
 export const CATALOG = [
   { product: "星河稳健 1 号", category: "稳健策略" },
-  { product: "远山指数增强", category: "指数策略" },
+  { product: "示例指数增强", category: "指数策略" },
   { product: "青禾多资产", category: "多资产策略" },
   { product: "云帆中性策略", category: "对冲策略" },
   { product: "松风红利优选", category: "红利策略" },

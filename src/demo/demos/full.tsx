@@ -1,4 +1,5 @@
 import { Button, Input, Space, Tag, Typography, message } from 'antd';
+import { useEffect } from 'react';
 import {
   executeRequest,
   useDataPoolState,
@@ -21,8 +22,16 @@ import { DICTIONARIES } from '../mock';
 import type { LedgerRow } from '../mock';
 import type { DemoDefinition } from '../types';
 
-const ROOT = 'root';
+const WORKBENCH = 'full-linkage-workbench';
 const FULL_TABLE = 'full-ledger';
+const LINKAGE_INITIAL_VALUES: Record<string, unknown> = {
+  customer: '示例客户一',
+  riskLevel: 'R2',
+  approval: '待审批',
+  status: '草稿',
+  lastAction: '—',
+  updatedBy: '初始化',
+};
 
 const money = new Intl.NumberFormat('zh-CN', {
   minimumFractionDigits: 2,
@@ -160,7 +169,7 @@ function FullProbe() {
     >
       <Typography.Paragraph type="secondary" style={{ margin: 0 }} data-testid="full-intro">
         全功能总览：查询表单（ProForm 双向联动、valueEnum(datas)、动态 options）、可折叠布局、分页与行内编辑、ProForm 单元格、七类动作、
-        描述列表、栅格与折叠嵌套、Tabs 弹窗、轮询、错误条，以及父子孙跨层数据池联动。下方可逐项操作，数据全部来自本地 mock transport。
+        描述列表、轮询与错误条。点击工具栏「多层数据联动（弹窗）」，在弹窗的 Tabs 工作台里体验父 / 子 / 孙 / 兄弟页面之间的跨层数据池联动。数据全部来自本地 mock transport。
       </Typography.Paragraph>
       <Space wrap data-testid="full-runtime-probe">
         <Tag color={loading ? 'processing' : 'default'}>{loading ? '加载中…' : '就绪'}</Tag>
@@ -171,7 +180,6 @@ function FullProbe() {
           触发错误条
         </Button>
       </Space>
-      <DataPoolTreePanel />
     </Space>
   );
 }
@@ -194,26 +202,35 @@ function DataPoolTreePanel() {
   );
 }
 
-function rootValues() {
-  return {
-    customer: '远山一号',
-    riskLevel: 'R2',
-    approval: '待审批',
-    status: '草稿',
-    lastAction: '—',
-    updatedBy: '初始化',
-  };
+function LinkageIntro() {
+  return (
+    <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 4 }}>
+        此弹窗即多层数据联动工作台：弹窗页面是父节点，内部 Tabs 的“数据池工作台”下有栅格两列子页，左列折叠面板内再嵌套孙页。每个页面都是独立 PageView，共享同一棵数据池树；共享业务数据存放在工作台父节点的 values，任意层级用路径读写，子页、孙页、兄弟页与父级的修改实时联动。
+      </Typography.Paragraph>
+      <DataPoolTreePanel />
+    </Space>
+  );
 }
 
 function PoolRootPanel() {
   const pool = usePageDataPool();
-  const rootPath = usePageNodePath();
-  const values = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const ownPath = usePageNodePath();
+  const values = useDataPoolState((state) => state.nodes[ownPath]?.values);
   const note = useDataPoolState((state) => {
     const path = findNodePath(state.nodes, 'full-grandchild');
     return path ? text(state.nodes[path]?.values.note) : '';
   });
-  const customer = text(values?.customer);
+  useEffect(() => {
+    pool.update((draft) => {
+      const node = draft.nodes[ownPath];
+      if (!node) return;
+      for (const [key, value] of Object.entries(LINKAGE_INITIAL_VALUES)) {
+        if (node.values[key] === undefined) node.values[key] = value;
+      }
+    });
+  }, [pool, ownPath]);
+  const customer = text(values?.customer, '示例客户一');
   const riskLevel = text(values?.riskLevel, 'R2');
   const approval = text(values?.approval, '待审批');
   const status = text(values?.status, '草稿');
@@ -223,34 +240,34 @@ function PoolRootPanel() {
     <Space orientation="vertical" size="small" style={{ marginBottom: 12, width: '100%' }}>
       <Space wrap>
         <Input
-          aria-label="全功能·根客户"
+          aria-label="全功能·工作台客户"
           style={{ width: 190 }}
           value={customer}
           onChange={(event) => {
             const next = event.target.value;
             pool.update((draft) => {
-              draft.nodes[ROOT].values.customer = next;
-              draft.nodes[ROOT].values.updatedBy = '父级输入';
+              draft.nodes[ownPath].values.customer = next;
+              draft.nodes[ownPath].values.updatedBy = '父级输入';
             });
           }}
         />
         <Input
-          aria-label="全功能·根风险等级"
+          aria-label="全功能·工作台风险等级"
           style={{ width: 120 }}
           value={riskLevel}
           onChange={(event) => {
             const next = event.target.value;
             pool.update((draft) => {
-              draft.nodes[ROOT].values.riskLevel = next;
-              draft.nodes[ROOT].values.updatedBy = '父级输入';
+              draft.nodes[ownPath].values.riskLevel = next;
+              draft.nodes[ownPath].values.updatedBy = '父级输入';
             });
           }}
         />
         <Tag color={approval === '已通过' ? 'success' : 'processing'}>{approval === '已通过' ? '孙页已通过' : '孙页待审批'}</Tag>
         <Tag>{status}</Tag>
-        <Tag color="blue">当前节点 {rootPath}</Tag>
+        <Tag color="blue">当前工作台节点 {ownPath}</Tag>
       </Space>
-      <Typography.Text type="secondary" data-testid="full-root-readout">
+      <Typography.Text type="secondary" data-testid="full-linkage-readout">
         父页面读整棵树：客户={customer} · 风险={riskLevel} · 审批={approval} · 孙页备注={note || '—'} · 状态={status} · 最近动作={lastAction} · 最后修改={updatedBy}
       </Typography.Text>
       <Space wrap>
@@ -262,7 +279,7 @@ function PoolRootPanel() {
                 'full-grandchild',
               );
               if (grandPath) draft.nodes[grandPath].values.note = '父级跨层写入孙页备注';
-              draft.nodes[ROOT].values.updatedBy = '父级跨层写孙页';
+              draft.nodes[ownPath].values.updatedBy = '父级跨层写孙页';
             });
           }}
         >
@@ -280,7 +297,7 @@ function PoolRootPanel() {
                   message: '父级通过数据池替换子页 B 的 dataSource',
                 };
               }
-              draft.nodes[ROOT].values.updatedBy = '父级替换子页 B 数据源';
+              draft.nodes[ownPath].values.updatedBy = '父级替换子页 B 数据源';
             });
           }}
         >
@@ -294,7 +311,10 @@ function PoolRootPanel() {
 function PoolChildPanel() {
   const pool = usePageDataPool();
   const ownPath = usePageNodePath();
-  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const parentValues = useDataPoolState((state) => {
+    const path = findNodePath(state.nodes, WORKBENCH);
+    return path ? state.nodes[path]?.values : undefined;
+  });
   const note = useDataPoolState((state) => {
     const path = findNodePath(state.nodes, 'full-grandchild');
     return path ? text(state.nodes[path]?.values.note) : '';
@@ -302,15 +322,21 @@ function PoolChildPanel() {
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%', marginBottom: 8 }}>
       <Typography.Text type="secondary" data-testid="full-child-a-readout">
-        子页 A（{ownPath}）读取根与孙页：客户={text(rootValues?.customer)} · 风险={text(rootValues?.riskLevel)} · 孙页备注={note || '—'} · 最后修改={text(rootValues?.updatedBy)}
+        子页 A（{ownPath}）读取父工作台与孙页：客户={text(parentValues?.customer)} · 风险={text(parentValues?.riskLevel)} · 孙页备注={note || '—'} · 最后修改={text(parentValues?.updatedBy)}
       </Typography.Text>
       <Space wrap>
         <Button
           size="small"
           onClick={() => {
             pool.update((draft) => {
-              draft.nodes[ROOT].values.customer = '稳健投资';
-              draft.nodes[ROOT].values.updatedBy = '子页 A';
+              const parentPath = findNodePath(
+                draft.nodes as unknown as Record<string, PageDataNode>,
+                WORKBENCH,
+              );
+              if (parentPath) {
+                draft.nodes[parentPath].values.customer = '示例客户二';
+                draft.nodes[parentPath].values.updatedBy = '子页 A';
+              }
             });
           }}
         >
@@ -325,7 +351,11 @@ function PoolChildPanel() {
                 'full-grandchild',
               );
               if (grandPath) draft.nodes[grandPath].values.note = '子页 A 跨层写入孙页备注';
-              draft.nodes[ROOT].values.updatedBy = '子页 A 写孙页';
+              const parentPath = findNodePath(
+                draft.nodes as unknown as Record<string, PageDataNode>,
+                WORKBENCH,
+              );
+              if (parentPath) draft.nodes[parentPath].values.updatedBy = '子页 A 写孙页';
             });
           }}
         >
@@ -341,11 +371,14 @@ function PoolGrandchildPanel() {
   const ownPath = usePageNodePath();
   const note = useDataPoolState((state) => text(state.nodes[ownPath]?.values.note));
   const approved = useDataPoolState((state) => Boolean(state.nodes[ownPath]?.values.approved));
-  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const parentValues = useDataPoolState((state) => {
+    const path = findNodePath(state.nodes, WORKBENCH);
+    return path ? state.nodes[path]?.values : undefined;
+  });
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%' }}>
       <Typography.Text type="secondary" data-testid="full-grandchild-readout">
-        孙页（{ownPath}）读自身 values 与根：客户={text(rootValues?.customer)} · 本页备注={note || '—'} · 本页审批={approved ? '已通过' : '待审批'} · 根最后修改={text(rootValues?.updatedBy)}
+        孙页（{ownPath}）读自身 values 与父工作台：客户={text(parentValues?.customer)} · 本页备注={note || '—'} · 本页审批={approved ? '已通过' : '待审批'} · 父最后修改={text(parentValues?.updatedBy)}
       </Typography.Text>
       <Space wrap>
         <Input
@@ -356,7 +389,11 @@ function PoolGrandchildPanel() {
             const next = event.target.value;
             pool.update((draft) => {
               draft.nodes[ownPath].values.note = next;
-              draft.nodes[ROOT].values.updatedBy = '孙页';
+              const parentPath = findNodePath(
+                draft.nodes as unknown as Record<string, PageDataNode>,
+                WORKBENCH,
+              );
+              if (parentPath) draft.nodes[parentPath].values.updatedBy = '孙页';
             });
           }}
         />
@@ -365,8 +402,14 @@ function PoolGrandchildPanel() {
           onClick={() => {
             pool.update((draft) => {
               draft.nodes[ownPath].values.approved = true;
-              draft.nodes[ROOT].values.approval = '已通过';
-              draft.nodes[ROOT].values.updatedBy = '孙页';
+              const parentPath = findNodePath(
+                draft.nodes as unknown as Record<string, PageDataNode>,
+                WORKBENCH,
+              );
+              if (parentPath) {
+                draft.nodes[parentPath].values.approval = '已通过';
+                draft.nodes[parentPath].values.updatedBy = '孙页';
+              }
             });
           }}
         >
@@ -383,11 +426,14 @@ function PoolSiblingPanel() {
   const dataSource = usePageState((state) => state.dataSource) as
     | { message?: string }
     | undefined;
-  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
+  const parentValues = useDataPoolState((state) => {
+    const path = findNodePath(state.nodes, WORKBENCH);
+    return path ? state.nodes[path]?.values : undefined;
+  });
   return (
     <Space orientation="vertical" size="small" style={{ width: '100%' }}>
       <Typography.Text type="secondary" data-testid="full-child-b-readout">
-        子页 B（{ownPath}）独立运行时：客户={text(rootValues?.customer)} · 风险={text(rootValues?.riskLevel)} · 最后修改={text(rootValues?.updatedBy)}
+        子页 B（{ownPath}）独立运行时：客户={text(parentValues?.customer)} · 风险={text(parentValues?.riskLevel)} · 最后修改={text(parentValues?.updatedBy)}
       </Typography.Text>
       <Typography.Text data-testid="full-child-b-datasource">
         子页 B 自己的 dataSource：{dataSource?.message ?? '（未设置）'}
@@ -397,8 +443,14 @@ function PoolSiblingPanel() {
         style={{ alignSelf: 'flex-start' }}
         onClick={() => {
           pool.update((draft) => {
-            draft.nodes[ROOT].values.riskLevel = 'R1';
-            draft.nodes[ROOT].values.updatedBy = '子页 B';
+            const parentPath = findNodePath(
+              draft.nodes as unknown as Record<string, PageDataNode>,
+              WORKBENCH,
+            );
+            if (parentPath) {
+              draft.nodes[parentPath].values.riskLevel = 'R1';
+              draft.nodes[parentPath].values.updatedBy = '子页 B';
+            }
           });
         }}
       >
@@ -407,81 +459,6 @@ function PoolSiblingPanel() {
     </Space>
   );
 }
-
-function PoolModalPanel() {
-  const pool = usePageDataPool();
-  const ownPath = usePageNodePath();
-  const rootValues = useDataPoolState((state) => state.nodes[ROOT]?.values);
-  return (
-    <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-      <Typography.Text type="secondary" data-testid="full-modal-readout">
-        嵌套弹窗（{ownPath}）实时读取 root：客户={text(rootValues?.customer)} · 风险={text(rootValues?.riskLevel)} · 审批={text(rootValues?.approval)}
-      </Typography.Text>
-      <Button
-        size="small"
-        style={{ alignSelf: 'flex-start' }}
-        onClick={() => {
-          pool.update((draft) => {
-            draft.nodes[ROOT].values.customer = '弹窗修改客户';
-            draft.nodes[ROOT].values.updatedBy = '嵌套弹窗';
-          });
-        }}
-      >
-        弹窗内将客户改为弹窗客户
-      </Button>
-    </Space>
-  );
-}
-
-const fullModalTabs: PageConfig[] = [
-  {
-    name: 'full-modal-overview',
-    title: '联动概览',
-    content: [
-      {
-        type: 'descriptions',
-        dataKey: 'summary',
-        title: '根页面数据快照',
-        fields: [
-          {
-            label: '台账数量',
-            value: ({ dataSource }) =>
-              String((dataSource as { totalCount?: number } | undefined)?.totalCount ?? '—'),
-          },
-          {
-            label: '资产合计',
-            value: ({ dataSource }) => {
-              const total = (dataSource as { totalAmount?: number } | undefined)?.totalAmount;
-              return typeof total === 'number' ? `¥${money.format(total)}` : '—';
-            },
-          },
-        ],
-      },
-      { type: 'node', render: () => <PoolModalPanel /> },
-    ],
-  },
-  {
-    name: 'full-modal-pool',
-    title: 'Tabs 与数据池',
-    content: [
-      {
-        type: 'node',
-        render: () => (
-          <Typography.Paragraph type="secondary" data-testid="full-modal-tab2">
-            第二个页签：ModalButton 的 page 可以是 PageConfig[]，弹窗与抽屉内部同样使用 Tabs、嵌套页面和同一棵数据池树。第一个页签内的自定义组件写根节点，父页面与全部子页同步更新。
-          </Typography.Paragraph>
-        ),
-      },
-      {
-        type: 'descriptions',
-        fields: [
-          { label: '结构', value: () => 'ModalButton.page = PageConfig[] → 弹窗内 Tabs → 多个同构页签' },
-          { label: '数据', value: () => '弹窗页按动作路径 /page 注册数据池节点，关闭时递归注销' },
-        ],
-      },
-    ],
-  },
-];
 
 function rowDetailPage(): PageConfig {
   return {
@@ -531,12 +508,13 @@ const submitPoolAction: ActionConfig = {
   text: '提交数据池草稿',
   request: async (ctx) => {
     const { nodes } = ctx.dataPool.getState();
+    const workbench = nodes[ctx.path];
     const grandPath = findNodePath(nodes, 'full-grandchild');
     return {
       ok: true as const,
       data: {
-        customer: text(nodes[ROOT]?.values.customer),
-        riskLevel: text(nodes[ROOT]?.values.riskLevel),
+        customer: text(workbench?.values.customer),
+        riskLevel: text(workbench?.values.riskLevel),
         grandchildNote: grandPath ? text(nodes[grandPath]?.values.note) : '',
       },
     };
@@ -544,15 +522,95 @@ const submitPoolAction: ActionConfig = {
   onSuccess: (result, ctx) => {
     const data = result.data as { customer?: string; riskLevel?: string; grandchildNote?: string };
     ctx.dataPool.update((draft) => {
-      const root = draft.nodes[ROOT];
-      if (!root) return;
-      root.values.status = '已提交';
-      root.values.lastAction = `已提交 ${data.customer ?? ''}（${data.riskLevel ?? ''}）· 孙页备注：${data.grandchildNote || '—'}`;
-      root.values.updatedBy = '父级动作';
+      const workbench = draft.nodes[ctx.path];
+      if (!workbench) return;
+      workbench.values.status = '已提交';
+      workbench.values.lastAction = `已提交 ${data.customer ?? ''}（${data.riskLevel ?? ''}）· 孙页备注：${data.grandchildNote || '—'}`;
+      workbench.values.updatedBy = '父级动作';
     });
     message.success(`数据池草稿已提交：${data.customer ?? ''}`);
   },
 };
+
+const linkageNotesPage: PageConfig = {
+  name: 'full-linkage-notes',
+  title: 'Tabs 说明',
+  content: [
+    {
+      type: 'node',
+      render: () => (
+        <Typography.Paragraph type="secondary" data-testid="full-linkage-notes">
+          第二个页签：ModalButton 的 page 可以是 PageConfig[]，弹窗内部复用同一套 Tabs 与嵌套页面协议。切回“数据池工作台”时，栅格子页与折叠孙页重新挂载为父工作台节点的子节点，工作台父节点上的 values 继续保留。
+        </Typography.Paragraph>
+      ),
+    },
+    {
+      type: 'descriptions',
+      fields: [
+        {
+          label: '结构',
+          value: () => 'ModalButton.page = PageConfig[] → 弹窗内 Tabs → 数据池工作台 / Tabs 说明',
+        },
+        {
+          label: '数据',
+          value: () => '弹窗页按动作路径注册数据池节点；工作台父节点持有 values，子页与孙页按路径跨层读写',
+        },
+      ],
+    },
+  ],
+};
+
+const linkageWorkbenchPage: PageConfig = {
+  name: WORKBENCH,
+  title: '数据池工作台',
+  content: [
+    { type: 'node', render: () => <LinkageIntro /> },
+    { type: 'rowComponents', left: [submitPoolAction] },
+    { type: 'node', render: () => <PoolRootPanel /> },
+    { type: 'divider' },
+    {
+      type: 'gridLayout',
+      gutter: 16,
+      columns: [
+        {
+          span: 12,
+          page: {
+            name: 'full-child-a',
+            title: '子页 A · 跨层读写',
+            content: [
+              { type: 'node', render: () => <PoolChildPanel /> },
+              {
+                type: 'newCollapse',
+                panels: [
+                  {
+                    key: 'grandchild',
+                    title: '孙页 · 嵌套折叠面板',
+                    defaultOpen: true,
+                    page: {
+                      name: 'full-grandchild',
+                      title: '全功能孙页',
+                      content: [{ type: 'node', render: () => <PoolGrandchildPanel /> }],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        {
+          span: 12,
+          page: {
+            name: 'full-child-b',
+            title: '子页 B · 独立运行时',
+            content: [{ type: 'node', render: () => <PoolSiblingPanel /> }],
+          },
+        },
+      ],
+    },
+  ],
+};
+
+const linkageModalPages: PageConfig[] = [linkageWorkbenchPage, linkageNotesPage];
 
 const batchAction: ActionConfig = {
   type: 'BatchHandling',
@@ -676,16 +734,18 @@ const createModalFormAction: ActionConfig = {
   },
 };
 
-const nestedWorkbenchAction: ActionConfig = {
+const linkageModalAction: ActionConfig = {
   type: 'ModalButton',
-  text: '嵌套工作台（Tabs）',
-  title: '全功能嵌套工作台 · Tabs 与数据池',
-  page: fullModalTabs,
+  text: '多层数据联动（弹窗）',
+  title: '多层数据联动 · 数据池工作台（Tabs）',
+  buttonType: 'primary',
+  width: 1120,
+  page: linkageModalPages,
 };
 
 const fullPage: PageConfig = {
   name: 'full-demo',
-  title: '全功能总览（多层数据联动）',
+  title: '全功能总览',
   request: {
     url: '/api/ledger',
     method: 'GET',
@@ -710,8 +770,8 @@ const fullPage: PageConfig = {
     },
     {
       type: 'rowComponents',
-      left: [checkSelectedAction, submitPoolAction, batchAction, uploadAction, exportAction],
-      right: [moreAction, createModalFormAction, nestedWorkbenchAction],
+      left: [checkSelectedAction, batchAction, uploadAction, exportAction],
+      right: [linkageModalAction, moreAction, createModalFormAction],
     },
     {
       type: 'table',
@@ -854,55 +914,14 @@ const fullPage: PageConfig = {
         },
       ],
     },
-    { type: 'node', render: () => <PoolRootPanel /> },
-    {
-      type: 'gridLayout',
-      gutter: 16,
-      columns: [
-        {
-          span: 12,
-          page: {
-            name: 'full-child-a',
-            title: '子页 A · 跨层读写',
-            content: [
-              { type: 'node', render: () => <PoolChildPanel /> },
-              {
-                type: 'newCollapse',
-                panels: [
-                  {
-                    key: 'grandchild',
-                    title: '孙页 · 嵌套折叠面板',
-                    defaultOpen: true,
-                    page: {
-                      name: 'full-grandchild',
-                      title: '全功能孙页',
-                      content: [{ type: 'node', render: () => <PoolGrandchildPanel /> }],
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        },
-        {
-          span: 12,
-          page: {
-            name: 'full-child-b',
-            title: '子页 B · 独立运行时',
-            content: [{ type: 'node', render: () => <PoolSiblingPanel /> }],
-          },
-        },
-      ],
-    },
   ],
 };
 
 export const fullDemo: DemoDefinition = {
   key: 'full',
   group: '综合',
-  label: '全功能总览（多层数据联动）',
+  label: '全功能总览',
   description:
-    '一个页面串联表单联动、动态 options、分页表格、行内编辑、ProForm 单元格、七类动作、描述列表、栅格 / 折叠 / Tabs 嵌套、轮询与错误条，以及父 / 子 / 孙 / 弹窗之间的层级数据池联动。',
+    '一个页面串联表单联动、动态 options、分页表格、行内编辑、ProForm 单元格、七类动作、描述列表、轮询与错误条；点击“多层数据联动（弹窗）”打开 Tabs 工作台，在栅格子页、折叠孙页与兄弟页之间体验层级数据池联动。',
   page: fullPage,
-  initialValues: rootValues(),
 };
