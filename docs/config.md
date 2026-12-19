@@ -1,6 +1,6 @@
 # 配置参考
 
-`PageConfig` 是 `ReportPage` / `ModalButton` / `GridLayout` / `NewCollapse` 共用的页面配置。JS/TS 中可以写运行时函数，纯 JSON 配置遵循 `schema/page-runtime.schema.json` 的可序列化子集。
+`PageConfig` 是 `PageView` / `ModalButton` / `GridLayout` / `NewCollapse` 共用的页面配置。JS/TS 中可以写运行时函数，纯 JSON 配置遵循 `schema/page-runtime.schema.json` 的可序列化子集。
 
 ## PageConfig
 
@@ -15,7 +15,7 @@ type PageConfig = {
 };
 ```
 
-`ReportPage`：
+`PageView`：
 
 | prop | 含义 |
 |---|---|
@@ -46,7 +46,7 @@ type RequestDescriptor = {
 
 ### 层级数据池 PageDataPool
 
-`ReportPageProps` 新增：`initialValues?: Record<string, unknown>`（根节点 values 初始值）、`dataPool?: PageDataPool`（显式共用同一棵树时传入）、`nodeKey?: string`（显式根节点路径，默认 `root`；多根共用数据池时必须唯一）。不传 `dataPool` 时根页面自动创建，嵌套 `ReportPage` 自动继承父级数据池并按 UI 路径注册为子节点。
+`PageViewProps` 新增：`initialValues?: Record<string, unknown>`（根节点 values 初始值）、`dataPool?: PageDataPool`（显式共用同一棵树时传入）、`nodeKey?: string`（显式根节点路径，默认 `root`；多根共用数据池时必须唯一）。不传 `dataPool` 时根页面自动创建，嵌套 `PageView` 自动继承父级数据池并按 UI 路径注册为子节点。
 
 `PageDataNode`：`{ id, path, parentPath, children[], kind, title?, pageName?, state: PageState, values: Record<string, unknown> }`。`state` 保存该页面完整标准状态，`values` 为任意业务扩展数据；整棵树状态 `{ rootPaths, nodes }`。路径示例：`root`、`root/content[3]/columns[0]`、`root/content[3]/columns[0]/content[1]/panels[0]`、`root/content[2]/left[1]/page`；表行内动作路径包含 `rows[rowKey]/columns[col].actions[i]`。
 

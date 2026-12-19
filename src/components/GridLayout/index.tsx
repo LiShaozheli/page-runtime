@@ -3,9 +3,9 @@ import type { FC } from 'react';
 import type { GridLayoutConfig } from '../../runtime/pageConfig';
 import { DataPathProvider, useOptionalDataLocation } from '../../runtime/dataPool';
 import { usePageRuntime, usePageState } from '../../runtime/store';
-import ReportPage from '../ReportPage';
+import PageView from '../PageView';
 
-/** 栅格布局：每一列渲染独立 ReportPage，通过显式 dataSource / dataKey 给子页面传数。 */
+/** 栅格布局：每一列渲染独立 PageView，通过显式 dataSource / dataKey 给子页面传数。 */
 export const GridLayout: FC<GridLayoutConfig> = ({
   gutter = 16,
   columns,
@@ -27,7 +27,7 @@ export const GridLayout: FC<GridLayoutConfig> = ({
               title: column.page.title,
             }}
           >
-            <ReportPage
+            <PageView
               page={column.page}
               dataSource={dataSource}
               dataKey={column.dataKey}

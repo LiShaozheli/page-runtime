@@ -23,8 +23,8 @@ export type {
   PageDataPoolRecipe,
   PageDataPoolState,
 } from './runtime/dataPool';
-export { default as ReportPage } from './components/ReportPage';
-export { Report } from './components/Report';
+export { default as PageView } from './components/PageView';
+export { PageContent } from './components/PageContent';
 export { AgTable } from './components/AgTable';
 export { SearchForm } from './components/SearchForm';
 export { RowComponents } from './components/RowComponents';

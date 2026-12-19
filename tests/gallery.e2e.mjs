@@ -194,7 +194,7 @@ try {
     'ModalButton request 提交嵌套运行时最新 dataSource 作为 arg',
   );
   await main.getByRole('button', { name: '抽屉查看嵌套概览' }).click();
-  await waitText('抽屉内是一个独立 ReportPage');
+  await waitText('抽屉内是一个独立 PageView');
   check(true, 'ModalButton shellType=drawer 渲染嵌套页面');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
@@ -560,7 +560,7 @@ try {
     (await main.getByTestId('data-pool-child-a-readout').innerText()).includes('root.客户=远山一号') &&
       (await main.getByTestId('data-pool-child-b-readout').innerText()).includes('root.客户=远山一号') &&
       (await main.getByTestId('data-pool-grandchild-readout').innerText()).includes('客户=远山一号'),
-    '根 ReportPage 的初始 values 进入 root 节点，子页 A/B 与孙页都能读到',
+    '根 PageView 的初始 values 进入 root 节点，子页 A/B 与孙页都能读到',
   );
   const treeAtStart = await main.getByTestId('data-pool-tree').innerText();
   check(

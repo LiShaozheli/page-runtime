@@ -22,7 +22,7 @@ node bench/measure.mjs
 | 代码行（非空非注释） | 122 | 191 | 少 69 行（约 36.1%） |
 | hook / form 调用次数 | 0 | 10 | 手写版自行维护 |
 
-手写版多出来的代码主要是：分页与 loading 状态、查询/重置/翻页的处理函数、选中行同步、弹窗开关、表格列渲染和格式化。配置版这部分由 `ReportPage` / `Report` / `AgTable` / `RowComponents` 承担。
+手写版多出来的代码主要是：分页与 loading 状态、查询/重置/翻页的处理函数、选中行同步、弹窗开关、表格列渲染和格式化。配置版这部分由 `PageView` / `PageContent` / `AgTable` / `RowComponents` 承担。
 
 ## 口径与限制
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  ReportPage,
+  PageView,
   getRequestTransport,
   setRequestTransport,
   usePageState,
@@ -15,10 +15,10 @@ function PollingProbe() {
   );
 }
 
-describe('ReportPage error surface', () => {
+describe('PageView error surface', () => {
   it('shows page request failures in the page error banner', async () => {
     render(
-      <ReportPage
+      <PageView
         page={{
           name: 'broken',
           title: '出错页面',
@@ -43,7 +43,7 @@ describe('ReportPage error surface', () => {
       data: { tick: ++count },
     }));
     render(
-      <ReportPage
+      <PageView
         page={{
           name: 'polling',
           title: '轮询页面',
@@ -86,7 +86,7 @@ describe('ReportPage error surface', () => {
     );
     try {
       render(
-        <ReportPage
+        <PageView
           transport={localTransport}
           page={{
             name: 'isolated',
@@ -104,7 +104,7 @@ describe('ReportPage error surface', () => {
     }
   });
 
-  it('keeps the new tab controller when the previous tab Report unmounts', async () => {
+  it('keeps the new tab controller when the previous tab PageContent unmounts', async () => {
     const previous = getRequestTransport();
     const transport = vi.fn(async (url: string) => {
       const isSecond = url === '/api/tab-b';
@@ -124,7 +124,7 @@ describe('ReportPage error surface', () => {
     setRequestTransport(transport);
     try {
       render(
-        <ReportPage
+        <PageView
           page={[
             {
               name: 'tab-a',

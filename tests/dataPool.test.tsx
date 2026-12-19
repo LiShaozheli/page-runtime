@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  ReportPage,
+  PageView,
   createActionContext,
   createPageDataPool,
   createPageRuntime,
@@ -147,7 +147,7 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
     expect(runtime.store.getState().loading).toBe(false);
   });
 
-  it('ReportPage 按 UI 路径注册整棵树，任意层级用 update 读写任意节点 values 与 state', async () => {
+  it('PageView 按 UI 路径注册整棵树，任意层级用 update 读写任意节点 values 与 state', async () => {
     const RootProbe = () => {
       const pool = usePageDataPool();
       const ownPath = usePageNodePath();
@@ -258,7 +258,7 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
         },
       ],
     };
-    render(<ReportPage initialValues={{ customer: '初始客户' }} page={page} />);
+    render(<PageView initialValues={{ customer: '初始客户' }} page={page} />);
     await waitFor(() => {
       expect(screen.getByTestId('root-path').textContent).toBe('root');
       expect(screen.getByTestId('child-a-customer').textContent).toBe('初始客户');
@@ -286,12 +286,12 @@ describe('PageDataPool 层级数据池（精简 API + Immer）', () => {
     });
   });
 
-  it('显式 dataPool + nodeKey 让多个根 ReportPage 共享同一棵树', async () => {
+  it('显式 dataPool + nodeKey 让多个根 PageView 共享同一棵树', async () => {
     const pool = createPageDataPool();
     render(
       <>
-        <ReportPage dataPool={pool} nodeKey="left-root" page={{ name: 'a', content: [] }} />
-        <ReportPage dataPool={pool} nodeKey="right-root" page={{ name: 'b', content: [] }} />
+        <PageView dataPool={pool} nodeKey="left-root" page={{ name: 'a', content: [] }} />
+        <PageView dataPool={pool} nodeKey="right-root" page={{ name: 'b', content: [] }} />
       </>,
     );
     await waitFor(() => {

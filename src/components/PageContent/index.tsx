@@ -86,7 +86,7 @@ function NodeContent({
   return <>{render({ dataSource, formData })}</>;
 }
 
-export type ReportProps = {
+export type PageContentProps = {
   page: PageConfig;
   /** Explicit external data entry, only when the host passed one. */
   externalDataSource?: unknown;
@@ -102,7 +102,7 @@ export type ReportProps = {
  * - 各内容项从 runtime hooks 取数渲染（ProDescriptions、SearchForm、AgTable、布局与动作）；
  * - 页面请求、requestList、轮询的取消和竞态保护由运行时统一处理。
  */
-export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
+export const PageContent: FC<PageContentProps> = ({ page, externalDataSource }) => {
   const runtime = usePageRuntime();
   const actions = usePageActions();
 
@@ -272,7 +272,7 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
         rendered = <NodeContent render={item.render} />;
         break;
     }
-    // 每个内容项对应数据池里的一个 UI 位置：嵌套 ReportPage 会以这里为路径前缀继续拼出节点路径。
+    // 每个内容项对应数据池里的一个 UI 位置：嵌套 PageView 会以这里为路径前缀继续拼出节点路径。
     return (
       <DataPathProvider
         key={index}
@@ -291,4 +291,4 @@ export const Report: FC<ReportProps> = ({ page, externalDataSource }) => {
   );
 };
 
-export default Report;
+export default PageContent;

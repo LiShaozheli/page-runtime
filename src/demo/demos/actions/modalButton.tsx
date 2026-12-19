@@ -18,7 +18,7 @@ function NestedValueEditor() {
         <Button onClick={() => actions.setDataSource({ value: '嵌套值 B' })}>设为 B</Button>
       </Space>
       <Typography.Text type="secondary">
-        这里的按钮修改的是嵌套 ReportPage 自己的 store；外层通过 ref 读取确认时的最新值。
+        这里的按钮修改的是嵌套 PageView 自己的 store；外层通过 ref 读取确认时的最新值。
       </Typography.Text>
     </Space>
   );
@@ -30,7 +30,7 @@ function NestedDrawerInfo() {
     | undefined;
   return (
     <Typography.Paragraph data-testid="drawer-nested-info">
-      抽屉内是一个独立 ReportPage，读取显式传入的页面数据；当前页面数据行：{dataSource?.rows?.length ?? 0} 条。
+      抽屉内是一个独立 PageView，读取显式传入的页面数据；当前页面数据行：{dataSource?.rows?.length ?? 0} 条。
     </Typography.Paragraph>
   );
 }

@@ -17,7 +17,7 @@ function NestedColumnView() {
           </li>
         ))}
       </ul>
-      <Typography.Text type="secondary">该区块由嵌套 ReportPage 渲染，使用独立页面 store</Typography.Text>
+      <Typography.Text type="secondary">该区块由嵌套 PageView 渲染，使用独立页面 store</Typography.Text>
     </div>
   );
 }
@@ -167,7 +167,7 @@ export const layoutDemos: DemoDefinition[] = [
     group: '数据与布局',
     label: 'Tabs 页签',
     description:
-      'ReportPage 的 pages 数组渲染为 Tabs；切换页签重置数据并按新页面请求重新加载，node 探针实时显示 activeTabKey 与数据状态。',
+      'PageView 的 pages 数组渲染为 Tabs；切换页签重置数据并按新页面请求重新加载，node 探针实时显示 activeTabKey 与数据状态。',
     page: tabsPage,
   },
 ];

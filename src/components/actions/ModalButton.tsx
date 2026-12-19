@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useActionContext } from '../../runtime/store';
 import { DataPathProvider, useOptionalDataLocation } from '../../runtime/dataPool';
 import type { PageRuntime } from '../../runtime/types';
-import ReportPage from '../ReportPage';
+import PageView from '../PageView';
 import { useFeedback } from '../feedback';
 import { actionErrorText, runAction } from './shared';
 import type { ModalButtonConfig } from './types';
@@ -113,7 +113,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
               title: typeof displayTitle === 'string' ? displayTitle : undefined,
             }}
           >
-            <ReportPage
+            <PageView
               ref={nestedRuntimeRef}
               page={page}
               dataSource={nestedDataSource}
@@ -143,7 +143,7 @@ export const ModalButton: FC<ModalButtonConfig> = ({
               title: typeof displayTitle === 'string' ? displayTitle : undefined,
             }}
           >
-            <ReportPage
+            <PageView
               ref={nestedRuntimeRef}
               page={page}
               dataSource={nestedDataSource}

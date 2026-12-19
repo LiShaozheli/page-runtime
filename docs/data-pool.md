@@ -1,6 +1,6 @@
 # PageDataPool 层级数据池设计
 
-> 适用版本：PageRuntime `0.3.4+`。实现位置：`src/runtime/dataPool.tsx`、`src/runtime/store.tsx`、`src/components/ReportPage/index.tsx` 及各布局 / 动作组件。
+> 适用版本：PageRuntime `0.3.4+`。实现位置：`src/runtime/dataPool.tsx`、`src/runtime/store.tsx`、`src/components/PageView/index.tsx` 及各布局 / 动作组件。
 
 ## 1. 为什么需要数据池
 
@@ -14,9 +14,9 @@
 ```text
 UI 树                                    数据池树
 ─────────────────────────────────       ─────────────────────────────────────────────
-ReportPage(root)                        root
+PageView(root)                        root
  ├─ RowComponents                          ├─ content[2]/left[1]/page        （弹窗）
- │   └─ ModalButton → ReportPage           ├─ content[3]/columns[0]          （子页 A）
+ │   └─ ModalButton → PageView           ├─ content[3]/columns[0]          （子页 A）
  ├─ GridLayout                             │   └─ content[1]/panels[0]      （孙页）
  │   ├─ 子页 A                             └─ content[3]/columns[1]          （子页 B）
  │   │   └─ NewCollapse → 孙页
@@ -24,7 +24,7 @@ ReportPage(root)                        root
  └─ ...
 ```
 
-每个 `ReportPage` 对应数据树上一个节点。节点里保存该页面完整的运行时状态和该层级的业务数据。任何层级、任何动作都能按节点路径直接读写任意节点的数据，不需要逐层透传。
+每个 `PageView` 对应数据树上一个节点。节点里保存该页面完整的运行时状态和该层级的业务数据。任何层级、任何动作都能按节点路径直接读写任意节点的数据，不需要逐层透传。
 
 ## 2. 核心数据模型
 
@@ -66,8 +66,8 @@ type PageDataNode = {
 
 | UI 位置 | 路径片段 | 示例 |
 |---|---|---|
-| 根 `ReportPage` | `nodeKey ?? 'root'` | `root` |
-| `Report` 的内容项 | `/content[i]` | `root/content[3]` |
+| 根 `PageView` | `nodeKey ?? 'root'` | `root` |
+| `PageContent` 的内容项 | `/content[i]` | `root/content[3]` |
 | `GridLayout` 某一列 | `/columns[i]` | `root/content[3]/columns[0]` |
 | `NewCollapse` 某个面板 | `/panels[i]` | `root/content[3]/columns[0]/content[1]/panels[0]` |
 | `RowComponents` 左侧 / 右侧动作 | `/left[i]`、`/right[i]` | `root/content[2]/left[1]` |
@@ -200,12 +200,12 @@ runtime.store.subscribe(...)  → pool.subscribe(...)，仅当本节点 state �
 
 ## 5. 节点生命周期与路径注册
 
-1. **根页面**：根 `ReportPage` 没有父运行时，自动 `createPageDataPool()`，并把 `initialValues` 写入 root 节点的 `values`。
-2. **嵌套页面**：`GridLayout`、`NewCollapse`、`ModalButton`、`RowComponents`、`AgTable` 行内动作通过内部 `DataPathProvider` 给出将要挂载的 UI 位置；嵌套 `ReportPage` 读取该位置作为自己的 `path`，继承父级运行时同一个 `dataPool`，注册为父节点的子节点。
-3. **注册时机**：`ReportPage` 通过 `useLayoutEffect` 注册节点并绑定运行时（`createPageRuntime` 对 `ReportPage` 使用 `autoRegister: false`）。这样不在 render 阶段更新数据池，不会触发 React “Cannot update a component while rendering” 警告；所有 layout effect 在任何被动请求 effect 之前执行完。
+1. **根页面**：根 `PageView` 没有父运行时，自动 `createPageDataPool()`，并把 `initialValues` 写入 root 节点的 `values`。
+2. **嵌套页面**：`GridLayout`、`NewCollapse`、`ModalButton`、`RowComponents`、`AgTable` 行内动作通过内部 `DataPathProvider` 给出将要挂载的 UI 位置；嵌套 `PageView` 读取该位置作为自己的 `path`，继承父级运行时同一个 `dataPool`，注册为父节点的子节点。
+3. **注册时机**：`PageView` 通过 `useLayoutEffect` 注册节点并绑定运行时（`createPageRuntime` 对 `PageView` 使用 `autoRegister: false`）。这样不在 render 阶段更新数据池，不会触发 React “Cannot update a component while rendering” 警告；所有 layout effect 在任何被动请求 effect 之前执行完。
 4. **子先于父**：React 的 layout effect 子组件先执行，可能先注册孙页再注册子页。`registerNode` 会把已经指向本路径的既有节点收进 `children`，父节点注册时也会认领已经存在的 `parentPath === path` 的节点，最终树结构正确。
-5. **卸载 / 弹窗关闭**：`ReportPage` 卸载时先通过微任务延后，并用 mount token + `getRuntime(path) === runtime` 校验，再递归注销该节点及其子树和运行时引用；这兼容 React StrictMode 的双重 effect，也不会让旧组件的清理误删已经接管同一路径的新节点。ModalButton 关闭后其 `/page` 节点会从树里消失。
-6. **多个根共享一个池**：显式传入 `dataPool={createPageDataPool()}` 并为每个根 `ReportPage` 指定唯一 `nodeKey`；`rootPaths` 保存所有根，节点用完整路径区分。
+5. **卸载 / 弹窗关闭**：`PageView` 卸载时先通过微任务延后，并用 mount token + `getRuntime(path) === runtime` 校验，再递归注销该节点及其子树和运行时引用；这兼容 React StrictMode 的双重 effect，也不会让旧组件的清理误删已经接管同一路径的新节点。ModalButton 关闭后其 `/page` 节点会从树里消失。
+6. **多个根共享一个池**：显式传入 `dataPool={createPageDataPool()}` 并为每个根 `PageView` 指定唯一 `nodeKey`；`rootPaths` 保存所有根，节点用完整路径区分。
 
 ## 6. 跨层级与长数据链
 
@@ -223,7 +223,7 @@ runtime.store.subscribe(...)  → pool.subscribe(...)，仅当本节点 state �
 
 1. **一个通用数据模型 > 一组特化方法**：`update` 可以完成任意字段、任意深度、任意节点的修改；多一个 `setNodeXxx` 只是多一个要记的名字和一份要维护的语义。
 2. **读直接读树，写直接改 draft**：读用 `getState / useDataPoolState`；写用 `update`。不需要 `getNodeValue / setNodeValue / updateNodeValue` 这种同一逻辑的三胞胎。
-3. **内部生命周期不公开**：节点注册、注销、运行时绑定是 `ReportPage` / runtime 的内部职责，不是业务代码要调用的 API。
+3. **内部生命周期不公开**：节点注册、注销、运行时绑定是 `PageView` / runtime 的内部职责，不是业务代码要调用的 API。
 4. **修改的复杂度交给 Immer**，订阅交给 Zustand，UI 交给 ProComponents / antd / ag-grid；不自造不可变更新库，也不为每个组件重写适配协议。
 5. **数据模型的自由度保留功能丰富性**：`values` 任意嵌套、任意类型，`state` 覆盖完整页面状态；需要复杂联动就写复杂的数据链，不通过砍功能换取 API 简单。
 
@@ -235,14 +235,14 @@ runtime.store.subscribe(...)  → pool.subscribe(...)，仅当本节点 state �
 
 - UI 本身是**树形可组合**的页面结构：页面容器、栅格列、折叠面板、Tabs、嵌套弹窗 / 抽屉、表格行内弹窗，以及任意自定义节点组件；
 - 配置式后台、低代码 / 无代码页面、表单-表格-详情混合的复杂业务页；
-- 需要父↔子↔孙、兄弟、弹窗、表行动作之间做长链联动，且这些区域都能被 `ReportPage` + 布局/动作组件组织成树的场景。
+- 需要父↔子↔孙、兄弟、弹窗、表行动作之间做长链联动，且这些区域都能被 `PageView` + 布局/动作组件组织成树的场景。
 
 ### 不自动适用
 
 数据池的自动注册和路径生成依赖这套运行时组件树：
 
-- 如果页面 UI 不是由 `ReportPage` + `GridLayout / NewCollapse / ModalButton / RowComponents / AgTable` 组合，而是散落的任意 React 组件、顶层手动渲染的独立组件树、第三方库内部不经过 `DataPathProvider` 的私密子树，它们**不会自动成为数据节点**；
-- 若把 `ReportPage` 挂到脱离父运行时的门户 / 另一棵 React 根里，它不会自动继承父池，需要显式 `dataPool` 自行组织；
+- 如果页面 UI 不是由 `PageView` + `GridLayout / NewCollapse / ModalButton / RowComponents / AgTable` 组合，而是散落的任意 React 组件、顶层手动渲染的独立组件树、第三方库内部不经过 `DataPathProvider` 的私密子树，它们**不会自动成为数据节点**；
+- 若把 `PageView` 挂到脱离父运行时的门户 / 另一棵 React 根里，它不会自动继承父池，需要显式 `dataPool` 自行组织；
 - 这种场景需要额外的适配层（把宿主组件树映射为节点并给出路径）才能复用数据池，否则直接用普通 Zustand / Immer store 更简单。
 
 所以这是一个**面向树形页面结构的数据池**，不是一个能自动接管任意前端组件树的通用状态库。它的好用程度取决于 UI 是否按页面节点递归组合——这也是 `PageConfig` 架构的核心前提。
@@ -261,8 +261,8 @@ runtime.store.subscribe(...)  → pool.subscribe(...)，仅当本节点 state �
 |---|---|
 | 数据池模型、Immer `update`、内部注册函数、hooks | `src/runtime/dataPool.tsx` |
 | 运行时 StoreApi 适配器、`ctx.dataPool / ctx.path`、`runtime.dataPool / runtime.path` | `src/runtime/store.tsx`、`src/runtime/types.ts` |
-| 根页面 / 嵌套页面节点注册、注销、meta 更新 | `src/components/ReportPage/index.tsx` |
-| UI 路径上下文 | `src/components/Report/index.tsx`、`GridLayout`、`NewCollapse`、`RowComponents`、`ModalButton`、`AgTable` |
+| 根页面 / 嵌套页面节点注册、注销、meta 更新 | `src/components/PageView/index.tsx` |
+| UI 路径上下文 | `src/components/PageContent/index.tsx`、`GridLayout`、`NewCollapse`、`RowComponents`、`ModalButton`、`AgTable` |
 | 跨层级可运行 Demo | `src/demo/demos/crossLevel.tsx`（`?demo=cross-level`） |
 | 单测 | `tests/dataPool.test.tsx`（树/公共 API 仅 4 键、Immer 不可变/冻结/结构共享、运行时适配器、整树路径、任意层读写、多根共享） |
 | e2e | `tests/gallery.e2e.mjs` 的 cross-level 段（父→子/孙、子→父/兄弟、孙→根、弹窗注册/注销、父动作长链） |

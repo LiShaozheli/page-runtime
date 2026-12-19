@@ -3,9 +3,9 @@ import type { FC } from 'react';
 import type { NewCollapseConfig } from '../../runtime/pageConfig';
 import { DataPathProvider, useOptionalDataLocation } from '../../runtime/dataPool';
 import { usePageRuntime, usePageState } from '../../runtime/store';
-import ReportPage from '../ReportPage';
+import PageView from '../PageView';
 
-/** 折叠面板：每个面板内嵌独立 ReportPage，dataKey 从父级 dataSource 切片后显式传入。 */
+/** 折叠面板：每个面板内嵌独立 PageView，dataKey 从父级 dataSource 切片后显式传入。 */
 export const NewCollapse: FC<NewCollapseConfig> = ({
   dataKey,
   panels,
@@ -34,7 +34,7 @@ export const NewCollapse: FC<NewCollapseConfig> = ({
               title: panel.title,
             }}
           >
-            <ReportPage
+            <PageView
               page={panel.page}
               dataSource={dataSource}
               dataKey={panel.dataKey ?? dataKey}

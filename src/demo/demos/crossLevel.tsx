@@ -297,7 +297,7 @@ const page: PageConfig = {
       render: () => (
         <>
           <Typography.Paragraph type="secondary">
-            只有一个 PageDataPool：每个 ReportPage 都是树上节点，节点 state 保存完整页面状态、values 保存任意业务数据。
+            只有一个 PageDataPool：每个 PageView 都是树上节点，节点 state 保存完整页面状态、values 保存任意业务数据。
             任意层级可用 useDataPoolState 读任意路径，用 pool.update(draft =&gt; ...) 直接改任意节点（Immer 负责不可变输出）；
             下面能看到完整节点路径、父级直写孙页 values、父级直换子页 B 的 dataSource、子页跨层写孙页与根节点、
             孙页回写根节点、弹窗写根节点，以及父级动作通过 ctx.dataPool 读取长链数据。

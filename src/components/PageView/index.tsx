@@ -21,7 +21,7 @@ import {
   useOptionalDataLocation,
   useOptionalPageDataPool,
 } from '../../runtime/dataPool';
-import type { AgTableConfig, PageConfig, ReportPageProps } from '../../runtime/pageConfig';
+import type { AgTableConfig, PageConfig, PageViewProps } from '../../runtime/pageConfig';
 import {
   createPageRuntime,
   PageRuntimeProvider,
@@ -29,7 +29,7 @@ import {
   useOptionalPageRuntime,
 } from '../../runtime/store';
 import type { PageRuntime } from '../../runtime/types';
-import Report from '../Report';
+import PageContent from '../PageContent';
 
 function firstPageSize(page: PageConfig): number {
   const table = page.content.find(
@@ -39,13 +39,13 @@ function firstPageSize(page: PageConfig): number {
 }
 
 /**
- * 页面容器：每个 ReportPage 创建独立 PageRuntime，使用 ProComponents PageContainer 渲染面包屑与内容；
+ * 页面容器：每个 PageView 创建独立 PageRuntime，使用 ProComponents PageContainer 渲染面包屑与内容；
  * 支持单页、Tabs 多页（切换时 resetPageData）、显式 dataSource / dataKey 与页面级 transport。
  * 同时它是 PageDataPool 数据树上的一个节点：根页面创建数据池与 root 节点，嵌套页面按 UI 路径注册为子节点，
  * 页面自己的完整状态住在该节点里，并通过 runtime.dataPool / ctx.dataPool 暴露给任意层级读写。
  */
-export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
-  function ReportPage(
+export const PageView = forwardRef<PageRuntime, PageViewProps>(
+  function PageView(
     {
       title,
       page,
@@ -68,7 +68,7 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
       () => (Array.isArray(page) ? page.filter(Boolean) : [page]),
       [page],
     );
-    // 根 ReportPage 创建数据池；嵌套 ReportPage 自动继承父级运行时的数据池，显式 dataPool 优先。
+    // 根 PageView 创建数据池；嵌套 PageView 自动继承父级运行时的数据池，显式 dataPool 优先。
     const [dataPool] = useState(
       () => explicitDataPool ?? parentRuntime?.dataPool ?? parentPool ?? createPageDataPool(),
     );
@@ -178,7 +178,7 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
               />
             ) : null}
             {currentPage ? (
-              <Report
+              <PageContent
                 key={`${activeTabKey}-${currentPage.name ?? currentIndex}`}
                 page={currentPage}
                 externalDataSource={externalDataSource}
@@ -192,4 +192,4 @@ export const ReportPage = forwardRef<PageRuntime, ReportPageProps>(
   },
 );
 
-export default ReportPage;
+export default PageView;

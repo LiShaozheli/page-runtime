@@ -1,6 +1,6 @@
 import { Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { APP_VERSION, ReportPage } from '../index';
+import { APP_VERSION, PageView } from '../index';
 import { demos } from './demos';
 
 function initialDemoKey(): string {
@@ -69,7 +69,7 @@ export default function App() {
               {active.description}
             </Typography.Paragraph>
           </div>
-          <ReportPage
+          <PageView
             key={active.key}
             title={['PageRuntime Demo', active.label]}
             page={active.page}

@@ -220,7 +220,7 @@ export type PageConfig = {
   content: ContentConfig[];
 };
 
-export type ReportPageProps = {
+export type PageViewProps = {
   title?: string[];
   page: PageConfig | PageConfig[];
   /** Explicit external data entry; nested pages never read a parent store. */

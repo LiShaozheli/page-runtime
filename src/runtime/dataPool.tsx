@@ -198,7 +198,7 @@ export function getPoolStore(pool: PageDataPool): StoreApi<PageDataPoolState> {
   return getInternals(pool).store;
 }
 
-/** 内部：ReportPage layout effect 注册节点（不公开到包入口）。 */
+/** 内部：PageView layout effect 注册节点（不公开到包入口）。 */
 export function registerPageNode(
   pool: PageDataPool,
   options: RegisterPageNodeOptions,
@@ -206,7 +206,7 @@ export function registerPageNode(
   getInternals(pool).registerNode(options);
 }
 
-/** 内部：ReportPage 卸载时注销节点。 */
+/** 内部：PageView 卸载时注销节点。 */
 export function unregisterPageNode(pool: PageDataPool, path: string): void {
   getInternals(pool).unregisterNode(path);
 }
@@ -220,7 +220,7 @@ export function attachPageRuntime(
   getInternals(pool).attachRuntime(path, runtime);
 }
 
-/** UI 路径位置（内部）：嵌套 ReportPage 依据它注册到数据池树对应路径。 */
+/** UI 路径位置（内部）：嵌套 PageView 依据它注册到数据池树对应路径。 */
 export type DataNodeLocation = {
   path: string;
   kind?: PageDataNodeKind;
@@ -257,7 +257,7 @@ export function useOptionalPageDataPool(): PageDataPool | null {
 
 export function usePageDataPool(): PageDataPool {
   const pool = useOptionalPageDataPool();
-  if (!pool) throw new Error('usePageDataPool 必须在 ReportPage 内使用');
+  if (!pool) throw new Error('usePageDataPool 必须在 PageView 内使用');
   return pool;
 }
 

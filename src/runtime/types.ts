@@ -175,7 +175,7 @@ export type PageRuntime = {
   handles: PageRuntimeHandles;
   /** Optional per-page transport; nested pages inherit it from the parent. */
   transport?: RequestTransport;
-  /** 整棵树共享的数据池；根 ReportPage 创建，嵌套 ReportPage 继承同一实例。 */
+  /** 整棵树共享的数据池；根 PageView 创建，嵌套 PageView 继承同一实例。 */
   dataPool: PageDataPool;
   /** 当前页面在数据池树里的节点路径（也作为节点 id）。 */
   path: string;

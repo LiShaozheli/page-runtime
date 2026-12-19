@@ -1,6 +1,6 @@
 {
   "name": "page-runtime",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "A data-driven React page runtime: pages, actions and page-scoped shared state are described as typed, serializable configuration.",
   "license": "MIT",
   "author": "Li Shaozhe",

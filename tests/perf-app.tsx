@@ -4,7 +4,7 @@ import 'antd/dist/reset.css';
 import { useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ReportPage,
+  PageView,
   useDataPoolState,
   usePageDataPool,
 } from '../src/index';
@@ -178,7 +178,7 @@ const page: PageConfig = {
 createRoot(document.getElementById('root') as HTMLElement).render(
   <ConfigProvider locale={zhCN}>
     <AntdApp>
-      <ReportPage dataSource={initialRows} page={page} />
+      <PageView dataSource={initialRows} page={page} />
     </AntdApp>
   </ConfigProvider>,
 );

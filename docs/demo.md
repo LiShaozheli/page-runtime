@@ -11,7 +11,7 @@
 | `table` | 分页表格 | `AgTable` 分页（每页 5 条）、搜索后回第 1 页、工具栏读取主表 `gridApi`、行内按钮读取 `record` |
 | `multi-table` | 多表隔离 | 两张可选表 `leftTable` / `rightTable`，`selectedRowsByTable` 分桶互不覆盖；工具栏取主表，行内动作取各自 `gridApi` |
 | `layout` | 布局与嵌套 | `Descriptions` 切片、`GridLayout` 两栏、`NewCollapse` 面板、`Divider`、`node` 与独立嵌套 store |
-| `tabs` | Tabs 页签 | `ReportPage` 接收 `PageConfig[]`；切页签重置状态并加载新页面请求，再切回重新加载 |
+| `tabs` | Tabs 页签 | `PageView` 接收 `PageConfig[]`；切页签重置状态并加载新页面请求，再切回重新加载 |
 | `effect-button` | EffectButton | 成功并刷新、默认不刷新、Popconfirm 确认、500 失败不触发成功回调、延迟 loading、禁用态 |
 | `modal-button` | ModalButton | 带 request 的弹窗提交嵌套运行时**最新** `dataSource`、抽屉嵌套页、无 request 的单关闭按钮弹窗 |
 | `modal-form` | ModalForm | 必填校验、运行时动态 options、成功回显并刷新、失败保留弹窗且不触发 onSuccess |

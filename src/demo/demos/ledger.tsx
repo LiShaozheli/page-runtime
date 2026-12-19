@@ -153,7 +153,7 @@ const overviewAction: ActionConfig = {
         type: 'node',
         render: () => (
           <Typography.Text type="secondary" data-testid="overview-hint">
-            该抽屉由嵌套的 ReportPage 渲染，拥有独立的页面级 store。
+            该抽屉由嵌套的 PageView 渲染，拥有独立的页面级 store。
           </Typography.Text>
         ),
       },

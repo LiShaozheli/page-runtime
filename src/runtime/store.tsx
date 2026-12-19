@@ -23,12 +23,12 @@ import type {
 } from './types';
 
 /**
- * 页面级 Zustand 运行时（每个 ReportPage 独立一份）。
+ * 页面级 Zustand 运行时（每个 PageView 独立一份）。
  *
  * 关键约定：
  * 1. 页面请求、requestList、轮询都有序列号 + AbortController，旧响应不会覆盖新状态；
  * 2. 表格勾选按 tableKey 分桶，工具栏无 scope 时取首个注册的主表；
- * 3. 页面切换用 controller 身份释放，避免旧 Report 的延迟清理误伤新页面；
+ * 3. 页面切换用 controller 身份释放，避免旧 PageContent 的延迟清理误伤新页面；
  * 4. 嵌套页面不共享父子 store，只通过显式 dataSource / 回调协作。
  */
 const DEFAULT_PAGE_SIZE = 20;
@@ -139,7 +139,7 @@ export function usePageRuntime(): PageRuntime {
   const runtime = useOptionalPageRuntime();
   if (!runtime) {
     throw new Error(
-      'usePageRuntime must be used inside <ReportPage> or <PageRuntimeProvider>',
+      'usePageRuntime must be used inside <PageView> or <PageRuntimeProvider>',
     );
   }
   return runtime;
@@ -255,7 +255,7 @@ export function createPageRuntime(
     pageName?: string;
     /** 节点业务扩展区 values 的初始值。 */
     values?: Record<string, unknown>;
-    /** 是否在创建运行时立即注册节点；ReportPage 会关闭它并改在 layout effect 注册，避免渲染期间更新数据池。 */
+    /** 是否在创建运行时立即注册节点；PageView 会关闭它并改在 layout effect 注册，避免渲染期间更新数据池。 */
     autoRegister?: boolean;
   },
 ): PageRuntime {

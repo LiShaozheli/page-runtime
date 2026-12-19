@@ -42,7 +42,7 @@ node bench/risk-limit-config/measure.mjs <original-page-dir>
 
 ## 重写版配置里的等价点与简化点
 
-- 状态、分页、loading、查询/重置、刷新由 `ReportPage` / `Report` 统一处理，配置里不再出现 `useState`、`useEffect`、分页回调；
+- 状态、分页、loading、查询/重置、刷新由 `PageView` / `PageContent` 统一处理，配置里不再出现 `useState`、`useEffect`、分页回调；
 - 新增/编辑共用同一份 `limitFormColumns`，验证规则、字段选项、联动计算只写一次；原页面在 index 内写了多段 `Form2` 列定义和保存时的数据转换；
 - 删除使用操作列的 `ReactNode` + `Popconfirm` 自定义节点（目前 PageRuntime 的通用删除动作仍属于扩展点）；
 - 树选择使用 ProForm `treeSelect` 字段；`mock.ts` 只提供演示用的选项、行列数据和保存/删除函数，不包含真实客户数据或接口。

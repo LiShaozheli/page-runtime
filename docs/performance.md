@@ -11,7 +11,7 @@ npm run perf           # 先数据层再浏览器端
 ```
 
 - 数据层脚本：`bench/data-pool.perf.mjs`（不启动浏览器，测 Immer `produce` + Zustand 通知 + 订阅者回调）
-- 浏览器端页面：`tests/perf.html` + `tests/perf-app.tsx`（真实 `ReportPage` + `AgTable` + `useDataPoolState` / `pool.update`）
+- 浏览器端页面：`tests/perf.html` + `tests/perf-app.tsx`（真实 `PageView` + `AgTable` + `useDataPoolState` / `pool.update`）
 - 浏览器端脚本：`tests/perf.e2e.mjs`（默认跑 1000 行与 5000 行；`PERF_ROWS=1000,5000,10000` 可改行数）
 
 ## 2. 测试环境与口径
@@ -43,7 +43,7 @@ npm run perf           # 先数据层再浏览器端
 
 ## 4. 浏览器端实测（`PERF_ROWS=1000,5000,10000 npm run perf:browser`）
 
-页面结构：根 `ReportPage` 的 `state.dataSource` 放 N 行（每行 6 个简单字段），Render 一个 `AgTable`（`height=420`、不分页、默认行虚拟化）+ 基准控制节点；一次 `pool.update(draft => ...)` 完成联动。
+页面结构：根 `PageView` 的 `state.dataSource` 放 N 行（每行 6 个简单字段），Render 一个 `AgTable`（`height=420`、不分页、默认行虚拟化）+ 基准控制节点；一次 `pool.update(draft => ...)` 完成联动。
 
 | 行数 | 场景 | 平均 | p95 |
 |---:|---|---:|---:|
