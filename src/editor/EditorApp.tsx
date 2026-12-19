@@ -15,10 +15,11 @@ import type { FC, ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   APP_VERSION,
+  isSerializablePageConfig,
   PageView,
   validatePageConfig,
 } from '../index';
-import type { ActionConfig, PageConfig } from '../index';
+import type { ActionConfig, PageConfig, RequestTransport } from '../index';
 import {
   getAtPath,
   moveInArray,
@@ -33,6 +34,17 @@ import type { EditorNode } from './tree';
 import './editor.css';
 
 const { TextArea } = Input;
+
+type EditorConfig = PageConfig | PageConfig[];
+
+export type EditorAppProps = {
+  /** 要编辑的初始配置：默认可序列化示例；传入 Demo 配置时编辑当前 Demo。 */
+  initialConfig?: EditorConfig;
+  initialValues?: Record<string, unknown>;
+  previewTransport?: RequestTransport;
+  demoKey?: string;
+  demoLabel?: string;
+};
 
 const NEW_ACTION: ActionConfig = {
   type: 'EffectButton',
@@ -105,10 +117,18 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * 配置式编辑器：左侧递归结构树、中间 PageView 实时预览、右侧结构化属性表单 / 节点 JSON；
  * 所有修改都先校验整份可序列化配置，再提交并记录撤销 / 重做历史，非法输入不会覆盖有效配置。
  */
-export const EditorApp: FC = () => {
-  const [config, setConfig] = useState<PageConfig>(() => createSampleConfig());
-  const [past, setPast] = useState<PageConfig[]>([]);
-  const [future, setFuture] = useState<PageConfig[]>([]);
+export const EditorApp: FC<EditorAppProps> = ({
+  initialConfig,
+  initialValues,
+  previewTransport = editorPreviewTransport,
+  demoKey,
+  demoLabel,
+}) => {
+  const [baseConfig] = useState<EditorConfig>(() => initialConfig ?? createSampleConfig());
+  const [codeBacked] = useState(() => !isSerializablePageConfig(baseConfig));
+  const [config, setConfig] = useState<EditorConfig>(() => baseConfig);
+  const [past, setPast] = useState<EditorConfig[]>([]);
+  const [future, setFuture] = useState<EditorConfig[]>([]);
   const [selectedPath, setSelectedPath] = useState<EditorPath>([]);
   const [viewMode, setViewMode] = useState<'visual' | 'json'>('visual');
   const [revision, setRevision] = useState(0);
@@ -118,8 +138,8 @@ export const EditorApp: FC = () => {
   const [wholeError, setWholeError] = useState<string | null>(null);
 
   const validation = useMemo(
-    () => validatePageConfig(config, { serializableOnly: true }),
-    [config],
+    () => validatePageConfig(config, { serializableOnly: !codeBacked }),
+    [config, codeBacked],
   );
   const tree = useMemo(() => buildEditorTree(config), [config]);
   const selectedNode = useMemo(
@@ -157,7 +177,7 @@ export const EditorApp: FC = () => {
     }
   }, [config, viewMode]);
 
-  const commitConfig = (nextConfig: PageConfig) => {
+  const commitConfig = (nextConfig: EditorConfig) => {
     setPast((items) => [...items, config]);
     setFuture([]);
     setConfig(nextConfig);
@@ -171,8 +191,8 @@ export const EditorApp: FC = () => {
   ): boolean => {
     const nextConfig = (
       path.length === 0 ? candidate : setAtPath(config, path, candidate)
-    ) as PageConfig;
-    const nextValidation = validatePageConfig(nextConfig, { serializableOnly: true });
+    ) as EditorConfig;
+    const nextValidation = validatePageConfig(nextConfig, { serializableOnly: !codeBacked });
     if (!nextValidation.valid) {
       const first = nextValidation.issues.find((issue) => issue.severity === 'error');
       errorSetter(
@@ -213,7 +233,7 @@ export const EditorApp: FC = () => {
       return;
     }
     setWholeError(null);
-    commitConfig(parsed as PageConfig);
+    commitConfig(parsed as EditorConfig);
   };
 
   const updateField = (field: string, value: unknown) => {
@@ -235,7 +255,7 @@ export const EditorApp: FC = () => {
 
   const deleteSelected = () => {
     if (selectedPath.length === 0) return;
-    const next = removeAtPath(config, selectedPath) as PageConfig;
+    const next = removeAtPath(config, selectedPath) as EditorConfig;
     if (applyCandidate(next, [], setNodeError)) {
       setSelectedPath(parentArrayPath);
     }
@@ -289,7 +309,7 @@ export const EditorApp: FC = () => {
   };
 
   const reset = () => {
-    setConfig(createSampleConfig());
+    setConfig(baseConfig);
     setPast([]);
     setFuture([]);
     setSelectedPath([]);
@@ -319,7 +339,7 @@ export const EditorApp: FC = () => {
         message.error(`${first?.path ?? '$'}: ${first?.message ?? '配置不合法'}`);
         return;
       }
-      setConfig(parsed as PageConfig);
+      setConfig(parsed as EditorConfig);
       setPast([]);
       setFuture([]);
       setSelectedPath([]);
@@ -584,41 +604,64 @@ export const EditorApp: FC = () => {
             配置式编辑器
           </Typography.Title>
           <Typography.Text type="secondary">
-            PageRuntime {APP_VERSION} · 结构树、常见属性表单、节点 JSON 与 PageView 预览共用同一份可序列化配置。
+            {demoKey
+              ? `PageRuntime ${APP_VERSION} · 正在编辑当前 Demo：${demoLabel ?? demoKey}。配置直接来自该 Demo，结构化编辑保留函数、JSX 与数据池节点等代码扩展。`
+              : `PageRuntime ${APP_VERSION} · 结构树、常见属性表单、节点 JSON 与 PageView 预览共用同一份可序列化配置。`}
           </Typography.Text>
         </div>
         <Space wrap>
+          {demoKey ? (
+            <Button href={`?demo=${encodeURIComponent(demoKey)}`} data-testid="editor-back-to-demo">
+              ← 返回当前 Demo
+            </Button>
+          ) : null}
           <Button
             type={viewMode === 'visual' ? 'primary' : 'default'}
             onClick={() => setViewMode('visual')}
           >
             可视化预览
           </Button>
-          <Button
-            type={viewMode === 'json' ? 'primary' : 'default'}
-            onClick={() => setViewMode('json')}
-          >
-            整页 JSON
-          </Button>
+          {!codeBacked ? (
+            <Button
+              type={viewMode === 'json' ? 'primary' : 'default'}
+              onClick={() => setViewMode('json')}
+            >
+              整页 JSON
+            </Button>
+          ) : null}
           <Button onClick={undo} disabled={past.length === 0}>
             撤销
           </Button>
           <Button onClick={redo} disabled={future.length === 0}>
             重做
           </Button>
-          <Button onClick={download}>下载 JSON</Button>
-          <label className="editor-upload">
-            <input
-              type="file"
-              accept="application/json,.json"
-              aria-label="导入 JSON 文件"
-              onChange={(event) => void importFile(event.target.files?.[0])}
-            />
-            导入 JSON
-          </label>
-          <Button onClick={reset}>重置示例</Button>
+          {!codeBacked ? (
+            <>
+              <Button onClick={download}>下载 JSON</Button>
+              <label className="editor-upload">
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  aria-label="导入 JSON 文件"
+                  onChange={(event) => void importFile(event.target.files?.[0])}
+                />
+                导入 JSON
+              </label>
+            </>
+          ) : null}
+          <Button onClick={reset}>{codeBacked ? '重置当前 Demo' : '重置示例'}</Button>
         </Space>
       </div>
+
+      {codeBacked ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          data-testid="editor-code-mode-notice"
+          title="当前编辑的是 Demo 的完整配置：结构树与结构化属性表单可直接修改，函数请求、JSX 渲染与数据池节点等代码扩展会被保留并实时生效。整页 JSON、节点 JSON 与 JSON 导入导出只对纯可序列化配置开放，因此在这个 Demo 中隐藏。"
+        />
+      ) : null}
 
       <div className="editor-grid">
         <Card size="small" title="结构树" className="editor-panel">
@@ -645,7 +688,8 @@ export const EditorApp: FC = () => {
               <PageView
                 key={revision}
                 page={config}
-                transport={editorPreviewTransport}
+                initialValues={initialValues}
+                transport={previewTransport}
               />
             </div>
           ) : (
@@ -714,27 +758,43 @@ export const EditorApp: FC = () => {
                 data-testid="editor-node-error"
               />
             ) : null}
-            <TextArea
-              aria-label="节点 JSON"
-              value={nodeJson}
-              onChange={(event) => setNodeJson(event.target.value)}
-              autoSize={{ minRows: 14, maxRows: 26 }}
-              spellCheck={false}
-            />
-            <Button
-              type="primary"
-              style={{ marginTop: 8 }}
-              onClick={applyNodeJson}
-            >
-              应用节点 JSON
-            </Button>
+            {codeBacked ? (
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block' }}
+                data-testid="editor-code-node-notice"
+              >
+                节点 JSON 编辑仅对纯可序列化配置开放。当前 Demo 可通过左侧结构树选择节点，再用上方结构化属性表单修改；未在表单中出现的函数与 JSX 会原样保留在运行配置中。
+              </Typography.Text>
+            ) : (
+              <>
+                <TextArea
+                  aria-label="节点 JSON"
+                  value={nodeJson}
+                  onChange={(event) => setNodeJson(event.target.value)}
+                  autoSize={{ minRows: 14, maxRows: 26 }}
+                  spellCheck={false}
+                />
+                <Button
+                  type="primary"
+                  style={{ marginTop: 8 }}
+                  onClick={applyNodeJson}
+                >
+                  应用节点 JSON
+                </Button>
+              </>
+            )}
           </div>
         </Card>
       </div>
 
       <div className="editor-status" data-testid="editor-validation">
         {errorCount === 0 ? (
-          <Typography.Text type="success">校验通过：配置是可序列化子集</Typography.Text>
+          <Typography.Text type="success">
+            {codeBacked
+              ? '校验通过：完整配置（含代码扩展；结构化编辑保留函数、JSX 与数据池节点）'
+              : '校验通过：配置是可序列化子集'}
+          </Typography.Text>
         ) : (
           <Typography.Text type="danger">
             校验未通过（{errorCount} 项）

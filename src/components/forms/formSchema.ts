@@ -281,7 +281,6 @@ export function useProFormColumns(
       if (pro.fieldProps && typeof pro.fieldProps === 'object') {
         const fieldProps = pro.fieldProps as Record<string, unknown>;
         pro.fieldProps = {
-          ...defaultStyle,
           ...fieldProps,
           style: {
             ...defaultStyle,
@@ -289,7 +288,7 @@ export function useProFormColumns(
           },
         };
       } else if (pro.fieldProps === undefined) {
-        pro.fieldProps = { ...defaultStyle };
+        pro.fieldProps = { style: { ...defaultStyle } };
       }
       return pro;
     });

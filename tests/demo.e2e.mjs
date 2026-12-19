@@ -1,4 +1,4 @@
-﻿import { launchContext } from './e2e-helper.mjs';
+import { launchContext } from './e2e-helper.mjs';
 
 const { page, baseUrl, check, shot, finish } = await launchContext({
   port: 5191,
@@ -10,7 +10,7 @@ const rowCount = () => main.locator('.ag-row').count();
 const storeText = () => page.getByTestId('ledger-store-status').innerText();
 
 try {
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${baseUrl}?demo=ledger`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('.ag-row', { timeout: 20000 });
   await page.waitForTimeout(500);
   await shot(page, 'rebuild-demo-initial.png');

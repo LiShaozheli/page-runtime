@@ -99,7 +99,19 @@ function contentNode(content: PageConfig['content'][number], path: EditorPath): 
   };
 }
 
-export function buildEditorTree(config: PageConfig): EditorNode[] {
+export function buildEditorTree(config: PageConfig | PageConfig[]): EditorNode[] {
+  if (Array.isArray(config)) {
+    return [
+      {
+        path: [],
+        label: `Tabs（${config.length} 页）`,
+        kind: 'page',
+        children: config.map((item, index) =>
+          nestedPageNode(item, [index], item.title ?? item.name ?? `页签 ${index + 1}`),
+        ),
+      },
+    ];
+  }
   const pageNode: EditorNode = {
     path: [],
     label: config.title ?? config.name ?? '页面',

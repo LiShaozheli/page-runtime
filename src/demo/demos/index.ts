@@ -1,4 +1,5 @@
 import type { DemoDefinition } from '../types';
+import { fullDemo } from './full';
 import { ledgerPage } from './ledger';
 import { formsDemo } from './forms';
 import { tableDemos } from './tables';
@@ -15,6 +16,7 @@ import { crossLevelDemo } from './crossLevel';
 
 /** Demo Gallery 模块注册表：按左侧导航分组顺序排列，新增模块演示时在这里登记。 */
 export const demos: DemoDefinition[] = [
+  fullDemo,
   {
     key: 'ledger',
     group: '综合',

@@ -34,7 +34,10 @@ export default function App() {
         </div>
         <div className="demo-top-actions">
           <Tag color="blue">React 19 · antd 6 · ag-grid 37 · Zustand 5</Tag>
-          <a className="demo-editor-link" href="?mode=editor">
+          <a
+            className="demo-editor-link"
+            href={`?demo=${encodeURIComponent(active.key)}&mode=editor`}
+          >
             打开配置编辑器 →
           </a>
         </div>

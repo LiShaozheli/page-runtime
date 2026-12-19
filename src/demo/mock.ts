@@ -10,6 +10,7 @@ export type LedgerRow = {
   amount: number;
   manager: string;
   risk: 'R2' | 'R3' | 'R4';
+  remark?: string;
 };
 
 export const DICTIONARIES = {
@@ -477,6 +478,22 @@ export const mockTransport: RequestTransport = async (url, options: RequestOptio
         row.clientNum === clientNum
           ? { ...row, [field]: String(payload.newValue ?? '') }
           : row,
+      );
+    }
+    return json({ updated: true, received: payload });
+  }
+
+  if (path === '/api/full/cell-change' && method === 'POST') {
+    const payload = (body ?? {}) as {
+      data?: { id?: string };
+      field?: string;
+      newValue?: unknown;
+    };
+    const id = payload.data?.id;
+    const field = payload.field;
+    if (id && field) {
+      rows = rows.map((row) =>
+        row.id === String(id) ? ({ ...row, [field]: payload.newValue } as LedgerRow) : row,
       );
     }
     return json({ updated: true, received: payload });

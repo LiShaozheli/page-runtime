@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.8 — 2026-12-19
+
+### Added — 全功能总览 Demo、当前 Demo 编辑器与表单布局修复
+
+- 新增 `src/demo/demos/full.tsx` 全功能总览（`?demo=full`，Gallery 默认首项）：单页覆盖 SearchForm 可折叠 / ProForm `valueEnum(datas)` / 双向联动 / 动态 options；分页表格、勾选、值枚举、格式化、自定义 render、行内编辑与 BetaSchemaForm 单元格；EffectButton / ModalButton（内嵌 Tabs 页面）/ ModalForm / DownloadExcel / DropdownButton / UploadButton（模板、附加表单、二次确认、进度轮询）/ BatchHandling 七类动作；Descriptions / Divider / GridLayout / NewCollapse / Tabs / 轮询 / 错误条；以及父 / 子 / 孙 / 兄弟 / 弹窗跨层数据池联动（父写孙、父替换子页 `state.dataSource`、子写根、孙回写根审批、弹窗写根并随打开关闭注册 / 注销数据池节点、父级动作读取长链并写回）。`mock.ts` 为 `LedgerRow` 增加可选 `remark` 并新增 `/api/full/cell-change` 供行内编辑与 ProForm 单元格演示。
+- 配置式编辑器支持当前 Demo：`?mode=editor&demo=<key>` 直接加载对应 Demo 的 `page` 与 `initialValues`（也支持 `PageConfig[]` Tabs），预览使用 Demo `mockTransport` 并复用真实 `PageView`；Demo Gallery 的“打开配置编辑器”链接自动携带当前 `demo` 参数，编辑器提供返回当前 Demo 与重置当前 Demo。
+- 编辑器区分可序列化示例模式与当前 Demo 的代码扩展模式：代码型 Demo 使用完整配置校验，结构树与结构化属性表单直接修改运行配置并保留函数 / JSX / 数据池节点；该模式隐藏节点 JSON、整页 JSON、JSON 下载 / 导入，避免序列化丢失代码；无 `demo` 参数时仍为原可序列化示例，全部 JSON / 导入导出 / 撤销重做行为不变。
+- 修复 `useProFormColumns` 在 SearchForm 使用完整 ProForm 列且带 `fieldProps` 时把 `minWidth` 等样式字段加到 DOM 属性导致 React 未知 prop 警告：搜索布局样式只合并进 `fieldProps.style`。
+- 新增 `tests/full.e2e.mjs`（`npm run test:e2e:full`）覆盖全功能 Demo 的工具栏动作、表单联动 / 动态 options、父子孙弹窗数据池跨层读写、Tabs 嵌套弹窗、节点注册注销、提交长链回写，以及从当前 Demo 进入编辑器后的保真编辑 / 撤销 / 返回入口；`npm run test:e2e` 现依次包含 Demo / Editor / Gallery / Full 四套。
+- 版本号升为 0.3.8。
+
+## 0.3.7 — 2026-12-19
+
+### Changed — 通用化组件命名
+
+- `ReportPage` 重命名为 `PageView`（目录 `src/components/PageView`、类型 `PageViewProps`）；`Report` 重命名为 `PageContent`（目录 `src/components/PageContent`、类型 `PageContentProps`）。源码、Demo、编辑器、测试、文档、README 与 bench 说明统一更新，清除第一版 CRUD 报表页遗留命名。
+- 版本号升为 0.3.7。
+
 ## 0.3.6 — 2026-12-19
 
 ### Added — 第一轮性能基准
